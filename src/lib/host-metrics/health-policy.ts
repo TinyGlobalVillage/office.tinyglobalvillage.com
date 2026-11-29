@@ -17,7 +17,7 @@
 
 import { diskFinding, raidFinding, type StorageReading } from "./storage-policy";
 
-export type HealthCheck = "diskFree" | "swap" | "reboot" | "restarts" | "errorLog" | "raid" | "disks";
+export type HealthCheck = "diskFree" | "swap" | "reboot" | "restarts" | "errorLog" | "raid" | "disks" | "buildSkew";
 export type HealthLevel = "ok" | "warn" | "critical";
 
 export type AppReading = {
@@ -45,6 +45,17 @@ export type HealthReading = {
   apps: AppReading[];
   /** RAID (/proc/mdstat) + disk SMART (root collector's JSON). Absent = not read this time. */
   storage?: StorageReading;
+  /**
+   * Live apps whose .next was built by a different Next.js than the one they load now
+   * (next-skew-check.mjs). Absent/null = the check could not run on this box.
+   */
+  buildSkew?: BuildSkewReading | null;
+};
+
+export type BuildSkewReading = {
+  apps: Array<{ name: string; builder: string; why: string }>;
+  /** The background rebuild a package-update approval starts (deps-rebuild.sh), if one ran. */
+  rebuild?: { state: string; startedAt: string; finishedAt: string | null; failed: string[] } | null;
 };
 
 /** One remembered reading, kept only as long as the rate window needs. */
@@ -73,6 +84,8 @@ export type HealthThresholds = {
   diskWearWarnPct?: number;
   /** Disk temperature warn line, °C; critical 10 °C above. */
   diskTempWarnC?: number;
+  /** Whether an app on a stale build (built with another Next.js) raises a team alert. */
+  buildSkewAlerts?: boolean;
 };
 
 export type HealthFinding = {
@@ -249,6 +262,30 @@ export function assessHealth(reading: HealthReading, rates: AppRate[], t: Health
         ? `${loud.map((r) => `${r.name} +${fmt(r.errorKbPerHour ?? 0)} KB/h`).join(", ")} — over the ${t.errorLogKbPerHourWarn} KB/h line. Something is failing on every request or every tick; pm2 logs <name> --err shows what.`
         : `No pm2 error log grew more than ${t.errorLogKbPerHourWarn} KB in the last hour.`,
       apps: loud.map((r) => r.name),
+    });
+  }
+
+  // A package update installs one Next.js for every app; an app built with the old one keeps
+  // running on the modules it loaded, then crash-loops on its next restart (2026-11-28:
+  // stepcenter + tgv-domain-service, ~10k restarts/h). This shows it BEFORE that restart.
+  if (reading.buildSkew) {
+    const { apps, rebuild } = reading.buildSkew;
+    const failed = rebuild?.failed ?? [];
+    const running = rebuild?.state === "running";
+    const level: HealthLevel = apps.length && t.buildSkewAlerts !== false ? (failed.length ? "critical" : "warn") : "ok";
+    const tail = running
+      ? " A rebuild is running now (deps-rebuild.sh --status)."
+      : failed.length
+        ? ` The last rebuild failed for ${failed.join(", ")} — rebuild before restarting it.`
+        : " Rebuild it (mac-deploy.sh <client>, or deps-rebuild.sh --run) before anything restarts it.";
+    out.push({
+      check: "buildSkew",
+      level,
+      label: apps.length ? `${apps.length} stale build${apps.length === 1 ? "" : "s"}` : "builds match runtime",
+      detail: apps.length
+        ? `${apps.map((a) => `${a.name} (${a.why})`).join("; ")}. It runs now, but its next restart loads the new packages under the old build and crash-loops.${tail}`
+        : "Every live Next.js app was built with the Next.js it runs on.",
+      apps: apps.map((a) => a.name),
     });
   }
 

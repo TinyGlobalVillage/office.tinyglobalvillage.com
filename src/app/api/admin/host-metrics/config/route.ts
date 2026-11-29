@@ -25,6 +25,7 @@ const FIELDS = [
   "restartsPerHourWarn",
   "errorLogKbPerHourWarn",
   "rebootAlerts",
+  "buildSkewAlerts",
   "diskWearWarnPct",
   "diskTempWarnC",
   "emailCritical",
@@ -54,7 +55,7 @@ export async function PATCH(req: NextRequest) {
   for (const f of FIELDS) {
     if (!(f in o)) continue;
     const v = o[f];
-    if (f === "samplingEnabled" || f === "alertsEnabled" || f === "healthEnabled" || f === "rebootAlerts" || f === "emailCritical") {
+    if (f === "samplingEnabled" || f === "alertsEnabled" || f === "healthEnabled" || f === "rebootAlerts" || f === "buildSkewAlerts" || f === "emailCritical") {
       if (typeof v === "boolean") patch[f] = v;
     } else if (f === "emailRecipients") {
       if (Array.isArray(v)) patch.emailRecipients = v.filter((x): x is string => typeof x === "string");

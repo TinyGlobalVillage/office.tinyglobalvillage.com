@@ -32,6 +32,7 @@ import {
   type HealthLevel,
   type HealthPoint,
   type HealthReading,
+  type BuildSkewReading,
   appRates,
   assessHealth,
   pushPoint,
@@ -192,6 +193,47 @@ function readStorage(): StorageReading {
   return { raid, smart };
 }
 
+/**
+ * Stale builds, via the pipeline's own next-skew-check.mjs (mono utils/scripts/build-pipeline),
+ * run as the Office user against the live tree. Null when the script is not on this box (a Mac)
+ * or pm2 can't be read — the check then shows nothing rather than a false "all match".
+ */
+const SKEW_ROOT = process.env.REFUSION_ROOT || path.resolve(process.cwd(), "..", "..");
+
+async function readBuildSkew(): Promise<BuildSkewReading | null> {
+  const script = path.join(SKEW_ROOT, "utils", "scripts", "build-pipeline", "next-skew-check.mjs");
+  if (!existsSync(script)) return null;
+  let stdout = "";
+  try {
+    ({ stdout } = await execFileP(process.execPath, [script, "--root", SKEW_ROOT, "--json"], { timeout: 30_000, maxBuffer: 16 * 1024 * 1024 }));
+  } catch (e) {
+    // exit 1 = skewed apps found; the JSON is still on stdout
+    stdout = (e as { code?: number; stdout?: string }).code === 1 ? String((e as { stdout?: string }).stdout ?? "") : "";
+  }
+  try {
+    const j = JSON.parse(stdout) as { apps?: Array<{ pm2: string; builder: string; why: string; skew: boolean; excluded: boolean }> };
+    if (!Array.isArray(j.apps)) return null;
+    let rebuild: BuildSkewReading["rebuild"] = null;
+    try {
+      const r = JSON.parse(readFileSync(path.join(SKEW_ROOT, "data", "workshop", "deps-rebuild.json"), "utf8")) as {
+        state?: string; startedAt?: string; finishedAt?: string | null; items?: Array<{ client: string; state: string }>;
+      };
+      if (r.state && r.startedAt)
+        rebuild = {
+          state: r.state,
+          startedAt: r.startedAt,
+          finishedAt: r.finishedAt ?? null,
+          failed: (r.items ?? []).filter((i) => i.state === "failed").map((i) => i.client),
+        };
+    } catch {
+      rebuild = null;
+    }
+    return { apps: j.apps.filter((a) => a.skew).map((a) => ({ name: a.pm2, builder: a.builder, why: a.why })), rebuild };
+  } catch {
+    return null;
+  }
+}
+
 /** One reading of everything the checks look at. Never throws. */
 function memPressure(): { some60: number; full60: number } | null {
   const p = prodMemPsi();
@@ -199,7 +241,7 @@ function memPressure(): { some60: number; full60: number } | null {
 }
 
 export async function readHealth(at: number = Date.now()): Promise<HealthReading> {
-  const [disk, apps] = await Promise.all([diskFreeGb(), pm2Apps()]);
+  const [disk, apps, buildSkew] = await Promise.all([diskFreeGb(), pm2Apps(), readBuildSkew()]);
   const reboot = rebootRequired();
   return {
     at,
@@ -211,6 +253,7 @@ export async function readHealth(at: number = Date.now()): Promise<HealthReading
     uptimeDays: os.uptime() / 86_400,
     apps,
     storage: readStorage(),
+    buildSkew,
   };
 }
 

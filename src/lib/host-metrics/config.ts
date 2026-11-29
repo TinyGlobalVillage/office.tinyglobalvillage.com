@@ -46,6 +46,8 @@ export type HostMetricsConfig = {
   errorLogKbPerHourWarn: number;
   /** Whether a pending OS reboot raises a team alert (the pill shows either way). */
   rebootAlerts: boolean;
+  /** Whether an app on a stale build (built with another Next.js than it now loads) raises a team alert. */
+  buildSkewAlerts: boolean;
   /** Warn when a disk's wear estimate (NVMe percentage used) reaches this; critical at 100. */
   diskWearWarnPct: number;
   /** Warn when a disk runs this hot (°C); critical 10 °C above. */
@@ -73,6 +75,7 @@ export const CONFIG_DEFAULTS: HostMetricsConfig = {
   restartsPerHourWarn: 5,
   errorLogKbPerHourWarn: 256,
   rebootAlerts: true,
+  buildSkewAlerts: true,
   diskWearWarnPct: 80,
   diskTempWarnC: 70,
   emailCritical: true,
@@ -134,6 +137,7 @@ function coerce(raw: unknown): HostMetricsConfig {
     restartsPerHourWarn: clampNum("restartsPerHourWarn", o.restartsPerHourWarn, CONFIG_DEFAULTS.restartsPerHourWarn),
     errorLogKbPerHourWarn: clampNum("errorLogKbPerHourWarn", o.errorLogKbPerHourWarn, CONFIG_DEFAULTS.errorLogKbPerHourWarn),
     rebootAlerts: o.rebootAlerts !== false,
+    buildSkewAlerts: o.buildSkewAlerts !== false,
     diskWearWarnPct: clampNum("diskWearWarnPct", o.diskWearWarnPct, CONFIG_DEFAULTS.diskWearWarnPct),
     diskTempWarnC: clampNum("diskTempWarnC", o.diskTempWarnC, CONFIG_DEFAULTS.diskTempWarnC),
     emailCritical: o.emailCritical !== false,

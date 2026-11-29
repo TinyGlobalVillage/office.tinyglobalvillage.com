@@ -99,3 +99,17 @@ test("restart storms: warn at the line, critical at four times it, apps named", 
   rates[0].restartsPerHour = 25;
   assert.equal(assessHealth(reading(0, []), rates, T).find((x) => x.check === "restarts").level, "critical");
 });
+
+test("stale builds warn before the restart that would crash them", () => {
+  const ok = assessHealth(reading(0, [], { buildSkew: { apps: [], rebuild: null } }), [], T);
+  assert.equal(ok.find((f) => f.check === "buildSkew").level, "ok");
+  const stale = { apps: [{ name: "stepcenter", builder: "mac-deploy", why: "built with next 16.2.4, runtime is 16.4.6" }], rebuild: null };
+  const w = assessHealth(reading(0, [], { buildSkew: stale }), [], T).find((f) => f.check === "buildSkew");
+  assert.equal(w.level, "warn");
+  assert.deepEqual(w.apps, ["stepcenter"]);
+  assert.match(w.label, /1 stale build/);
+  const failed = { ...stale, rebuild: { state: "failed", startedAt: "x", finishedAt: "y", failed: ["stepcenter"] } };
+  assert.equal(assessHealth(reading(0, [], { buildSkew: failed }), [], T).find((f) => f.check === "buildSkew").level, "critical");
+  assert.equal(assessHealth(reading(0, [], { buildSkew: stale }), [], { ...T, buildSkewAlerts: false }).find((f) => f.check === "buildSkew").level, "ok");
+  assert.equal(assessHealth(reading(0, []), [], T).find((f) => f.check === "buildSkew"), undefined);
+});

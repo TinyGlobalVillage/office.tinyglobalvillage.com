@@ -364,6 +364,9 @@ export default function BoxUsageControlModal({ onClose }: { onClose: () => void 
                 <TBtn $active={cfg.rebootAlerts} disabled={busy} onClick={() => saveConfig({ rebootAlerts: !cfg.rebootAlerts })}>
                   Reboot alerts {cfg.rebootAlerts ? "on" : "off"}
                 </TBtn>
+                <TBtn $active={cfg.buildSkewAlerts} disabled={busy} onClick={() => saveConfig({ buildSkewAlerts: !cfg.buildSkewAlerts })}>
+                  Stale-build alerts {cfg.buildSkewAlerts ? "on" : "off"}
+                </TBtn>
                 <Muted>Alerts share the capacity switch in Thresholds &amp; retention.</Muted>
               </Rowline>
               <Rowline>
