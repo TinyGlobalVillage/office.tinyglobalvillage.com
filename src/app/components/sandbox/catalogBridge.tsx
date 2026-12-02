@@ -29,6 +29,7 @@ import {
   CATEGORIES as CATALOG_META,
 } from "@/lib/domains/editor/component-library/metadata";
 import type { ComponentEntry } from "@/lib/domains/editor/component-library/types";
+import { siteGroupLabel } from "@/lib/domains/editor/component-library/catalogGroups";
 import type { SandboxEntry } from "./registry";
 
 const ZONE_LABEL: Record<string, string> = Object.fromEntries(
@@ -43,6 +44,8 @@ const CAT_META: Record<string, (typeof CATALOG_META)[number]> =
  *  The zone is derived from the CATEGORY's own meta (not the entry) so the label
  *  is always identical to the one CATALOG_CATEGORIES emits. */
 function categoryLabelFor(entry: ComponentEntry): string {
+  // A site's own components (ComponentEntry.site) file under a folder named after the site — "Stepcenter".
+  if (entry.site) return siteGroupLabel(entry.site);
   const meta = CAT_META[entry.category];
   const zoneId = meta?.zone ?? entry.zone;
   const zoneLabel = ZONE_LABEL[zoneId] ?? String(zoneId);
