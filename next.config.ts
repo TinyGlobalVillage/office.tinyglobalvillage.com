@@ -49,11 +49,9 @@ const nextConfig: NextConfig = {
   ],
   // Turbopack (2026-12-02, turbopack-fleet): the pipeline picks the bundler (`bundler` in
   // data/workshop/deploy-map.json → `next build --turbopack`; default --webpack). Both blocks stay;
-  // each bundler reads only its own. root = the monorepo (node_modules is hoisted there);
-  // resolveExtensionAlias mirrors the webpack hook's ".js" → ".ts" mapping.
+  // each bundler reads only its own. root = the monorepo (node_modules is hoisted there).
   turbopack: {
     root: path.resolve(process.cwd(), "../.."),
-    resolveExtensionAlias: { ".js": [".ts", ".tsx", ".js"] },
   },
   webpack: (config, { dev }) => {
     // @tgv/* source barrels use NodeNext ".js" import specifiers (./members.js);
