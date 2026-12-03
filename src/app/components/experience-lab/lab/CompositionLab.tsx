@@ -6,7 +6,7 @@
 import styled from "styled-components";
 import { COMPOSITIONS, findResponsiveStrategy } from "@tgv/module-page-editor/editor/experience/index";
 import { Label } from "@/app/styled";
-import { colors, rgb, t } from "@/app/theme";
+import { colors, dark, rgb, t } from "@/app/theme";
 import { Card, Choice, ChoiceGrid, ChoiceName, ChoiceSub, FieldHint, H2, Hint, Row, Stack, Tag } from "../labUi";
 
 type Kind = "media" | "text" | "tile";
@@ -80,7 +80,7 @@ const Shape = styled.div<{ $k: Kind; $f?: 1 | 2; $r?: boolean }>`
   display: grid; place-items: center;
 `;
 const Badge = styled.span<{ $f: 1 | 2 }>`
-  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0a0a0a;
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: ${dark.bg};
   background: ${(p) => (p.$f === 1 ? colors.gold : colors.cyan)};
 `;
 

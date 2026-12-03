@@ -13,13 +13,13 @@ type Sample = { bg: string; surface: string; text: string; muted: string; accent
 
 /** Illustration only: one sample palette and type voice per language. */
 const SAMPLE: Record<string, Sample> = {
-  V01: { bg: "#e9e4da", surface: "#f6f2ea", text: "#2a2722", muted: "#7a7468", accent: "#8a6f4d", font: "Georgia, 'Times New Roman', serif" },
-  V02: { bg: "#14110f", surface: "#221b16", text: "#f1e6d2", muted: "#b09a7c", accent: "#e0a04a", font: "Georgia, 'Times New Roman', serif" },
-  V03: { bg: "#f2f2f0", surface: "#ffffff", text: "#111111", muted: "#5c5c5c", accent: "#d43a1a", font: "'Helvetica Neue', Arial, sans-serif" },
-  V04: { bg: "#e8eef5", surface: "rgba(255,255,255,0.55)", text: "#2a3442", muted: "#6c7a8c", accent: "#7d9cc9", font: "'Helvetica Neue', Arial, sans-serif" },
-  V05: { bg: "#f3e7d6", surface: "#fbf3e6", text: "#3d2a1c", muted: "#8a6c55", accent: "#c0562f", font: "Georgia, 'Times New Roman', serif" },
-  V06: { bg: "#07101c", surface: "rgba(20,40,66,0.6)", text: "#dcefff", muted: "#7fa3c7", accent: "#4fd6ff", font: "ui-monospace, 'SF Mono', Menlo, monospace" },
-  V07: { bg: "#ffd84a", surface: "#ff6f91", text: "#1a1030", muted: "#3b2a66", accent: "#2d2bd9", font: "'Helvetica Neue', Arial, sans-serif" },
+  V01: { bg: "#e9e4da", surface: "#f6f2ea", text: "#2a2722", muted: "#7a7468", accent: "#8a6f4d", font: "Georgia, 'Times New Roman', serif" }, // colour-literal: sample palette for this visual language, not the Office theme
+  V02: { bg: "#14110f", surface: "#221b16", text: "#f1e6d2", muted: "#b09a7c", accent: "#e0a04a", font: "Georgia, 'Times New Roman', serif" }, // colour-literal: sample palette for this visual language, not the Office theme
+  V03: { bg: "#f2f2f0", surface: "#ffffff", text: "#111111", muted: "#5c5c5c", accent: "#d43a1a", font: "'Helvetica Neue', Arial, sans-serif" }, // colour-literal: sample palette for this visual language, not the Office theme
+  V04: { bg: "#e8eef5", surface: "rgba(255,255,255,0.55)", text: "#2a3442", muted: "#6c7a8c", accent: "#7d9cc9", font: "'Helvetica Neue', Arial, sans-serif" }, // colour-literal: sample palette for this visual language, not the Office theme
+  V05: { bg: "#f3e7d6", surface: "#fbf3e6", text: "#3d2a1c", muted: "#8a6c55", accent: "#c0562f", font: "Georgia, 'Times New Roman', serif" }, // colour-literal: sample palette for this visual language, not the Office theme
+  V06: { bg: "#07101c", surface: "rgba(20,40,66,0.6)", text: "#dcefff", muted: "#7fa3c7", accent: "#4fd6ff", font: "ui-monospace, 'SF Mono', Menlo, monospace" }, // colour-literal: sample palette for this visual language, not the Office theme
+  V07: { bg: "#ffd84a", surface: "#ff6f91", text: "#1a1030", muted: "#3b2a66", accent: "#2d2bd9", font: "'Helvetica Neue', Arial, sans-serif" }, // colour-literal: sample palette for this visual language, not the Office theme
 };
 
 const PAD = { compact: 14, standard: 22, generous: 36, monumental: 54 } as const;
@@ -35,26 +35,26 @@ const cardRadius = (v: VisualLanguage) => (v.character.geometry.includes("angula
 
 const lighting = (v: VisualLanguage, s: Sample) => {
   switch (v.character.lighting) {
-    case "directional": return `linear-gradient(135deg, rgba(255,255,255,0.35), transparent 45%), ${s.bg}`;
-    case "diffused": return `radial-gradient(90% 80% at 50% 40%, rgba(255,255,255,0.7), transparent 75%), ${s.bg}`;
+    case "directional": return `linear-gradient(135deg, rgba(255,255,255,0.35), transparent 45%), ${s.bg}`; // colour-literal: light falling on the sample section
+    case "diffused": return `radial-gradient(90% 80% at 50% 40%, rgba(255,255,255,0.7), transparent 75%), ${s.bg}`; // colour-literal: light falling on the sample section
     case "emissive": return `radial-gradient(60% 60% at 70% 35%, ${s.accent}40, transparent 70%), ${s.bg}`;
     default: return s.bg;
   }
 };
 const material = (v: VisualLanguage, s: Sample) => {
   const m = v.character.material[0];
-  if (m === "glass") return css`background: ${s.surface}; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.6);`;
+  if (m === "glass") return css`background: ${s.surface}; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.6);`; // colour-literal: glass edge on the sample panel
   if (m === "metal") return css`background: linear-gradient(120deg, ${s.surface}, ${s.accent}55 45%, ${s.surface} 70%);`;
-  if (m === "paper") return css`background: ${s.surface}; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.025) 0 1px, transparent 1px 3px);`;
+  if (m === "paper") return css`background: ${s.surface}; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.025) 0 1px, transparent 1px 3px);`; // colour-literal: paper grain on the sample panel
   if (m === "luminous") return css`background: ${s.surface}; border: 1px solid ${s.accent}88; box-shadow: 0 0 28px ${s.accent}55;`;
   if (m === "organic") return css`background: radial-gradient(120% 100% at 20% 10%, ${s.accent}30, transparent 60%), ${s.surface};`;
   return css`background: ${s.surface};`;
 };
 const depth = (v: VisualLanguage) => {
   switch (v.character.depth) {
-    case "layered": return css`box-shadow: 0 2px 0 rgba(0,0,0,0.06), 14px 18px 0 -4px rgba(0,0,0,0.08);`;
-    case "atmospheric": return css`box-shadow: 0 30px 80px rgba(0,0,0,0.28);`;
-    case "dimensional": return css`transform: perspective(700px) rotateY(-9deg) rotateX(3deg); box-shadow: 24px 30px 50px rgba(0,0,0,0.3);`;
+    case "layered": return css`box-shadow: 0 2px 0 rgba(0,0,0,0.06), 14px 18px 0 -4px rgba(0,0,0,0.08);`; // colour-literal: sample depth shadow
+    case "atmospheric": return css`box-shadow: 0 30px 80px rgba(0,0,0,0.28);`; // colour-literal: sample depth shadow
+    case "dimensional": return css`transform: perspective(700px) rotateY(-9deg) rotateX(3deg); box-shadow: 24px 30px 50px rgba(0,0,0,0.3);`; // colour-literal: sample depth shadow
     default: return css``;
   }
 };

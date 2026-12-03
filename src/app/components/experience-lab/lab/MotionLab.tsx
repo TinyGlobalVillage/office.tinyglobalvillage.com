@@ -10,7 +10,7 @@ import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch
 import { EASINGS, MOTION_EFFECTS, MOTION_LAB_DEFAULTS, MOTION_PURPOSES, type MotionEffect } from "@tgv/module-page-editor/editor/experience/index";
 import { motionForceCss } from "@tgv/module-page-editor/editor/renderer/motionToCss";
 import { Label, SubtleButton } from "@/app/styled";
-import { colors, rgb, t } from "@/app/theme";
+import { colors, dark, rgb, t } from "@/app/theme";
 import { Card, Choice, ChoiceName, ChoiceSub, CopyButton, Field, FieldHint, Grow, H2, Hint, Row, Select, Stack, Tag } from "../labUi";
 import { editorCurve, reducedKeyframes, toEditorSpec, toKeyframes, tuneSpec, type LabTuning } from "./motionAdapter";
 
@@ -25,7 +25,7 @@ const Center = styled.div`min-height: 100%; display: grid; place-items: center; 
 const Tall = styled.div`height: 900px; position: relative;`;
 const Sticky = styled.div`position: sticky; top: 0; height: 318px; display: grid; place-items: center; overflow: hidden;`;
 const Block = styled.div`
-  width: 220px; height: 130px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; letter-spacing: 0.04em; color: #fff;
+  width: 220px; height: 130px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; letter-spacing: 0.04em; color: ${dark.text};
   background: linear-gradient(135deg, ${colors.violet}, ${colors.pink}); box-shadow: 0 18px 50px rgba(${rgb.violet}, 0.35);
 `;
 const Tiles = styled.div`display: grid; grid-template-columns: repeat(3, 84px); gap: 12px;`;
