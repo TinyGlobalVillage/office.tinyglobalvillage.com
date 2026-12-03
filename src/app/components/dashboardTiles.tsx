@@ -39,6 +39,7 @@ import {
   CashIcon,
   TargetIcon,
   CodeMapIcon,
+  ExperienceLabIcon,
 } from "./icons";
 
 export type OfficeTileAction =
@@ -344,6 +345,7 @@ export const OFFICE_TILES: OfficeTileDef[] = [
   { key: "Database", group: "Infrastructure", title: "Database", subtitle: "PostgreSQL", glow: "gold", icon: (s) => <DatabaseIcon size={s} style={{ color: colors.gold }} />, action: { page: "database" } },
   { key: "Editor", group: "Build & Design", title: "Editor", subtitle: "Code", glow: "gold", icon: (s) => <EditorIcon size={s} style={{ color: colors.gold }} />, action: { page: "editor" } },
   { key: "CodeMap", group: "Build & Design", title: "Code Map", subtitle: "Where everything lives", glow: "cyan", icon: (s) => <CodeMapIcon size={s} style={{ color: colors.cyan }} />, action: { page: "code-map" }, staffOnly: true },
+  { key: "ExperienceLab", group: "Build & Design", title: "Experience Lab", subtitle: "Creative direction", glow: "violet", icon: (s) => <ExperienceLabIcon size={s} style={{ color: colors.violet }} />, action: { page: "experience-lab" }, staffOnly: true },
   { key: "Utils", group: "Infrastructure", title: "Utils", subtitle: "Tooling", glow: "cyan", icon: (s) => <UtilsIcon size={s} style={{ color: colors.cyan }} />, action: { page: "utils" } },
   { key: "Villagers", group: "People & Money", title: "Villagers", subtitle: "Members & wallets", glow: "gold", icon: (s) => <MembersIcon size={s} style={{ color: colors.gold }} />, action: { page: "villagers" } },
   { key: "Modules", group: "Build & Design", title: "Modules", subtitle: "Platform surfaces", glow: "violet", icon: (s) => <ModulesIcon size={s} style={{ color: colors.violet }} />, action: { page: "modules" } },
