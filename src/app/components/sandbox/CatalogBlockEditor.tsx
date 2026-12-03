@@ -31,12 +31,12 @@
 
 import React from "react";
 import styled from "styled-components";
-import { findEntry } from "@/lib/domains/editor/component-library/registry";
-import { versionFor } from "@/lib/domains/editor/component-library/versions";
+import { findEntry } from "@tgv/module-page-editor/editor/component-library/registry";
+import { versionFor } from "@tgv/module-page-editor/editor/component-library/versions";
 import ADDM from "@tgv/module-component-library/components/ui/ADDM";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import SBDM, { type SBDMItem } from "@tgv/module-component-library/components/ui/SBDM";
-import AutoPanel from "@/lib/domains/editor/component-library/AutoPanel";
+import AutoPanel from "@tgv/module-page-editor/editor/component-library/AutoPanel";
 import ComponentUpdateModal from "./ComponentUpdateModal";
 
 const BLOCK_API = "/api/sandbox/block-default";

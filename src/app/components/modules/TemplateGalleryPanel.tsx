@@ -66,7 +66,7 @@ import Checkbox from "@tgv/module-component-library/components/ui/Checkbox";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import TPG from "@tgv/module-component-library/components/ui/TPG";
 
-import { CATALOG } from "@/lib/domains/editor/component-library/registry";
+import { CATALOG } from "@tgv/module-page-editor/editor/component-library/registry";
 
 import { colors, rgb } from "../../theme";
 import { CopyIcon, EditIcon, EyeIcon, LinkIcon, MoreIcon, TrashIcon } from "../icons";

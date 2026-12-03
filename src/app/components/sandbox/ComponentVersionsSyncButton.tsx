@@ -16,7 +16,7 @@ import styled from "styled-components";
 import { PanelActionBtn } from "../../styled";
 import Tooltip from "../ui/Tooltip";
 import { SyncIcon } from "../icons";
-import { currentSnapshots } from "@/lib/domains/editor/component-library/versionSync";
+import { currentSnapshots } from "@tgv/module-page-editor/editor/component-library/versionSync";
 
 const IconRow = styled.span`
   display: inline-flex;

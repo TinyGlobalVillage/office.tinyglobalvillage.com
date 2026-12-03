@@ -17,19 +17,19 @@
 //     and never the bare `@tgv/module-component-library` root barrel as a STATIC
 //     import (it re-exports unrelated R3F components). Deep subpaths only.
 //   • Resolution relies on the tsconfig path aliases added to this app:
-//       @/lib/domains/editor/*      → module-page-editor/editor/*
+//       @tgv/module-page-editor/editor/*      → module-page-editor/editor/*
 //       @/lib/components/*          → module-component-library/components/*
 //       @tgv/module-component-library/* → module-component-library/*
 // ────────────────────────────────────────────────────────────────────────────
 
 import React from "react";
-import { CATALOG } from "@/lib/domains/editor/component-library/registry";
+import { CATALOG } from "@tgv/module-page-editor/editor/component-library/registry";
 import {
   ZONES,
   CATEGORIES as CATALOG_META,
-} from "@/lib/domains/editor/component-library/metadata";
-import type { ComponentEntry } from "@/lib/domains/editor/component-library/types";
-import { siteGroupLabel } from "@/lib/domains/editor/component-library/catalogGroups";
+} from "@tgv/module-page-editor/editor/component-library/metadata";
+import type { ComponentEntry } from "@tgv/module-page-editor/editor/component-library/types";
+import { siteGroupLabel } from "@tgv/module-page-editor/editor/component-library/catalogGroups";
 import type { SandboxEntry } from "./registry";
 
 const ZONE_LABEL: Record<string, string> = Object.fromEntries(

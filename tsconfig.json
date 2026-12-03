@@ -23,7 +23,6 @@
       "@/*": ["./src/*"],
       "@/lib/domains/navigation/*": ["../../packages/@tgv/module-core/module-component-library/dist/domains/navigation/*"],
       "@/lib/domains/support/*": ["../../packages/@tgv/module-connect/module-support/dist/support/*"],
-      "@/lib/domains/editor/*": ["../../packages/@tgv/module-core/module-page-editor/editor/*"],
       "@/lib/components/*": ["../../packages/@tgv/module-core/module-component-library/dist/components/*"],
       "@/lib/helpers/page": ["../../packages/@tgv/module-core/module-cms/helpers/page/index.ts"],
       "@/lib/helpers/page/*": ["../../packages/@tgv/module-core/module-cms/helpers/page/*"],

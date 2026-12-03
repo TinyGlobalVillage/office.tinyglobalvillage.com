@@ -29,7 +29,7 @@ import {
   validateWriteOverlay,
   type QueryFn,
   type OverlayMode,
-} from "@/lib/domains/editor/defaults/overlayStore";
+} from "@tgv/module-page-editor/editor/defaults/overlayStore";
 
 export const runtime = "nodejs";
 

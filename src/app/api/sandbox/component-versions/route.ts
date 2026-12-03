@@ -27,7 +27,7 @@ import {
   storedVersions,
   validateSnapshot,
   type QueryFn,
-} from "@/lib/domains/editor/component-library/versionStore";
+} from "@tgv/module-page-editor/editor/component-library/versionStore";
 
 export const runtime = "nodejs";
 

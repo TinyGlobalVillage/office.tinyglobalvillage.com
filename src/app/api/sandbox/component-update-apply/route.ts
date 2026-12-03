@@ -23,9 +23,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { requireAdmin } from "@/lib/api-admin";
 import { pgPool } from "@/lib/pg-pool";
-import { loadSnapshot, type QueryFn } from "@/lib/domains/editor/component-library/versionStore";
-import { readTenantOverlay, writeTenantOverlayModes } from "@/lib/domains/editor/defaults/overlayStore";
-import { reconcile } from "@/lib/domains/editor/defaults/reconcile";
+import { loadSnapshot, type QueryFn } from "@tgv/module-page-editor/editor/component-library/versionStore";
+import { readTenantOverlay, writeTenantOverlayModes } from "@tgv/module-page-editor/editor/defaults/overlayStore";
+import { reconcile } from "@tgv/module-page-editor/editor/defaults/reconcile";
 
 export const runtime = "nodejs";
 
