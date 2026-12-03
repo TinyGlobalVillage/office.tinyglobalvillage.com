@@ -73,6 +73,7 @@
     "pdfjs-dist": "^5.3.31",
     "otpauth": "^9.5.0",
     "pg": "^8.13.0",
+    "playwright-core": "1.59.1",
     "prettier": "^3.8.2",
     "qrcode": "^1.5.4",
     "react": "19.2.5",

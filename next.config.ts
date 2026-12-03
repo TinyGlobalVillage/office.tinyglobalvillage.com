@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
   // + /500.html ENOENT in the error log). Webpack honors exports and keeps a
   // single external drizzle/registry/auth instance. See TGV-STACK.md.
   serverExternalPackages: [
+    // Experience Lab page capture (src/lib/experience-lab/capture.ts): drives the Chromium already on the host.
+    "playwright-core",
     "@tgv/module-registry",
     "@tgv/module-auth",
     "drizzle-orm",
