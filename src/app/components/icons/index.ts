@@ -65,3 +65,4 @@ export { default as MoreIcon } from "./MoreIcon";
 export { default as CopyIcon } from "./CopyIcon";
 export { default as DownloadIcon } from "./DownloadIcon";
 export { default as CodeMapIcon } from "./CodeMapIcon";
+export { default as ExperienceLabIcon } from "./ExperienceLabIcon";
