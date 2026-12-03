@@ -28,7 +28,7 @@ const FIELDS: { key: NumericKey; label: string; unit: string; hint: string }[] =
   { key: "triggerGB", label: "Trigger", unit: "GB", hint: "Above this the governor starts restarting idle dev servers." },
   { key: "idleMin", label: "Idle for", unit: "min", hint: `A server must have had no request this long to be restarted (never under ${PROTECT_MIN}).` },
   { key: "cooldownSec", label: "Cooldown", unit: "s", hint: "Wait between restarts so the freed memory shows first." },
-  { key: "heapMB", label: "Heap ceiling", unit: "MB", hint: "Per dev server. Applies to servers started after the change." },
+  { key: "devSharePct", label: "Dev server share", unit: "%", hint: "Each dev server may use this share of the slice soft cap before it restarts. A build that needs the room pauses dev servers. New servers only." },
   { key: "floorMB", label: "Floor", unit: "MB", hint: "Guaranteed memory per dev server (its MemoryLow). New servers only." },
   { key: "sliceHighGB", label: "Slice soft cap", unit: "GB", hint: "MemoryHigh: the kernel reclaims hard above this." },
   { key: "sliceMaxGB", label: "Slice hard cap", unit: "GB", hint: "MemoryMax: the wall. The OOM killer acts inside the workshop above it." },

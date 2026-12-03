@@ -7,7 +7,10 @@ export type RcsGovConfig = {
   triggerGB: number;
   idleMin: number;
   cooldownSec: number;
+  /** Legacy: lean-dev.sh no longer reads it (devSharePct replaced it 2026-12-03). */
   heapMB: number;
+  /** A dev server may use this % of the slice soft cap (its restart line). */
+  devSharePct: number;
   floorMB: number;
   sliceHighGB: number;
   sliceMaxGB: number;
@@ -78,6 +81,7 @@ export const DEFAULTS: RcsGovConfig = {
   idleMin: 10,
   cooldownSec: 90,
   heapMB: 12288,
+  devSharePct: 50,
   floorMB: 1536,
   sliceHighGB: 36,
   sliceMaxGB: 40,
@@ -96,6 +100,7 @@ export const CLAMPS: Record<NumericKey, [number, number]> = {
   idleMin: [PROTECT_MIN, 240],
   cooldownSec: [30, 600],
   heapMB: [2048, 16384],
+  devSharePct: [10, 90],
   floorMB: [0, 4096],
   sliceHighGB: [16, 46],
   sliceMaxGB: [18, 48],
