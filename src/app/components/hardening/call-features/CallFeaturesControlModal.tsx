@@ -21,6 +21,7 @@ const SURFACE_QMBM: Record<CallSurface, string> = {
   meet: "Instant Meetings — the link-based calls a host runs with a waiting room. Everything is on by default.",
   tim: "Member-to-member calls started from a TIM conversation. Ephemeral: no link to share, nobody to admit, and the TIM thread is the chat — so recording, share link, waiting room, breakouts, timer, call chat and people list start off.",
   session: "Booked sessions — clients join through their sessions link. Recording stays host-only on the server even when it is on here.",
+  broadcast: "Broadcasts — a stage with an audience: presenters publish, viewers only watch. Recording, waiting room, breakouts, timer and captions start off.",
 };
 
 export default function CallFeaturesControlModal({ onClose }: { onClose: () => void }) {

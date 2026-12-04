@@ -109,7 +109,7 @@ export const hash = (s: string) => {
   return x >>> 0;
 };
 export const seedsFor = (id: string, n: number) => Array.from({ length: n }, (_, v) => hash(`${id}#${v}`) % 2 ** 31);
-export const pick = <T>(list: readonly T[], key: string) => list[hash(key) % list.length];
+export const pick = <T,>(list: readonly T[], key: string) => list[hash(key) % list.length];
 
 /** Every race across the board (Gio 2026-11-20): each character gets a heritage, a skin tone and a natural
  *  hair type. Within a site the characters rotate through the list, so no cast is all one look. */

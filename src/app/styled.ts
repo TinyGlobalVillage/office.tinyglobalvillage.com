@@ -6,7 +6,7 @@ import { colors, rgb, type GlowColor } from "./theme";
 // data-modal-backdrop tags every modal's backdrop so the app-root GlobalEscClose net can find the
 // topmost open modal and close it on Escape even when a modal's own ESC handling is focus-dependent
 // (some modals key off an onKeyDown on their container, which misses when focus is on <body>).
-export const ModalBackdrop = styled.div.attrs({ "data-modal-backdrop": "" })`
+export const ModalBackdrop = styled.div.attrs<{ "data-modal-backdrop"?: string }>({ "data-modal-backdrop": "" })`
   position: fixed;
   inset: 0;
   z-index: 100;

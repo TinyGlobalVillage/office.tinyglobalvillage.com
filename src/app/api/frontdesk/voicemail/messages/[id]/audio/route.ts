@@ -69,7 +69,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
   return NextResponse.json({ ok: true });
 }
 
-function wavResponse(buf: Buffer): Response {
+function wavResponse(buf: Buffer<ArrayBuffer>): Response {
   return new Response(buf, {
     status: 200,
     headers: {

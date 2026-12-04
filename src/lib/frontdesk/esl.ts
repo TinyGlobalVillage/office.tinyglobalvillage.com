@@ -72,7 +72,7 @@ export async function eslCommand(command: string): Promise<string> {
 
   return new Promise((resolve, reject) => {
     const sock = net.createConnection({ host: env.host, port: env.port });
-    let buf = Buffer.alloc(0);
+    let buf: Buffer = Buffer.alloc(0);
     let authed = false;
     let finished = false;
     const timeout = setTimeout(() => {

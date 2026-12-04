@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import styled from "styled-components";
 import { colors, rgb } from "@/app/theme";
 import { useModalLifecycle } from "@/app/lib/drawerKnobs";

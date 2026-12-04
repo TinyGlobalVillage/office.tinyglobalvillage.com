@@ -20,7 +20,11 @@ export async function GET(req: NextRequest) {
   const auth = await requireAdmin(req);
   if (auth instanceof NextResponse) return auth;
 
-  const res = await db.execute(sql`
+  const res = await db.execute<{
+    id: string; title: string; kind: "waiver" | "multisig"; createdAt: string; directToken: string | null; sendable: boolean;
+    signatureId: string | null; signedAt: string | null; pdfRef: string | null;
+    signerName: string | null; signerEmail: string | null;
+  }>(sql`
     SELECT d.id::text              AS "id",
            d.title                 AS "title",
            d.kind                  AS "kind",
@@ -42,11 +46,7 @@ export async function GET(req: NextRequest) {
     WHERE d.origin = 'office' AND d.active = true
     ORDER BY d.updated_at DESC
   `);
-  const rows = ((res as unknown as { rows?: unknown[] }).rows ?? (res as unknown[])) as Array<{
-    id: string; title: string; kind: "waiver" | "multisig"; createdAt: string; directToken: string | null; sendable: boolean;
-    signatureId: string | null; signedAt: string | null; pdfRef: string | null;
-    signerName: string | null; signerEmail: string | null;
-  }>;
+  const rows = res.rows;
 
   // Per-signer roster for multisig docs (one bulk query).
   const multisigIds = rows.filter((r) => r.kind === "multisig").map((r) => r.id);

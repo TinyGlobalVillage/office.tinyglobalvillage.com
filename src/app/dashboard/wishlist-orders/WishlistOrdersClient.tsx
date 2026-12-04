@@ -51,7 +51,7 @@ const Input = styled.input`
   font: inherit;
   padding: 0.45rem 0.6rem;
   border-radius: 0.5rem;
-  border: 1px solid ${colors.border};
+  border: 1px solid currentColor;
   background: transparent;
   color: inherit;
 `;

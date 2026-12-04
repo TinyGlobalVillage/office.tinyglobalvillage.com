@@ -239,7 +239,7 @@ export default function TrashModal({ open, onClose }: Props) {
         confirmLabel="Delete forever"
         cancelLabel="Cancel"
         intent="danger"
-        onConfirm={() => confirming && permanentDelete(confirming.peerE164)}
+        onConfirm={() => (confirming ? permanentDelete(confirming.peerE164) : undefined)}
         onCancel={() => setConfirming(null)}
       />
     </>

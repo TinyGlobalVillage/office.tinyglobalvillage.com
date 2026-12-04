@@ -75,6 +75,8 @@ export async function POST(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
   const actorUserId = await resolveAdminActorId(gate.username);
+  // admin_audit_log.actor_user_id is NOT NULL: refuse before mutating, as the other admin routes do.
+  if (!actorUserId) return NextResponse.json({ error: "no_actor_for_audit" }, { status: 500 });
 
   const body = (await req.json().catch(() => null)) as {
     action?: string;
@@ -152,6 +154,8 @@ export async function PATCH(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
   const actorUserId = await resolveAdminActorId(gate.username);
+  // admin_audit_log.actor_user_id is NOT NULL: refuse before mutating, as the other admin routes do.
+  if (!actorUserId) return NextResponse.json({ error: "no_actor_for_audit" }, { status: 500 });
 
   const body = (await req.json().catch(() => null)) as {
     id?: string;

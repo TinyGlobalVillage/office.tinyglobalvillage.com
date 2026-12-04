@@ -32,7 +32,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "500mb",
     },
   },
-  eslint: { ignoreDuringBuilds: true },
   // Build + dev switched Turbopack → webpack (2026-06-10) to match tgv.com.
   // Turbopack ignores @tgv/* `exports` for workspace symlinks, duplicates the
   // drizzle Column class cross-chunk (is(Column) crashes), and mis-resolves the
