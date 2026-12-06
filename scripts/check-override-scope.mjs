@@ -28,6 +28,13 @@ const ALLOWLIST = new Set([
   // parameterized SQL — every statement states `site IS NULL` + the
   // platform-draft actor rules (scope-architecture P4, 2026-08-19).
   "src/app/api/sandbox/block-default/route.ts",
+  // Paint & Looks (t338 P6): reads paint-preset:* / block-default:* rows. The
+  // per-tenant read states `site = $1`; the fleet-wide reads (Look counts, the
+  // schema migration) are deliberately every-site — a paint schema bump must
+  // migrate every tenant's and the platform's rows. Writes only rewrite the
+  // `data` of rows it read by id, never their scope columns. Platform Look
+  // writes go through presetStore (site IS NULL + user_id IS NULL).
+  "src/lib/paint/paintLooksStore.ts",
 ]);
 
 const offenders = [];

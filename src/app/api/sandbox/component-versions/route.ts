@@ -22,6 +22,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-admin";
 import { pgPool } from "@/lib/pg-pool";
+import { auditAdmin } from "@/lib/tgv-staff";
+import { memberIdForUsername } from "@/lib/member-auth/bridge";
 import {
   writeSnapshots,
   storedVersions,
@@ -75,6 +77,14 @@ export async function POST(req: NextRequest) {
 
   try {
     const result = await writeSnapshots(query, valid as NonNullable<(typeof valid)[number]>[]);
+    // Shown in Modules → Paint & Looks → Audit (the version-snapshot sync is part of paint governance).
+    await auditAdmin({
+      actor: await memberIdForUsername(gate.username),
+      action: "component-versions.sync",
+      targetType: "component_versions",
+      targetId: null,
+      after: { snapshots: valid.length },
+    });
     return NextResponse.json({ synced: true, ...result });
   } catch (e) {
     return NextResponse.json(
