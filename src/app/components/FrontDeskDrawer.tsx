@@ -546,10 +546,11 @@ export default function FrontDeskDrawer() {
   return (
     <>
       {!hideKnob && (
+        <Tooltip label={open ? "Close front desk" : "Open front desk"}>
         <SideTab
           {...{ [DRAWER_DATA_ATTR]: DRAWER_ID }}
           onMouseDown={onTabMouseDown}
-          title={open ? "Close front desk" : "Open front desk"}
+          aria-label={open ? "Close front desk" : "Open front desk"}
           $openOffset={open && !fullscreen ? width : 0}
           $open={open}
           $anchor={anchor}
@@ -566,6 +567,7 @@ export default function FrontDeskDrawer() {
           </span>
           <DrawerTabLabel>Front Desk</DrawerTabLabel>
         </SideTab>
+        </Tooltip>
       )}
 
       <Panel
@@ -605,15 +607,16 @@ export default function FrontDeskDrawer() {
             </ZoomTrio>
 
             <ZoomDDMWrap onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+              <Tooltip label={`Zoom: ${Math.round(zoom * 100)}%`}>
               <ZoomDDMTrigger
                 $open={zoomDDMOpen}
                 onClick={() => setZoomDDMOpen((v) => !v)}
-                title={`Zoom: ${Math.round(zoom * 100)}%`}
                 aria-label={`Zoom ${Math.round(zoom * 100)}%`}
               >
                 {Math.round(zoom * 100)}%
                 <ZoomDDMArrow $open={zoomDDMOpen}>▾</ZoomDDMArrow>
               </ZoomDDMTrigger>
+              </Tooltip>
               {zoomDDMOpen && (
                 <ZoomDDMPanel>
                   <ZoomDDMItem
@@ -698,7 +701,7 @@ export default function FrontDeskDrawer() {
         </ContentWrap>
         </Gutter>
 
-        {!fullscreen && <Resize $anchor={anchor} onMouseDown={onResizeStart} title="Drag to resize" />}
+        {!fullscreen && (<Tooltip label="Drag to resize"><Resize $anchor={anchor} onMouseDown={onResizeStart} aria-label="Drag to resize" /></Tooltip>)}
       </Panel>
     </>
   );

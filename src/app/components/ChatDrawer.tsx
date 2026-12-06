@@ -3171,8 +3171,8 @@ function FileAttachment({ url, name, size, mime, accent }: { url: string; name?:
 function ReadCheck({ state, accent }: { state: "sent" | "read"; accent?: string }) {
   const color = state === "read" ? (accent || colors.cyan) : "var(--t-textGhost)";
   return (
+    <Tooltip label={state === "read" ? "Read" : "Sent"}>
     <span
-      title={state === "read" ? "Read" : "Sent"}
       aria-label={state === "read" ? "Read" : "Sent"}
       style={{ display: "inline-flex", alignItems: "center", marginLeft: 4, color }}
     >
@@ -3183,6 +3183,7 @@ function ReadCheck({ state, accent }: { state: "sent" | "read"; accent?: string 
         )}
       </svg>
     </span>
+    </Tooltip>
   );
 }
 
@@ -3414,13 +3415,14 @@ function MessageBubble({
             return (
               <>
                 {replyTo && (
+                  <Tooltip label="Jump to replied message">
                   <QuotedReply
                     $accent={accent}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (onJumpToReply) onJumpToReply(replyTo.id);
                     }}
-                    title="Jump to replied message"
+                    aria-label="Jump to replied message"
                   >
                     <QuotedFrom $accent={accent}>{replyTo.from}</QuotedFrom>
                     <QuotedExcerpt $expanded={replyExpanded}>{replyTo.excerpt}</QuotedExcerpt>
@@ -3435,6 +3437,7 @@ function MessageBubble({
                       </MoreBtn>
                     )}
                   </QuotedReply>
+                  </Tooltip>
                 )}
                 {plain && <p style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0 }}>{plain}</p>}
                 {gifs.map((url) => (
@@ -3571,17 +3574,18 @@ function MessageBubble({
                 </ReactionTrayBtn>
               );
             })}
+            <Tooltip label={reactEditMode ? "Done" : "Customize"}>
             <ReactionCustomizeBtn
               type="button"
               $active={reactEditMode}
               onClick={() => setReactEditMode((v) => !v)}
               aria-label={reactEditMode ? "Close reaction customizer" : "Customize reactions"}
-              title={reactEditMode ? "Done" : "Customize"}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </ReactionCustomizeBtn>
+            </Tooltip>
           </ReactionTray>
           {reactEditMode && (
             <ReactionPickerPanel>
@@ -4766,10 +4770,11 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
     <>
       {/* ── Side tab pill — DTog-style handle, floats to drawer's outer edge when open */}
       {!popout && !hideKnob && (
+      <Tooltip label={open ? "Close chat" : "Open chat"}>
       <SideTab
         {...{ [DRAWER_DATA_ATTR]: DRAWER_ID }}
         onMouseDown={onTabMouseDown}
-        title={open ? "Close chat" : "Open chat"}
+        aria-label={open ? "Close chat" : "Open chat"}
         $open={open}
         $anchor={anchor}
         $openOffset={open ? `min(${width}px, 85vw)` : "0"}
@@ -4796,6 +4801,7 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
         </span>
         <DrawerTabLabel>Chat</DrawerTabLabel>
       </SideTab>
+      </Tooltip>
       )}
 
       {/* ── Drawer ────────────────────────────────────────────────── */}
@@ -4838,25 +4844,28 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
             return (
               <AvatarChips onClick={(e) => e.stopPropagation()}>
                 {visibleChips.map((p) => (
+                  <Tooltip key={p.username} label={p.displayName}>
                   <span
-                    key={p.username}
-                    title={p.displayName}
+                    aria-label={p.displayName}
                     style={{ flexShrink: 0, cursor: "pointer" }}
                     onClick={() => { setSelection({ type: "dm", peer: p }); setDmMessages([]); }}
                   >
                     <UserAvatar profile={p} size={20} />
                   </span>
+                  </Tooltip>
                 ))}
                 {showOverflow && (
                   <div style={{ position: "relative" }}>
+                    <Tooltip label={`${overflowUsers.length} online`}>
                     <OnlineOverflowBtn
                       $open={onlineOverflowOpen}
                       onClick={() => setOnlineOverflowOpen((p) => !p)}
-                      title={`${overflowUsers.length} online`}
+                      aria-label={`${overflowUsers.length} online`}
                     >
                       <MembersIcon size={12} />
                       <span>{overflowUsers.length}</span>
                     </OnlineOverflowBtn>
+                    </Tooltip>
                     {onlineOverflowOpen && (
                       <OnlineOverflowMenu onClick={(e) => e.stopPropagation()}>
                         {overflowUsers.map((p) => (
@@ -4922,7 +4931,7 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
           {!popout && (
             <>
               <Tooltip accent={colors.green} label={flipTitle}>
-                <ControlBtn onClick={flipAnchor} title={flipTitle} aria-label={flipTitle}>⇄</ControlBtn>
+                <ControlBtn onClick={flipAnchor} aria-label={flipTitle}>⇄</ControlBtn>
               </Tooltip>
               <Tooltip accent={colors.green} label="Close (Esc)">
                 <NeonX accent="green" onClick={() => setOpen(false)} title="Close (Esc)" />
@@ -5127,20 +5136,21 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                             </MobileRowSub>
                           </MobileRowBody>
                           <MobileRowMeta>
-                            {r.pinned && <MobileRowDot style={{ background: colors.green }} title="Pinned" />}
+                            {r.pinned && (<Tooltip label="Pinned"><MobileRowDot style={{ background: colors.green }} aria-label="Pinned" /></Tooltip>)}
                             {r.unread && <MobileRowBadge>•</MobileRowBadge>}
                           </MobileRowMeta>
                         </MobileRow>
+                        <Tooltip label="Row actions">
                         <MobileMoreBtn
                           $open={menuOpen}
                           onClick={(e) => { e.stopPropagation(); setRowHoverMenu(menuOpen ? null : r.key); setMuteSubmenuFor(null); }}
                           aria-label="Row actions"
-                          title="Row actions"
                         >
                           <svg width="14" height="14" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
                             <path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
                           </svg>
                         </MobileMoreBtn>
+                        </Tooltip>
                         {menuOpen && (
                           <MobileRowMenu onClick={(e) => e.stopPropagation()}>
                             {r.kind === "dm" && (() => {
@@ -5373,13 +5383,14 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
               <SidebarBackdrop onClick={() => setSidebarCollapsed(true)} />
               <Sidebar $width={sidebarWidth}>
                 <SidebarHeader>
+                  <Tooltip label="Collapse sidebar">
                   <SidebarMobileCollapse
                     aria-label="Collapse sidebar"
-                    title="Collapse sidebar"
                     onClick={() => setSidebarCollapsed(true)}
                   >
                     <DTogExpandIcon side="left" size={14} />
                   </SidebarMobileCollapse>
+                  </Tooltip>
                   <SidebarTabSwitch>
                     <Tooltip accent={colors.green} label="Show direct-message users">
                       <SidebarTabBtn
@@ -5486,15 +5497,17 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                               <SidebarRowPresence $online={online} />
                             </SidebarRow>
                           </Tooltip>
+                          <Tooltip label="More">
                           <RowHoverMenuBtn
                             $open={menuOpen}
                             onClick={(e) => { e.stopPropagation(); setRowHoverMenu(menuOpen ? null : rowKey); setMuteSubmenuFor(null); }}
-                            title="More"
+                            aria-label="More"
                           >
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
                               <path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
                           </RowHoverMenuBtn>
+                          </Tooltip>
                           {menuOpen && (
                             <RowHoverMenu onClick={(e) => e.stopPropagation()}>
                               {isActive && (
@@ -5651,15 +5664,17 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                                 {muted && <PinBadge style={{ opacity: 0.55 }}>🔕</PinBadge>}
                               </SidebarRow>
                             </Tooltip>
+                            <Tooltip label="More">
                             <RowHoverMenuBtn
                               $open={menuOpen}
                               onClick={(e) => { e.stopPropagation(); setRowHoverMenu(menuOpen ? null : rowKey); setMuteSubmenuFor(null); }}
-                              title="More"
+                              aria-label="More"
                             >
                               <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
                                 <path d="M1 3l4 4 4-4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
                               </svg>
                             </RowHoverMenuBtn>
+                            </Tooltip>
                             {menuOpen && (
                               <RowHoverMenu onClick={(e) => e.stopPropagation()}>
                                 <RowHoverMenuItem onClick={() => {
@@ -5861,21 +5876,23 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                 >
                   <ChatHeaderRow $accent={accent}>
                     {mobileCompact && (
+                      <Tooltip label="Back to chats">
                       <MobileBackBtn
                         onClick={() => setMobileView("list")}
                         aria-label="Back to chats"
-                        title="Back to chats"
                       >
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M10 3L5 8l5 5"/>
                         </svg>
                       </MobileBackBtn>
+                      </Tooltip>
                     )}
                     {isDM && peer ? (
+                      <Tooltip label="Chat options">
                       <ChatHeaderLeft
                         $accent={accent}
                         onClick={toggleLatch}
-                        title="Chat options"
+                        aria-label="Chat options"
                       >
                         <UserAvatar profile={peer} size={28} />
                         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, alignItems: "flex-start" }}>
@@ -5883,11 +5900,13 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                           {peer.title && <ChatHeaderSub>{peer.title}</ChatHeaderSub>}
                         </div>
                       </ChatHeaderLeft>
+                      </Tooltip>
                     ) : isGroup && activeGroup ? (
+                      <Tooltip label="View members">
                       <ChatHeaderLeft
                         $accent={accent}
                         onClick={toggleLatch}
-                        title="View members"
+                        aria-label="View members"
                       >
                         <MembersIcon size={18} />
                         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, alignItems: "flex-start" }}>
@@ -5895,11 +5914,13 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                           <ChatHeaderSub>{(activeGroup.memberIds ?? []).length} members</ChatHeaderSub>
                         </div>
                       </ChatHeaderLeft>
+                      </Tooltip>
                     ) : (
+                      <Tooltip label="View members">
                       <ChatHeaderLeft
                         $accent={accent}
                         onClick={toggleLatch}
-                        title="View members"
+                        aria-label="View members"
                       >
                         <ChatIcon size={18} />
                         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, alignItems: "flex-start" }}>
@@ -5907,6 +5928,7 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                           <ChatHeaderSub>{profiles.length} members</ChatHeaderSub>
                         </div>
                       </ChatHeaderLeft>
+                      </Tooltip>
                     )}
                     <ChatHeaderActions>
                       {!isTGV && (
@@ -6311,30 +6333,33 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                       </ReplyChipFrom>
                       <ReplyChipExcerpt>{replyTarget.excerpt}</ReplyChipExcerpt>
                     </ReplyChipCol>
+                    <Tooltip label="Cancel reply">
                     <ReplyChipClose
                       onClick={() => setReplyTarget(null)}
-                      title="Cancel reply"
+                      aria-label="Cancel reply"
                     >
                       <CancelIcon size={14} />
                     </ReplyChipClose>
+                    </Tooltip>
                   </ReplyChipRow>
                 )}
                 {isTGV && uploadFile && (
                   (thumbUrl && (uploadFile.type.startsWith("image/") || uploadFile.type.startsWith("video/"))) ? (
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <ThumbPreview>
+                        <Tooltip label="Click to preview">
                         <ThumbImg
                           src={thumbUrl}
                           alt="preview"
                           onClick={() => setPreviewOpen(true)}
-                          title="Click to preview"
                         />
+                        </Tooltip>
                         {uploadFile.type.startsWith("video/") && (
                           <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
                             <span style={{ fontSize: "1rem", opacity: 0.8 }}>▶</span>
                           </span>
                         )}
-                        <ThumbRemove onClick={() => setUploadFile(null)} title="Remove attachment">✕</ThumbRemove>
+                        <Tooltip label="Remove attachment"><ThumbRemove onClick={() => setUploadFile(null)} aria-label="Remove attachment">✕</ThumbRemove></Tooltip>
                       </ThumbPreview>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <FilePreviewName style={{ display: "block" }}>{uploadFile.name}</FilePreviewName>
@@ -6345,7 +6370,7 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                     <FilePreview>
                       <FilePreviewName>📎 {uploadFile.name}</FilePreviewName>
                       <FilePreviewSize>{fmtBytes(uploadFile.size)}</FilePreviewSize>
-                      <FilePreviewClose onClick={() => setUploadFile(null)} title="Remove attachment">✕</FilePreviewClose>
+                      <Tooltip label="Remove attachment"><FilePreviewClose onClick={() => setUploadFile(null)} aria-label="Remove attachment">✕</FilePreviewClose></Tooltip>
                     </FilePreview>
                   )
                 )}
@@ -6370,7 +6395,7 @@ export default function ChatDrawer({ popout = false, popoutPeer = null, popoutGr
                         <GifPreviewItem key={url}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={url} alt="gif preview" />
-                          <GifPreviewRemove onClick={() => removeGif(url)} title="Remove GIF">✕</GifPreviewRemove>
+                          <Tooltip label="Remove GIF"><GifPreviewRemove onClick={() => removeGif(url)} aria-label="Remove GIF">✕</GifPreviewRemove></Tooltip>
                         </GifPreviewItem>
                       ))}
                     </GifPreviewStrip>

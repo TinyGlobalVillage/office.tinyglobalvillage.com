@@ -8,6 +8,7 @@ import { colors, rgb, glowRgba } from "../theme";
 import { DrawerPanel, DrawerHeader, DrawerTab, DrawerTabLabel, DrawerTitle, DrawerFooter } from "../styled";
 import { DTogExpandIcon } from "./icons";
 import NeonX from "./NeonX";
+import Tooltip from "./ui/Tooltip";
 import { useKnobVisibility } from "../lib/drawerKnobs";
 import { useDrawerLifecycle, DRAWER_DATA_ATTR } from "../lib/drawerStack";
 import { useDrawerPersistedState } from "../lib/drawerPersist";
@@ -303,17 +304,19 @@ export default function LegendDrawer() {
   return (
     <>
       {!hideKnob && (
+        <Tooltip label="Page legend">
         <Tab
           {...{ [DRAWER_DATA_ATTR]: DRAWER_ID }}
           $open={open}
           $anchor={anchor}
           onMouseDown={onTabMouseDown}
-          title="Page legend"
+          aria-label="Page legend"
           style={{ top: tabY, zIndex: open ? stackZ + 1 : 100 }}
         >
           <DTogExpandIcon side={arrowSide} size={14} />
           <DrawerTabLabel>Legend</DrawerTabLabel>
         </Tab>
+        </Tooltip>
       )}
 
       <Panel
@@ -333,7 +336,7 @@ export default function LegendDrawer() {
             <HeaderTitle>{legend.title}</HeaderTitle>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <ActionBtn onClick={flipAnchor} title={flipTitle} aria-label={flipTitle}>⇄</ActionBtn>
+            <Tooltip label={flipTitle}><ActionBtn onClick={flipAnchor} aria-label={flipTitle}>⇄</ActionBtn></Tooltip>
             <NeonX accent="gold" onClick={() => setOpen(false)} title="Close legend" />
           </div>
         </Header>

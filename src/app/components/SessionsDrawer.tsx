@@ -16,6 +16,7 @@ import {
 
 import { DrawerSessionsIcon, SearchIcon, EditIcon } from "./icons";
 import NeonX from "./NeonX";
+import Tooltip from "./ui/Tooltip";
 import { useKnobVisibility } from "../lib/drawerKnobs";
 import { useDrawerLifecycle, DRAWER_DATA_ATTR } from "../lib/drawerStack";
 import { DRAWER_TAB_EVENT, type DrawerTabDetail } from "./dashboardTiles";
@@ -806,7 +807,7 @@ export default function SessionsDrawer() {
                 $active={isActive}
                 $accent={meta.accent}
                 onClick={() => handleSelect(s)}
-                title={`${s.name} — ${capText} occupant${visibleMembers === 1 ? "" : "s"}`}
+                aria-label={`${s.name} — ${capText} occupant${visibleMembers === 1 ? "" : "s"}`}
               >
                 <RowIconSlot $accent={meta.accent}>
                   <DrawerSessionsIcon size={12} />
@@ -831,10 +832,11 @@ export default function SessionsDrawer() {
   return (
     <>
       {!hideKnob && (
+        <Tooltip label={open ? "Close sessions" : "Open sessions"}>
         <SideTab
           {...{ [DRAWER_DATA_ATTR]: DRAWER_ID }}
           onMouseDown={onTabMouseDown}
-          title={open ? "Close sessions" : "Open sessions"}
+          aria-label={open ? "Close sessions" : "Open sessions"}
           $openOffset={open ? width : 0}
           $anchor={anchor}
           style={{
@@ -848,6 +850,7 @@ export default function SessionsDrawer() {
           <DrawerSessionsIcon size={16} />
           <DrawerTabLabel>Sessions</DrawerTabLabel>
         </SideTab>
+        </Tooltip>
       )}
 
       {open && (
@@ -862,7 +865,8 @@ export default function SessionsDrawer() {
             <TitleText>
               {connected && activeSession ? `🟢 ${activeSession.name}` : "Sessions"}
             </TitleText>
-            <ControlBtn onClick={flipAnchor} title={flipTitle} aria-label={flipTitle}>⇄</ControlBtn>
+            <Tooltip label={flipTitle}><ControlBtn onClick={flipAnchor} aria-label={flipTitle}>⇄</ControlBtn></Tooltip>
+            <Tooltip label="Open in new window">
             <ControlBtn
               onClick={() => {
                 const w = window.screen.width * 0.8;
@@ -872,8 +876,9 @@ export default function SessionsDrawer() {
                 window.open("/dashboard/sessions?popout=1", "tgv-sessions-drawer",
                   `width=${w},height=${h},left=${left},top=${top}`);
               }}
-              title="Open in new window"
+              aria-label="Open in new window"
             >⧉</ControlBtn>
+            </Tooltip>
             <NeonX accent="pink" onClick={handleClose} title="Close (Esc)" />
           </Header>
 
@@ -936,10 +941,12 @@ export default function SessionsDrawer() {
               {activeSession && liveKitRoom ? (
                 <>
                   <RoomHeader>
+                    <Tooltip label="Back to sessions">
                     <MobileBackBtn
                       onClick={() => setMobileView("list")}
-                      title="Back to sessions list"
+                      aria-label="Back to sessions"
                     >‹</MobileBackBtn>
+                    </Tooltip>
                     <RoomTitle>
                       <RoomName>{activeSession.name}</RoomName>
                       <RoomSub>
@@ -970,12 +977,14 @@ export default function SessionsDrawer() {
                         onClick={() => setObserverMode(v => !v)}
                         title={observerMode ? "Leave observer mode" : "Join as observer"}
                       />
+                      <Tooltip label="Session settings">
                       <ControlBtn
                         onClick={() => setSettingsFor(activeSession.id)}
-                        title="Session settings"
+                        aria-label="Session settings"
                       >
                         <EditIcon />
                       </ControlBtn>
+                      </Tooltip>
                       <CallButton
                         variant="leave"
                         accent="red"

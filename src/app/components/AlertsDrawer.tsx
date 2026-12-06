@@ -15,6 +15,7 @@ import {
 import AnnouncementsPanel from "./AnnouncementsPanel";
 import { DrawerAlertsIcon } from "./icons";
 import NeonX from "./NeonX";
+import Tooltip from "./ui/Tooltip";
 import { useKnobVisibility } from "../lib/drawerKnobs";
 import { useDrawerLifecycle, DRAWER_DATA_ATTR } from "../lib/drawerStack";
 import { useDrawerPersistedState } from "../lib/drawerPersist";
@@ -280,10 +281,11 @@ export default function AlertsDrawer() {
   return (
     <>
       {!hideKnob && (
+        <Tooltip label={open ? "Close alerts" : "Open alerts"}>
         <SideTab
           {...{ [DRAWER_DATA_ATTR]: DRAWER_ID }}
           onMouseDown={onTabMouseDown}
-          title={open ? "Close alerts" : "Open alerts"}
+          aria-label={open ? "Close alerts" : "Open alerts"}
           $openOffset={open && !fullscreen ? width : 0}
           $anchor={anchor}
           style={{
@@ -299,6 +301,7 @@ export default function AlertsDrawer() {
           </span>
           <DrawerTabLabel>Alerts</DrawerTabLabel>
         </SideTab>
+        </Tooltip>
       )}
 
       <Panel
@@ -326,19 +329,21 @@ export default function AlertsDrawer() {
           </DrawerTitle>
 
           <ControlRow>
-            <ControlBtn onClick={zoomOut} title="Zoom out" disabled={zoom <= ZOOM_STEPS[0]}>−</ControlBtn>
-            <ZoomLabel onClick={zoomReset} title={`Zoom: ${Math.round(zoom * 100)}% (click to reset)`}>
+            <Tooltip label="Zoom out"><ControlBtn onClick={zoomOut} aria-label="Zoom out" disabled={zoom <= ZOOM_STEPS[0]}>−</ControlBtn></Tooltip>
+            <ZoomLabel onClick={zoomReset} aria-label={`Zoom: ${Math.round(zoom * 100)}% (click to reset)`}>
               {Math.round(zoom * 100)}%
             </ZoomLabel>
-            <ControlBtn onClick={zoomIn} title="Zoom in" disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>+</ControlBtn>
+            <Tooltip label="Zoom in"><ControlBtn onClick={zoomIn} aria-label="Zoom in" disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}>+</ControlBtn></Tooltip>
 
             <Separator />
 
-            <ControlBtn onClick={flipAnchor} title={flipTitle} aria-label={flipTitle}>⇄</ControlBtn>
-            <ControlBtn onClick={popout} title="Open in new window">⧉</ControlBtn>
-            <ControlBtn onClick={() => setFullscreen((p) => !p)} title={fullscreen ? "Exit full screen (Esc)" : "Full screen"}>
-              {fullscreen ? "⊡" : "⊞"}
-            </ControlBtn>
+            <Tooltip label={flipTitle}><ControlBtn onClick={flipAnchor} aria-label={flipTitle}>⇄</ControlBtn></Tooltip>
+            <Tooltip label="Open in new window"><ControlBtn onClick={popout} aria-label="Open in new window">⧉</ControlBtn></Tooltip>
+            <Tooltip label={fullscreen ? "Exit full screen (Esc)" : "Full screen"}>
+              <ControlBtn onClick={() => setFullscreen((p) => !p)} aria-label={fullscreen ? "Exit full screen (Esc)" : "Full screen"}>
+                {fullscreen ? "⊡" : "⊞"}
+              </ControlBtn>
+            </Tooltip>
             <NeonX accent="gold" onClick={() => { setOpen(false); setFullscreen(false); }} title="Close (Esc)" />
           </ControlRow>
         </Header>
@@ -350,7 +355,7 @@ export default function AlertsDrawer() {
           </AnnounceWrap>
         </ContentWrap>
 
-        {!fullscreen && <Resize $anchor={anchor} onMouseDown={onResizeStart} title="Drag to resize" />}
+        {!fullscreen && (<Tooltip label="Drag to resize"><Resize $anchor={anchor} onMouseDown={onResizeStart} aria-label="Drag to resize" /></Tooltip>)}
       </Panel>
     </>
   );

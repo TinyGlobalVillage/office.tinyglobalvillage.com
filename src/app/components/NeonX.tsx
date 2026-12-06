@@ -3,6 +3,7 @@
 import styled, { css } from "styled-components";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { colors, rgb, type GlowColor } from "../theme";
+import Tooltip from "./ui/Tooltip";
 
 type Size = "sm" | "md" | "lg";
 
@@ -98,17 +99,19 @@ export default function NeonX({
   children,
   ...rest
 }: Props) {
+  // The shared tooltip, never a native title (t470).
   return (
-    <Btn
-      type="button"
-      $accent={accent}
-      $color={color}
-      $size={size}
-      title={title}
-      aria-label={ariaLabel ?? title}
-      {...rest}
-    >
-      {children ?? "\u2715"}
-    </Btn>
+    <Tooltip label={title}>
+      <Btn
+        type="button"
+        $accent={accent}
+        $color={color}
+        $size={size}
+        aria-label={ariaLabel ?? title}
+        {...rest}
+      >
+        {children ?? "\u2715"}
+      </Btn>
+    </Tooltip>
   );
 }

@@ -3,6 +3,7 @@
 import styled, { css } from "styled-components";
 import { colors, rgb, type GlowColor } from "../../theme";
 import { PhoneIcon, VideoIcon, MicIcon, StopIcon } from "../icons";
+import Tooltip from "../ui/Tooltip";
 
 type Variant = "call" | "video" | "mute-mic" | "mute-cam" | "leave";
 type Accent = "green" | "pink" | "cyan" | "red" | "violet" | "gold" | "orange";
@@ -93,17 +94,21 @@ export default function CallButton({
     variant === "leave"    ? <PhoneIcon /> :
     null;
 
+  const label = title ?? variant;
+  // The shared tooltip, never a native title (t470).
   return (
-    <Btn
-      type="button"
-      $accent={resolvedAccent}
-      $size={size}
-      $active={active}
-      disabled={disabled}
-      onClick={onClick}
-      title={title ?? variant}
-    >
-      {icon}
-    </Btn>
+    <Tooltip label={label}>
+      <Btn
+        type="button"
+        $accent={resolvedAccent}
+        $size={size}
+        $active={active}
+        disabled={disabled}
+        onClick={onClick}
+        aria-label={label}
+      >
+        {icon}
+      </Btn>
+    </Tooltip>
   );
 }
