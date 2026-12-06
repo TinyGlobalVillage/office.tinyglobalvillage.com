@@ -11,6 +11,7 @@ import { useEscapeToClose } from "@tgv/module-component-library/components/hooks
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import HardeningControlModal, { type HCMSection } from "../hardening/HardeningControlModal";
+import { colors, rgb } from "../../theme";
 
 type Halt = { slug?: string; face?: string; y0?: number; y1?: number; reason?: string };
 type PageRef = string | { slug?: string; pass?: boolean; faces?: { desktop?: number; tablet?: number; mobile?: number } };
@@ -61,7 +62,7 @@ const box = {
   display: "flex", flexDirection: "column", gap: "0.5rem",
 } as const;
 const muted = { color: "var(--t-textFaint)", fontSize: "0.78rem" } as const;
-const frame = { width: "100%", height: "60vh", border: "1px solid var(--t-border)", borderRadius: 8, background: "#fff" } as const;
+const frame = { width: "100%", height: "60vh", border: "1px solid var(--t-border)", borderRadius: 8, background: "#fff" } as const; // colour-literal: framed third-party pages assume a white canvas behind them
 const inputStyle = {
   background: "var(--t-inputBg)", border: "1px solid var(--t-border)", color: "var(--t-text)",
   borderRadius: 6, padding: "0.4rem 0.55rem", fontSize: "0.82rem", width: "100%", font: "inherit",
@@ -159,7 +160,7 @@ export default function MigrationReviewModal({ onClose }: { onClose: () => void 
         onChange={(k: string) => { setEnv(k as "live" | "test"); setSel(null); setItems(null); }}
         segments={[{ key: "live", label: "Live" }, { key: "test", label: "Test" }]}
       />
-      {err && <div role="alert" style={{ color: "#ef4444", fontSize: "0.8rem", whiteSpace: "pre-wrap" }}>{err}</div>}
+      {err && <div role="alert" style={{ color: colors.red, fontSize: "0.8rem", whiteSpace: "pre-wrap" }}>{err}</div>}
       {items === null && <div style={muted}>Loading…</div>}
       {items?.length === 0 && !err && <div style={muted}>Nothing waiting for review.</div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(15rem, 1fr))", gap: "0.5rem" }}>
@@ -170,8 +171,8 @@ export default function MigrationReviewModal({ onClose }: { onClose: () => void 
             onClick={() => pick(it)}
             style={{
               ...box, textAlign: "left", cursor: "pointer", font: "inherit", color: "var(--t-text)",
-              background: it.id === sel ? "rgba(0,191,255,0.1)" : "transparent",
-              borderColor: it.id === sel ? "rgba(0,191,255,0.6)" : undefined,
+              background: it.id === sel ? `rgba(${rgb.cyan},0.1)` : "transparent",
+              borderColor: it.id === sel ? `rgba(${rgb.cyan},0.6)` : undefined,
             }}
           >
             <strong style={{ fontSize: "0.85rem" }}>{it.clientName ?? it.sourceUrl ?? it.id}</strong>
