@@ -168,6 +168,10 @@ const Modal = styled(Panel)<{ $edit?: boolean }>`
 // 1px line run the full height of the left column.
 const Header = styled(PanelHeader)<{ $edit?: boolean }>`
   gap: 0;
+
+  @container sandboxbody (max-width: 1100px) {
+    flex-wrap: wrap;
+  }
   padding: 0;
   border-bottom-color: rgba(${(p) => (p.$edit ? GOLD_RGB : PINK_RGB)}, 0.18);
 `;
@@ -207,6 +211,15 @@ const HeaderLeft = styled.div<{ $w: number; $edit?: boolean }>`
   @media (max-width: 640px) {
     width: ${(p) => (p.$w === 0 ? "0" : "33vw")};
     max-width: 33vw;
+  }
+
+  /* t470 #8 — where the Body stacks (same container query), there is no column divider below
+     to line up with, so the header stacks too: the title column takes the full width and the
+     Rsd turns into a full-width horizontal hairline, continuous edge to edge. */
+  @container sandboxbody (max-width: 1100px) {
+    width: 100%;
+    max-width: none;
+    padding: 0.75rem 1.25rem;
   }
 `;
 
@@ -276,6 +289,12 @@ const Rsd = styled.div<{ $edit?: boolean }>`
   align-self: stretch;
   margin-left: 7px;
   background: rgba(${(p) => (p.$edit ? GOLD_RGB : PINK_RGB)}, 0.35);
+
+  @container sandboxbody (max-width: 1100px) {
+    flex: 0 0 100%;
+    height: 1px;
+    margin-left: 0;
+  }
 
   [data-theme="light"] & {
     background: rgba(${(p) => (p.$edit ? GOLD_RGB : PINK_RGB)}, 0.22);
