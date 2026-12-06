@@ -10,7 +10,7 @@
  */
 import "server-only";
 import { execFile } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { statfs } from "node:fs/promises";
 import os from "node:os";
 import { promisify } from "node:util";
@@ -20,6 +20,7 @@ import { prodMemPsi, workshopMemPsi, workshopUsage } from "@/lib/host-metrics/ps
 import { readStatus as readGov } from "@/lib/rcs-gov/state";
 import { readStatus as readWorkshopDb } from "@/lib/workshop-db/state";
 import { readReleases } from "@/lib/workshop-deploy";
+import { CLIMB_WINDOW_MS, byHealth, judge, type Pm2Health, type Pm2Kind } from "./pm2-health";
 
 const execFileP = promisify(execFile);
 
@@ -30,12 +31,24 @@ export type Light = {
   detail: string;
   /** Which Cockpit panel explains it. */
   panel: CockpitPanel;
+  /** Flash even below critical — something is happening right now (a scheduled job mid-run). */
+  flash?: boolean;
+  /** Tooltip, ≤25 characters; the label when absent. */
+  tip?: string;
 };
-export type CockpitPanel = "deck" | "box-usage" | "rcs-gov" | "pipeline" | "workshop-db" | "migration-snapshots" | "rcs-maintenance";
+export type CockpitPanel = "deck" | "pm2" | "box-usage" | "rcs-gov" | "pipeline" | "workshop-db" | "migration-snapshots" | "rcs-maintenance";
 
 /** capMb = pm2's max_memory_restart (pm2 restarts the app past it); heapMb = node --max-old-space-size (V8's heap
  *  ceiling, from NODE_OPTIONS or node_args). Either is null when the app runs without one. */
-export type Pm2App = { name: string; status: string; memMb: number; cpu: number; restarts: number; uptimeMs: number | null; capMb: number | null; heapMb: number | null; cron: boolean };
+export type Pm2App = { name: string; status: string; memMb: number; cpu: number; restarts: number; uptimeMs: number | null; capMb: number | null; heapMb: number | null; cron: boolean;
+  kind: Pm2Kind; health: Pm2Health; reason: string;
+  /** cron_restart as written, for scheduled jobs. */
+  schedule: string | null;
+  /** When the current / last run started (pm_uptime), and how the last run ended. */
+  startedAt: number | null; exitCode: number | null; unstable: number;
+  /** The newest non-empty line of the error log, and when the log was last written. */
+  lastError: { line: string; at: number } | null;
+};
 
 export type LiveFrame = {
   at: number;
@@ -165,13 +178,44 @@ function temps() {
   return { cpuC, disks };
 }
 
+// Restart counts seen per long-running app, so a crash loop shows even when pm2's own
+// unstable_restarts misses it (an app that lives past min_uptime and then dies again).
+const restartRing = new Map<string, Array<{ at: number; n: number }>>();
+function restartsClimb(name: string, n: number, now: number): number {
+  const ring = (restartRing.get(name) ?? []).filter((x) => now - x.at <= CLIMB_WINDOW_MS && x.n <= n);
+  ring.push({ at: now, n });
+  restartRing.set(name, ring);
+  return n - ring[0].n;
+}
+
+const ANSI = /\u001b\[[0-9;]*m/g;
+/** The last non-empty line of an error log (read from its last 4 KB), its mtime and size. */
+function errTail(path: string | undefined): { line: string; at: number; bytes: number } | null {
+  if (!path) return null;
+  try {
+    const st = statSync(path);
+    if (!st.size) return { line: "", at: st.mtimeMs, bytes: 0 };
+    const len = Math.min(4096, st.size);
+    const buf = Buffer.alloc(len);
+    const fd = openSync(path, "r");
+    try { readSync(fd, buf, 0, len, st.size - len); } finally { closeSync(fd); }
+    const line = buf.toString("utf8").replace(ANSI, "").split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
+    return { line: line.slice(0, 300), at: st.mtimeMs, bytes: st.size };
+  } catch {
+    return null;
+  }
+}
+
 async function pm2Apps(): Promise<Pm2App[]> {
   if (pm2Cache && Date.now() - pm2Cache.at < 5000) return pm2Cache.apps;
   try {
     const { stdout } = await execFileP("pm2", ["jlist"], { timeout: 10_000, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, PM2_SILENT: "true" } });
     const rows = JSON.parse(stdout.slice(Math.max(0, stdout.indexOf("[")))) as Array<{
       name?: string; monit?: { memory?: number; cpu?: number };
-      pm2_env?: { status?: string; restart_time?: number; pm_uptime?: number; max_memory_restart?: number | string; cron_restart?: string; autorestart?: boolean; node_args?: string[] | string; env?: Record<string, unknown> };
+      pm2_env?: {
+        status?: string; restart_time?: number; pm_uptime?: number; max_memory_restart?: number | string; cron_restart?: string; autorestart?: boolean;
+        node_args?: string[] | string; env?: Record<string, unknown>; exit_code?: number; unstable_restarts?: number; pm_err_log_path?: string;
+      };
     }>;
     const heapOf = (e: NonNullable<(typeof rows)[number]["pm2_env"]>) => {
       const args = [String(e.env?.NODE_OPTIONS ?? ""), ...(Array.isArray(e.node_args) ? e.node_args : [String(e.node_args ?? "")])].join(" ");
@@ -179,22 +223,69 @@ async function pm2Apps(): Promise<Pm2App[]> {
       return m ? Number(m[1]) : null;
     };
     const capOf = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n / 1048576) : null; };
-    const apps = rows.filter((r) => r.name).map((r) => ({
-      name: r.name as string,
-      status: r.pm2_env?.status ?? "unknown",
-      memMb: Math.round((r.monit?.memory ?? 0) / 1048576),
-      cpu: r.monit?.cpu ?? 0,
-      restarts: r.pm2_env?.restart_time ?? 0,
-      uptimeMs: r.pm2_env?.status === "online" && r.pm2_env.pm_uptime ? Date.now() - r.pm2_env.pm_uptime : null,
-      capMb: capOf(r.pm2_env?.max_memory_restart),
-      heapMb: r.pm2_env ? heapOf(r.pm2_env) : null,
-      cron: Boolean(r.pm2_env?.cron_restart) && r.pm2_env?.autorestart === false,
-    })).sort((a, b) => b.memMb - a.memMb);
+    const now = Date.now();
+    const apps = rows.filter((r) => r.name).map((r): Pm2App => {
+      const e = r.pm2_env ?? {};
+      const name = r.name as string;
+      const status = e.status ?? "unknown";
+      const restarts = e.restart_time ?? 0;
+      const kind: Pm2Kind = Boolean(e.cron_restart) && e.autorestart === false ? "scheduled" : "app";
+      const err = errTail(e.pm_err_log_path);
+      const startedAt = e.pm_uptime ?? null;
+      const exitCode = typeof e.exit_code === "number" ? e.exit_code : null;
+      const unstable = e.unstable_restarts ?? 0;
+      const { health, reason } = judge({
+        status, kind, exitCode, unstable, recentRestarts: kind === "app" ? restartsClimb(name, restarts, now) : 0,
+        startedAt, errAt: err?.at ?? null, errBytes: err?.bytes ?? 0,
+      });
+      return {
+        name, status,
+        memMb: Math.round((r.monit?.memory ?? 0) / 1048576),
+        cpu: r.monit?.cpu ?? 0,
+        restarts,
+        uptimeMs: status === "online" && startedAt ? now - startedAt : null,
+        capMb: capOf(e.max_memory_restart),
+        heapMb: heapOf(e),
+        cron: kind === "scheduled",
+        kind, health, reason,
+        schedule: kind === "scheduled" ? String(e.cron_restart) : null,
+        startedAt, exitCode, unstable,
+        lastError: err?.line ? { line: err.line, at: err.at } : null,
+      };
+    }).sort((a, b) => b.memMb - a.memMb);
     pm2Cache = { at: Date.now(), apps };
     return apps;
   } catch {
     return pm2Cache?.apps ?? [];
   }
+}
+
+/** Red: anything failed. Yellow, flashing: a scheduled job is mid-run. Green: everything else. */
+function pm2Light(apps: Pm2App[]): Light {
+  const failed = apps.filter((a) => a.health === "failed").sort(byHealth);
+  const running = apps.filter((a) => a.health === "running").sort(byHealth);
+  const online = apps.filter((a) => a.kind === "app" && a.status === "online").length;
+  const jobs = apps.filter((a) => a.kind === "scheduled").length;
+  const short = (n: string) => n.replace(/\.tinyglobalvillage\.com$/, "");
+  const tip = (lead: string, names: string[]) => {
+    const t = `${lead}: ${names.map(short).join(", ")}`;
+    return t.length > 25 ? `${t.slice(0, 24)}…` : t;
+  };
+  if (failed.length) {
+    return {
+      id: "apps", label: "PM2 APPS", level: "critical", panel: "pm2",
+      detail: failed.map((a) => `${short(a.name)} ${a.reason}`).join(", "),
+      tip: tip(`${failed.length} failed`, failed.map((a) => a.name)),
+    };
+  }
+  if (running.length) {
+    return {
+      id: "apps", label: "PM2 APPS", level: "warn", flash: true, panel: "pm2",
+      detail: `running: ${running.map((a) => short(a.name)).join(", ")}`,
+      tip: tip(`${running.length} running`, running.map((a) => a.name)),
+    };
+  }
+  return { id: "apps", label: "PM2 APPS", level: "ok", panel: "pm2", detail: `${online} online · ${jobs} jobs fine`, tip: "All pm2 processes fine" };
 }
 
 const LEVEL_OF: Record<string, Light["level"]> = { ok: "ok", warn: "warn", critical: "critical" };
@@ -211,8 +302,7 @@ async function lights(frame: Omit<LiveFrame, "lights">): Promise<Light[]> {
   if (frame.temps.cpuC !== null) {
     out.push({ id: "temp", label: "CPU TEMP", level: frame.temps.cpuC >= 90 ? "critical" : frame.temps.cpuC >= 80 ? "warn" : "ok", detail: `${frame.temps.cpuC} °C`, panel: "deck" });
   }
-  const crash = frame.apps.filter((a) => a.status === "errored" || (a.status !== "online" && a.status !== "stopped"));
-  out.push({ id: "apps", label: "PM2 APPS", level: crash.length ? "critical" : "ok", detail: crash.length ? `${crash.map((a) => `${a.name} ${a.status}`).join(", ")}` : `${frame.apps.filter((a) => a.status === "online").length} online`, panel: "deck" });
+  out.push(pm2Light(frame.apps));
 
   try {
     const h = await healthStatus();

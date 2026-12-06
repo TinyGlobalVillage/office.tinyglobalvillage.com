@@ -23,6 +23,7 @@ import Tooltip from "@/app/components/ui/Tooltip";
 import { HCMEmbed } from "../hardening/HardeningControlModal";
 import type { CockpitPanel, LiveFrame } from "@/lib/cockpit/live";
 import { Annunciator, CoreStrip, Gauge, StripChart, TapeMeter } from "./instruments";
+import Pm2Panel from "./Pm2Panel";
 
 const BoxUsage = dynamic(() => import("../hardening/box-usage/BoxUsageControlModal"), { ssr: false });
 const RcsGov = dynamic(() => import("../hardening/rcs-gov/RcsGovControlModal"), { ssr: false });
@@ -33,6 +34,7 @@ const Maintenance = dynamic(() => import("../hardening/rcs-maintenance/RcsMainte
 
 export const COCKPIT_PANELS: Array<{ key: CockpitPanel; label: string }> = [
   { key: "deck", label: "Flight deck" },
+  { key: "pm2", label: "PM2 processes" },
   { key: "box-usage", label: "Capacity & health" },
   { key: "rcs-gov", label: "Dev server pool" },
   { key: "pipeline", label: "Pipeline" },
@@ -216,7 +218,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
 
       <Lights>
         {lights.map((l) => (
-          <Annunciator key={l.id} label={l.label} level={l.level} detail={l.detail} onClick={() => setPanel(l.panel)} />
+          <Annunciator key={l.id} label={l.label} level={l.level} detail={l.detail} flash={l.flash} tip={l.tip} onClick={() => setPanel(l.panel)} />
         ))}
         {!frame && !error && <Faint>reading the box…</Faint>}
       </Lights>
@@ -353,7 +355,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
                 <CardTitle>Fuel tapes — pm2 apps ({apps.length}) · {(appsMb / 1024).toFixed(1)} GB of {frame ? (frame.ram.totalMb / 1024).toFixed(0) : "?"} GB RAM · scale 0–{tapeScale / 1024} GB · pink = restart cap</CardTitle>
                 <TapesRow>
                   {apps.map((a) => (
-                    <TapeMeter key={a.name} name={a.name} valueMb={a.memMb} scaleMb={tapeScale} status={a.status} restarts={a.restarts} cpu={a.cpu} capMb={a.capMb} heapMb={a.heapMb} cron={a.cron} />
+                    <TapeMeter key={a.name} name={a.name} valueMb={a.memMb} scaleMb={tapeScale} status={a.status} restarts={a.restarts} cpu={a.cpu} capMb={a.capMb} heapMb={a.heapMb} cron={a.cron} failed={a.health === "failed"} />
                   ))}
                   {apps.length === 0 && <Faint>pm2 not visible from this process.</Faint>}
                 </TapesRow>
@@ -372,6 +374,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
             )}
           </Deck>
         )}
+        {panel === "pm2" && <Pm2Panel apps={frame ? frame.apps : null} now={frame?.at ?? Date.now()} />}
         {panel === "deck" && !frame && <Faint>{error ? `Could not read the box: ${error}` : "Reading the box…"}</Faint>}
         <HCMEmbed>
           <PanelPane>
@@ -420,6 +423,8 @@ const Overlay = styled.div`
   background-color: var(--t-overlay);
   backdrop-filter: blur(8px);
   color: var(--t-text);
+  /* On a phone the light strip alone fills the screen: scroll the whole Cockpit, not just the body. */
+  @media (max-width: 640px) { overflow-y: auto; }
 `;
 const Head = styled.header`
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
@@ -462,7 +467,10 @@ const Num = styled.input`
 `;
 const Lights = styled.div`display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.6rem 1.25rem;`;
 const Tabs = styled.div`padding: 0 1.25rem 0.5rem; overflow-x: auto;`;
-const Body = styled.div`flex: 1; overflow-y: auto; padding: 0.5rem 1.25rem 2rem;`;
+const Body = styled.div`
+  flex: 1; overflow-y: auto; padding: 0.5rem 1.25rem 2rem;
+  @media (max-width: 640px) { flex: none; overflow-y: visible; padding: 0.5rem 0.75rem 2rem; }
+`;
 const PanelPane = styled.div`max-width: 64rem; margin: 0 auto;`;
 const Deck = styled.div`display: grid; gap: 0.9rem; grid-template-columns: 1fr;`;
 const Card = styled.section<{ $wide?: boolean }>`

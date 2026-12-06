@@ -117,15 +117,16 @@ const CoreNum = styled.div`font-size: 0.55rem; color: var(--t-textGhost); font-v
  *  compare honestly. Pink line = pm2's restart cap (the app is recycled past it); faint pink = V8's heap ceiling.
  *  Colour is judged against the app's own cap; an app with no cap only warms past uncappedWarnMb. A scheduled job
  *  that is stopped between runs is "off", not a fault. */
-export function TapeMeter({ name, valueMb, scaleMb, status, restarts, cpu, capMb, heapMb, cron, uncappedWarnMb = 2048 }: {
+export function TapeMeter({ name, valueMb, scaleMb, status, restarts, cpu, capMb, heapMb, cron, failed, uncappedWarnMb = 2048 }: {
   name: string; valueMb: number; scaleMb: number; status: string; restarts: number; cpu: number;
-  capMb?: number | null; heapMb?: number | null; cron?: boolean; uncappedWarnMb?: number;
+  capMb?: number | null; heapMb?: number | null; cron?: boolean; failed?: boolean; uncappedWarnMb?: number;
 }) {
   const pos = (mb: number) => (scaleMb > 0 ? Math.min(100, (mb / scaleMb) * 100) : 0);
   const pct = pos(valueMb);
   const ofCap = capMb ? (valueMb / capMb) * 100 : null;
-  const resting = status === "stopped" && cron;
-  const level: Level = status === "online"
+  // A scheduled job between runs ("stopped" or "waiting restart") is resting, not down.
+  const resting = cron && status !== "online" && status !== "launching";
+  const level: Level = failed ? "critical" : resting ? "off" : status === "online"
     ? ofCap !== null ? (ofCap >= 90 ? "critical" : ofCap >= 70 ? "warn" : "ok") : valueMb >= uncappedWarnMb ? "warn" : "ok"
     : status === "stopped" ? "off" : "critical";
   const fmt = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)}G` : `${mb}M`);
@@ -140,7 +141,7 @@ export function TapeMeter({ name, valueMb, scaleMb, status, restarts, cpu, capMb
           {capMb && <TapeMark style={{ bottom: `${pos(capMb)}%` }} />}
         </TapeTrack>
         <TapeName>{short}</TapeName>
-        <TapeMeta $hot={restarts > 0 && status !== "online" && !resting}>{resting ? "cron · idle" : `${cpu.toFixed(0)}% · ↻${restarts > 999 ? `${Math.round(restarts / 1000)}k` : restarts}`}</TapeMeta>
+        <TapeMeta $hot={!!failed}>{resting ? "cron · idle" : `${cpu.toFixed(0)}% · ↻${restarts > 999 ? `${Math.round(restarts / 1000)}k` : restarts}`}</TapeMeta>
       </Tape>
     </Tooltip>
   );
@@ -192,17 +193,23 @@ const StripHead = styled.div`display: flex; justify-content: space-between; gap:
 /* ── Annunciator ─────────────────────────────────────────────────── */
 
 const blink = keyframes`50% { opacity: 0.45; }`;
-export function Annunciator({ label, level, detail, onClick }: { label: string; level: Level; detail: string; onClick?: () => void }) {
+export function Annunciator({ label, level, detail, onClick, flash, tip }: {
+  label: string; level: Level; detail: string; onClick?: () => void;
+  /** Blink below critical too (something is happening right now). */
+  flash?: boolean;
+  /** Tooltip, ≤25 characters; defaults to the label. */
+  tip?: string;
+}) {
   return (
-    <Tooltip label={label}>
-      <Light type="button" $level={level} onClick={onClick} aria-label={`${label}: ${detail}`}>
+    <Tooltip label={tip ?? label}>
+      <Light type="button" $level={level} $flash={level === "critical" || !!flash} onClick={onClick} aria-label={`${label}: ${detail}`}>
         <span>{label}</span>
         <LightDetail>{detail}</LightDetail>
       </Light>
     </Tooltip>
   );
 }
-const Light = styled.button<{ $level: Level }>`
+const Light = styled.button<{ $level: Level; $flash: boolean }>`
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
   min-width: 7.5rem; max-width: 14rem; padding: 0.35rem 0.55rem; border-radius: 0.4rem; cursor: pointer;
   font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em;
@@ -210,7 +217,8 @@ const Light = styled.button<{ $level: Level }>`
   background: rgba(${(p) => LEVEL_RGB[p.$level]}, ${(p) => (p.$level === "ok" ? 0.06 : 0.14)});
   border: 1px solid rgba(${(p) => LEVEL_RGB[p.$level]}, ${(p) => (p.$level === "ok" ? 0.3 : 0.7)});
   box-shadow: ${(p) => (p.$level === "ok" || p.$level === "off" ? "none" : `0 0 12px rgba(${LEVEL_RGB[p.$level]}, 0.35)`)};
-  animation: ${(p) => (p.$level === "critical" ? blink : "none")} 1.2s step-end infinite;
+  animation: ${(p) => (p.$flash ? blink : "none")} 1.2s step-end infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 `;
 const LightDetail = styled.span`
   font-size: 0.6rem; font-weight: 500; letter-spacing: 0; color: var(--t-textFaint);
