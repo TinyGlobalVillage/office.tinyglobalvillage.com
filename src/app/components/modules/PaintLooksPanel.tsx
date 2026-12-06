@@ -327,16 +327,18 @@ function LooksTab({ role, ...props }: RoleProps & { role: "admin" | "superadmin"
                 />
               </Label>
             )}
-            <Preview>
-              <Chip paint={draft.schema} label={draft.name || "Look"} />
-            </Preview>
             <Row>
               <NeonButton strong disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save Look"}</NeonButton>
               <NeonButton disabled={busy} onClick={() => setDraft(null)}>Cancel</NeonButton>
             </Row>
           </EditorSide>
           <InspectorBox>
-            <PaintInspector value={draft.schema} onChange={(next) => setDraft({ ...draft, schema: next })} label={draft.name} />
+            <PaintInspector
+              value={draft.schema}
+              onChange={(next) => setDraft({ ...draft, schema: next })}
+              label={draft.name}
+              presets={looks ?? []}
+            />
           </InspectorBox>
         </Editor>
       )}
@@ -474,7 +476,7 @@ function AuditTab({ onError }: { onError: (e: string | null) => void }) {
           <FeedRow key={r.id}>
             <time dateTime={r.at}>{new Date(r.at).toLocaleString()}</time>
             <strong>{ACTION_LABEL[r.action] ?? r.action}</strong>
-            {r.target && <code>{r.target}</code>}
+            <code>{r.target ?? ""}</code>
             <span>{r.actor ?? "unknown"}</span>
           </FeedRow>
         ))}
@@ -650,11 +652,6 @@ const InspectorBox = styled.div`
   min-width: 0;
   max-height: 70vh;
   overflow: auto;
-`;
-const Preview = styled.div`
-  & > div {
-    min-height: 7rem;
-  }
 `;
 const Label = styled.label`
   display: flex;

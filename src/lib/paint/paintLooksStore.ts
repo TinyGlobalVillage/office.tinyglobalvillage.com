@@ -13,7 +13,7 @@
 import "server-only";
 import { pgPool } from "@/lib/pg-pool";
 import { PAINT_SCHEMA_VERSION } from "@tgv/module-page-editor/editor/paint/styleSchema";
-import { migratePaint, paintNeedsMigration, migrateModelPaint } from "@tgv/module-page-editor/editor/paint/migrate";
+import { migratePaint, paintNeedsMigration } from "@tgv/module-page-editor/editor/paint/migrate";
 import { listPresets, type QueryFn } from "@tgv/module-page-editor/editor/paint/presetStore";
 import type { PaintPreset } from "@tgv/module-page-editor/editor/paint/presets";
 
@@ -61,33 +61,47 @@ function versionOf(blob: Record<string, unknown>): number | null {
   return typeof blob.schemaVersion === "number" ? blob.schemaVersion : null;
 }
 
-/** Collect every props-scoped paint blob under `node` (the same rule validateModel's walker uses). */
-function collect(
-  node: unknown,
-  underProps: boolean,
-  path: string,
-  section: { id: string | null; type: string | null },
-  out: Array<{ path: string; section: { id: string | null; type: string | null }; paint: Record<string, unknown> }>,
-): void {
+// Paint lives in three places in a page model: a block's props (`config.props.paint`, items[].paint), a Canvas
+// Mode item (`canvas.items[].paint`) and a layer node (`layers…paint`). The package walks each with its own
+// sanitizer; this tile only needs to FIND and MIGRATE them, so one walker takes every `paint` key whose value is
+// shaped like a StyleSchema, wherever it sits.
+const SCHEMA_KEYS = ["schemaVersion", "fill", "radius", "border", "elevation", "text", "backdrop", "states"];
+function isStyleSchema(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v) && SCHEMA_KEYS.some((k) => k in (v as object));
+}
+
+type Found = { path: string; section: { id: string | null; type: string | null }; paint: Record<string, unknown> };
+
+/** Collect every StyleSchema-shaped paint blob under `node`, labelled by the nearest id'd node above it. */
+function collect(node: unknown, path: string, section: Found["section"], out: Found[]): void {
   if (Array.isArray(node)) {
-    node.forEach((c, i) => collect(c, underProps, `${path}[${i}]`, section, out));
+    node.forEach((c, i) => collect(c, `${path}[${i}]`, section, out));
     return;
   }
   if (!node || typeof node !== "object") return;
   const o = node as Record<string, unknown>;
-  // A section/block boundary: remember the nearest id + type for the label.
   const here =
     typeof o.id === "string" && (typeof o.type === "string" || typeof o.catalogId === "string")
       ? { id: o.id, type: String(o.type ?? o.catalogId) }
       : section;
   for (const k of Object.keys(o)) {
     const v = o[k];
-    if (k === "paint" && underProps && v && typeof v === "object" && !Array.isArray(v)) {
-      out.push({ path: path ? `${path}.paint` : "paint", section: here, paint: v as Record<string, unknown> });
-    } else {
-      collect(v, underProps || k === "props", path ? `${path}.${k}` : k, here, out);
-    }
+    if (k === "paint" && isStyleSchema(v)) out.push({ path: path ? `${path}.paint` : "paint", section: here, paint: v });
+    else collect(v, path ? `${path}.${k}` : k, here, out);
   }
+}
+
+/** A copy of `node` with every StyleSchema-shaped paint blob migrated to the current version. */
+function migrateAll(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(migrateAll);
+  if (!node || typeof node !== "object") return node;
+  const o = node as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    out[k] = k === "paint" && isStyleSchema(v) ? (paintNeedsMigration(v) ? migratePaint(v) : v) : migrateAll(v);
+  }
+  return out;
 }
 
 /** A tenant's paint, both scopes, plus its saved Looks. Capped so a huge tenant can't flood the tile. */
@@ -101,8 +115,8 @@ export async function readTenantPaint(site: string): Promise<{ items: PaintedIte
     [site, PAINT_LIKE],
   );
   for (const p of pages.rows) {
-    const found: Parameters<typeof collect>[4] = [];
-    collect(p.model_json, false, "", { id: null, type: null }, found);
+    const found: Found[] = [];
+    collect(p.model_json, "", { id: null, type: null }, found);
     for (const f of found) {
       items.push({
         scope: "instance", where: p.slug, lang: p.lang, mode: p.mode, draftOwner: p.user_id,
@@ -117,9 +131,8 @@ export async function readTenantPaint(site: string): Promise<{ items: PaintedIte
     [site, PAINT_LIKE],
   );
   for (const d of defs.rows) {
-    const found: Parameters<typeof collect>[4] = [];
-    // An overlay's data IS a props object, so its paint is props-scoped from the root.
-    collect(d.data, true, "", { id: null, type: d.key.slice("block-default:".length) }, found);
+    const found: Found[] = [];
+    collect(d.data, "", { id: null, type: d.key.slice("block-default:".length) }, found);
     for (const f of found) {
       items.push({
         scope: "default", where: d.key.slice("block-default:".length), lang: d.lang, mode: d.mode, draftOwner: null,
@@ -146,9 +159,9 @@ export type SyncStatus = {
   looks: { rows: number; stale: number };
 };
 
-function countStale(node: unknown, underProps: boolean): number {
-  const found: Parameters<typeof collect>[4] = [];
-  collect(node, underProps, "", { id: null, type: null }, found);
+function countStale(node: unknown): number {
+  const found: Found[] = [];
+  collect(node, "", { id: null, type: null }, found);
   return found.filter((f) => paintNeedsMigration(f.paint)).length;
 }
 
@@ -174,9 +187,9 @@ async function storedLooks() {
 export async function readSyncStatus(): Promise<SyncStatus> {
   const [pages, defs, looks] = await Promise.all([paintedPages(), paintedDefaults(), storedLooks()]);
   let iStale = 0;
-  for (const r of pages.rows) iStale += countStale(r.model_json, false);
+  for (const r of pages.rows) iStale += countStale(r.model_json);
   let dStale = 0;
-  for (const r of defs.rows) dStale += countStale(r.data, true);
+  for (const r of defs.rows) dStale += countStale(r.data);
   const lStale = looks.rows.filter((r) => paintNeedsMigration(r.data?.schema)).length;
   return {
     currentVersion: PAINT_SCHEMA_VERSION,
@@ -192,16 +205,15 @@ export async function runPaintMigration(): Promise<{ pages: number; defaults: nu
   const [pages, defs, looks] = await Promise.all([paintedPages(), paintedDefaults(), storedLooks()]);
   let p = 0, d = 0, l = 0;
   for (const r of pages.rows) {
-    if (!countStale(r.model_json, false)) continue;
+    if (!countStale(r.model_json)) continue;
     await pgPool.query(`UPDATE page_models SET model_json = $1::jsonb, updated_at = now() WHERE id = $2`, [
-      JSON.stringify(migrateModelPaint(r.model_json)), r.id,
+      JSON.stringify(migrateAll(r.model_json)), r.id,
     ]);
     p++;
   }
   for (const r of defs.rows) {
-    if (!countStale(r.data, true)) continue;
-    // The overlay object itself is props, so wrap it to reuse the props-scoped walker, then unwrap.
-    const next = (migrateModelPaint({ props: r.data }) as { props: unknown }).props;
+    if (!countStale(r.data)) continue;
+    const next = migrateAll(r.data);
     await pgPool.query(`UPDATE content_overrides SET data = $1::jsonb, updated_at = now() WHERE id = $2`, [JSON.stringify(next), r.id]);
     d++;
   }
