@@ -20,6 +20,7 @@ const MeshVpnControlModal = dynamic(() => import("../../components/hardening/mes
 const FirewallControlModal = dynamic(() => import("../../components/hardening/firewall/FirewallControlModal"), { ssr: false });
 const BackupsControlModal = dynamic(() => import("../../components/backups/BackupsControlModal"), { ssr: false });
 const MigrateSiteControlModal = dynamic(() => import("../../components/migrate/MigrateSiteControlModal"), { ssr: false });
+const MigrationReviewModal = dynamic(() => import("../../components/migrate/MigrationReviewModal"), { ssr: false });
 const DomainConsoleControlModal = dynamic(() => import("../../components/domain-console/DomainConsoleControlModal"), { ssr: false });
 const ESignControlModal = dynamic(() => import("../../components/esign/ESignControlModal"), { ssr: false });
 const DocumentsVaultModal = dynamic(() => import("../../components/esign/DocumentsVaultModal"), { ssr: false });
@@ -1661,6 +1662,7 @@ type UtilsAdlSurfaceProps = {
   onSaveDefaults: (actionId: string, defaults: Record<string, FieldValue>) => Promise<void>;
   onOpenBackups: () => void;
   onOpenMigrate: () => void;
+  onOpenMigrateReview: () => void;
   onOpenEsign: () => void;
   onOpenEsignVault: () => void;
   onOpenDomainConsole: () => void;
@@ -1673,7 +1675,7 @@ type UtilsAdlSurfaceProps = {
 
 function UtilsAdlSurface({
   sections, actionsById, isAdmin, overlay, onSaveDefaults,
-  onOpenBackups, onOpenMigrate, onOpenEsign, onOpenEsignVault, onOpenDomainConsole, onOpenHardening, onOpenLinkTool, onOpenTranscriber, onOpenTranscriptions, onOpenMediaReducer,
+  onOpenBackups, onOpenMigrate, onOpenMigrateReview, onOpenEsign, onOpenEsignVault, onOpenDomainConsole, onOpenHardening, onOpenLinkTool, onOpenTranscriber, onOpenTranscriptions, onOpenMediaReducer,
 }: UtilsAdlSurfaceProps) {
   // Live transcription jobs — drives the per-job queued tiles + the badge
   // counter on the Transcriptions tile.
@@ -1804,6 +1806,15 @@ function UtilsAdlSurface({
                           Absorb a legacy site into TGV — per-surface fidelity (data import/drop ×
                           code reinvent/approximate/bespoke), AI halt-review, and the
                           refusionist-test1 dogfood. Lists live migration jobs.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
+                    if (tile.type === "migrate-review") return (
+                      <HardeningTile key={i} type="button" onClick={onOpenMigrateReview}>
+                        <HardeningTileTop>🔍 Migration review</HardeningTileTop>
+                        <HardeningTileSub>
+                          Pixel migrations waiting to go live — the original beside the preview, halts,
+                          fidelity and cost. Approve, rerun or reject each one.
                         </HardeningTileSub>
                       </HardeningTile>
                     );
@@ -2359,6 +2370,7 @@ const LINKS_ORIGIN =
 type TileSpec =
   | { type: "backups" }
   | { type: "migrate" }
+  | { type: "migrate-review" }
   | { type: "esign" }
   | { type: "esign-vault" }
   | { type: "domain-console" }
@@ -2448,7 +2460,7 @@ const SECTIONS: Section[] = [
     kind: "tiles", tiles: [{ type: "transcriber" }, { type: "transcriptions" }, { type: "media-reducer" }, { type: "meet-captions" }, { type: "call-features" }] },
   { id: "migrations", title: "Migrations", accent: "cyan",
     subtitle: "absorb a legacy site into TGV — per-surface fidelity, halt-review, dogfood",
-    kind: "tiles", tiles: [{ type: "migrate" }] },
+    kind: "tiles", tiles: [{ type: "migrate" }, { type: "migrate-review" }] },
   { id: "pm2", title: "Process Manager (PM2)", accent: "cyan",
     subtitle: "process manager — restart, stop, log, harden, alias",
     kind: "actions",
@@ -2811,6 +2823,7 @@ export default function UtilsPage() {
   const [openHardening, setOpenHardening] = useState<HardeningKind | null>(null);
   const [openBackups, setOpenBackups] = useState<boolean>(false);
   const [openMigrate, setOpenMigrate] = useState<boolean>(false);
+  const [openMigrateReview, setOpenMigrateReview] = useState<boolean>(false);
   const [openEsign, setOpenEsign] = useState<boolean>(false);
   const [openEsignVault, setOpenEsignVault] = useState<boolean>(false);
   const [openDomainConsole, setOpenDomainConsole] = useState<boolean>(false);
@@ -2862,6 +2875,7 @@ export default function UtilsPage() {
     switch (view) {
       case "backups": setOpenBackups(true); return;
       case "migrate": setOpenMigrate(true); return;
+      case "migrate-review": setOpenMigrateReview(true); return;
       case "esign": setOpenEsign(true); return;
       case "esign-vault": setOpenEsignVault(true); return;
       case "domain-console": setOpenDomainConsole(true); return;
@@ -2881,6 +2895,7 @@ export default function UtilsPage() {
     setOpenHardening(null);
     setOpenBackups(false);
     setOpenMigrate(false);
+    setOpenMigrateReview(false);
     setOpenEsign(false);
     setOpenEsignVault(false);
     setOpenDomainConsole(false);
@@ -2895,7 +2910,7 @@ export default function UtilsPage() {
   // is a replaceState, so clicking around doesn't bury the page under history entries.
   const currentView: string | null =
     openHardening ??
-    (openBackups ? "backups" : openMigrate ? "migrate" : openEsign ? "esign" : openEsignVault ? "esign-vault"
+    (openBackups ? "backups" : openMigrate ? "migrate" : openMigrateReview ? "migrate-review" : openEsign ? "esign" : openEsignVault ? "esign-vault"
       : openDomainConsole ? "domain-console" : openLinkTool ? openLinkTool
       : openTranscriber === "create" ? "transcriber" : openTranscriber === "browse" ? "transcriptions"
       : openMediaReducer ? "media-reducer" : null);
@@ -3005,6 +3020,7 @@ export default function UtilsPage() {
           onSaveDefaults={saveDefaults}
           onOpenBackups={() => setOpenBackups(true)}
           onOpenMigrate={() => setOpenMigrate(true)}
+          onOpenMigrateReview={() => setOpenMigrateReview(true)}
           onOpenEsign={() => setOpenEsign(true)}
           onOpenEsignVault={() => setOpenEsignVault(true)}
           onOpenDomainConsole={() => setOpenDomainConsole(true)}
@@ -3106,6 +3122,10 @@ export default function UtilsPage() {
 
       {openMigrate && (
         <MigrateSiteControlModal onClose={() => setOpenMigrate(false)} />
+      )}
+
+      {openMigrateReview && (
+        <MigrationReviewModal onClose={() => setOpenMigrateReview(false)} />
       )}
 
       {openEsign && (

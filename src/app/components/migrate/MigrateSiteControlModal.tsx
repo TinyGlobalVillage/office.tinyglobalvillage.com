@@ -55,7 +55,7 @@ export default function MigrateSiteControlModal({ onClose }: { onClose: () => vo
   const [url, setUrl] = useState("");
   const [clientName, setClientName] = useState("");
   const [maxPages, setMaxPages] = useState(15);
-  const [codeTier, setCodeTier] = useState<"reinvent" | "approximate" | "bespoke">("reinvent");
+  const [codeTier, setCodeTier] = useState<"reinvent" | "approximate" | "bespoke" | "pixel">("reinvent");
   const [record, setRecord] = useState(false);
   const [starting, setStarting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -134,6 +134,7 @@ export default function MigrateSiteControlModal({ onClose }: { onClose: () => vo
             <option value="reinvent">reinvent — deterministic palette (fast, free)</option>
             <option value="approximate">approximate — LLM-judge picks the block</option>
             <option value="bespoke">bespoke — content passthrough</option>
+            <option value="pixel">pixel — pixel-perfect port, reviewed before live</option>
           </select>
         </div>
         <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.78rem", opacity: 0.85, paddingBottom: "0.45rem" }}>

@@ -30,7 +30,8 @@ const TSX = `${RCS_ROOT}/node_modules/.bin/tsx`;
 const WORKER = `${RCS_ROOT}/packages/@tgv/module-marketplace/migration-engine/scripts/run-job.ts`;
 const LOG_DIR = `${RCS_ROOT}/data/migrate/logs`;
 
-const CODE_TIERS = ["reinvent", "approximate", "bespoke"] as const;
+// "pixel" (t318): the pixel-perfect engine — porting → validating → live | halted, fidelity_report.engine = "pixel".
+const CODE_TIERS = ["reinvent", "approximate", "bespoke", "pixel"] as const;
 
 export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
