@@ -28,7 +28,12 @@ export function emailForOfficeUser(username: string | undefined): string | null 
 const lk = livekitEnv();
 const mintCallGrant = lk
   ? async (p: { room: string; identity: string; name: string }) => {
-      const g = await mintToken({ env: lk, identity: p.identity, name: p.name, room: p.room, canPublish: true, canSubscribe: true });
+      // Host-held key (t296): the callers' own devices make the call's key; both may hand it out.
+      // Same marker as tgv.com's grant, so a call between Office and the Village uses one key.
+      const g = await mintToken({
+        env: lk, identity: p.identity, name: p.name, room: p.room, canPublish: true, canSubscribe: true,
+        hostHeld: { group: p.room, main: true, keyHolder: true },
+      });
       return { token: g.token, url: g.url, e2eeKey: g.e2eeKey };
     }
   : undefined;
