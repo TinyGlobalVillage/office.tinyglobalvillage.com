@@ -347,6 +347,13 @@ const SectionTile = styled.section<{ $accent: GlowColor }>`
   border: 1px solid rgba(${(p) => rgb[p.$accent]}, 0.15);
   box-shadow: 0 0 24px rgba(${(p) => rgb[p.$accent]}, 0.08);
 
+  /* t470 #6 — phones: the drawer tabs already hold a gutter each side, so the nested section
+     padding gives back ~20px a side to the tile column. */
+  @media (max-width: 767px) {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
   [data-theme="light"] & {
     background: rgba(${(p) => rgb[p.$accent]}, 0.03);
     border-color: rgba(${(p) => rgb[p.$accent]}, 0.1);
@@ -359,6 +366,11 @@ const TilesTile = styled(SectionTile)``;
 const MasterAdl = styled(SectionTile)`
   padding: 0.75rem;
   margin-bottom: 1rem;
+
+  @media (max-width: 767px) {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
 `;
 
 const MasterBody = styled.div`

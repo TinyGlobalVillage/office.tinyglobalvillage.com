@@ -1330,7 +1330,7 @@ export default function CliTerminal({ standalone = false }: { standalone?: boole
 
       {/* Floating toggle button */}
       {!standalone && (
-        <ToggleButton onClick={toggleTerminal} title="Toggle Terminal" $running={isRunning}>
+        <ToggleButton onClick={toggleTerminal} aria-label={isOpen ? "Hide terminal" : "Open terminal"} $running={isRunning}>
           <ToggleIcon>{isRunning ? "●" : ">_"}</ToggleIcon>
           <ToggleLabel>
             {isRunning ? `${currentScript?.slice(0, 18) ?? "running"}…` : isOpen ? "Hide" : "Terminal"}
