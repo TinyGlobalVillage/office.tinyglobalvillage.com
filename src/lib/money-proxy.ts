@@ -84,6 +84,8 @@ export async function proxySiteMoney(req: NextRequest, method: "GET" | "POST") {
   if (method === "POST") {
     const siteId = parsedBody?.siteId;
     const adminMemberId = await memberIdForUsername(gate.username);
+    // The receiver records who it acted for (its own audit row, t372).
+    if (adminMemberId) (init.headers as Record<string, string>)["x-tgv-actor-member"] = adminMemberId;
     const granted =
       !!siteId && !!adminMemberId &&
       (await hasActiveGrant(db, { adminMemberId, targetSiteId: siteId, scope: "manage_money" }));

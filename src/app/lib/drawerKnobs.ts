@@ -54,10 +54,33 @@ export function getAutoHide(): boolean {
   try { return localStorage.getItem(AUTOHIDE_KEY) === "1"; } catch { return false; }
 }
 
-export function setAutoHide(v: boolean) {
-  if (typeof window === "undefined") return;
+function applyAutoHide(v: boolean) {
   try { localStorage.setItem(AUTOHIDE_KEY, v ? "1" : "0"); } catch {}
   window.dispatchEvent(new CustomEvent(AUTOHIDE_EVENT, { detail: v }));
+}
+
+export function setAutoHide(v: boolean) {
+  if (typeof window === "undefined") return;
+  applyAutoHide(v);
+  // t470 #2 — saved to the account too, so the choice follows the staff member across devices.
+  void fetch("/api/users/drawer-prefs", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ autoHide: v }),
+  }).catch(() => {});
+}
+
+// Pull the account's saved choice once per page load (the device value shows until it answers).
+let serverSynced = false;
+function syncAutoHideFromServer() {
+  if (serverSynced || typeof window === "undefined") return;
+  serverSynced = true;
+  fetch("/api/users/drawer-prefs", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: { autoHide?: boolean | null } | null) => {
+      if (typeof j?.autoHide === "boolean" && j.autoHide !== getAutoHide()) applyAutoHide(j.autoHide);
+    })
+    .catch(() => {});
 }
 
 // ── Composite hook: drawers call this ───────────────────────────────
@@ -74,6 +97,7 @@ export function useKnobVisibility() {
   const [autoHide, setAH] = useState(false);
   useEffect(() => {
     setAH(getAutoHide());
+    syncAutoHideFromServer();
     const h = (e: Event) => setAH(!!(e as CustomEvent<boolean>).detail);
     window.addEventListener(AUTOHIDE_EVENT, h);
     return () => window.removeEventListener(AUTOHIDE_EVENT, h);

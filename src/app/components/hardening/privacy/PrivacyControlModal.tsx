@@ -189,6 +189,18 @@ export default function PrivacyControlModal({ onClose }: { onClose: () => void }
       ),
     },
     {
+      id: "consent-grants",
+      title: "Admin access grants",
+      qmbm: "No admin may change another person's account without that person's approval in the moment (Gio 2026-06-14). Every request and every step of it is listed here: who asked, whose account, which scopes, and when it was approved, used, denied, revoked or ran out.",
+      body: <AuditLogTimeline endpoint="/api/hardening/privacy/consent-grants" kinds={["requested", "approved", "redeemed", "denied", "revoked", "expired"]} />,
+    },
+    {
+      id: "sensitive-reads",
+      title: "Sensitive reads",
+      qmbm: "Every time someone opens a cloud recording, a client's chart or a form's responses, it is written here: who, whose information, which site, when and from where (HIPAA read-audit, board t296). The log can't be edited or deleted from the apps.",
+      body: <AuditLogTimeline endpoint="/api/hardening/privacy/sensitive-reads" kinds={["recording", "client_chart", "form_responses"]} />,
+    },
+    {
       id: "cron",
       title: "Erase cron — last run",
       qmbm: "Tail of data/privacy/erase-cron.log on TGV. The job is scripts/privacy-erase-cron.mts, run from crontab at 03:30 daily; --dry-run lists what would go.",
@@ -204,7 +216,7 @@ export default function PrivacyControlModal({ onClose }: { onClose: () => void }
     <>
       <HardeningControlModal
         title="Privacy & Data"
-        subtitle="consents · requests · closing accounts · the sealing key · the erase cron"
+        subtitle="consents · requests · closing accounts · sensitive reads · the sealing key · the erase cron"
         sections={sections}
         auditLogView={<AuditLogTimeline endpoint="/api/hardening/privacy/audit-log" />}
         onClose={onClose}
