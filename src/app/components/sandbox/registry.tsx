@@ -9,6 +9,7 @@ import TPG from "@tgv/module-component-library/components/ui/TPG";
 import AddmToggle from "@tgv/module-component-library/components/ui/AddmToggle";
 import TgvBalloon from "@tgv/module-component-library/components/tgv-v5/brand/TgvBalloon";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
+import { DdmMultiSelect } from "@tgv/module-component-library/components/ui/DdmMultiSelect";
 import ThreeDSwitch from "@tgv/module-component-library/components/ui/ThreeDSwitch";
 import GPG from "@tgv/module-component-library/components/ui/GPG";
 import ExploreFeaturesModal, {
@@ -1659,6 +1660,31 @@ function TPGDemo() {
         onPageSizeChange={setSize}
       />
     </TpgDemoWrap>
+  );
+}
+
+// t313 — the CBDM (Checkbox Dropdown Menu) sandbox entry: the shared DdmMultiSelect, live.
+function CBDMDemo() {
+  const [vals, setVals] = useState<string[]>(["home", "about"]);
+  return (
+    <DdmWrap>
+      <QmbmFieldRow>
+        <DdmFieldLabel>Pages</DdmFieldLabel>
+        <DdmMultiSelect
+          values={vals}
+          onChange={setVals}
+          ariaLabel="Pages"
+          selectAll
+          options={[
+            { key: "home", label: "Home" },
+            { key: "about", label: "About" },
+            { key: "shop", label: "Shop" },
+            { key: "book", label: "Book a session" },
+            { key: "blog", label: "Blog" },
+          ]}
+        />
+      </QmbmFieldRow>
+    </DdmWrap>
   );
 }
 
@@ -3805,6 +3831,22 @@ const [name, setName] = useState("");
     style: "const DDMTrigger = styled.button`\ndisplay: flex;\nalign-items: center;\ngap: 0.5rem;\npadding: 0.375rem 0.75rem;\nborder-radius: 999px;\nfont-size: 0.6875rem;\nfont-weight: 700;\ntext-transform: uppercase;\nletter-spacing: 0.1em;\nborder: 1px solid rgba(${rgb.pink}, 0.3);\nbackground: rgba(${rgb.pink}, 0.06);\ncolor: ${colors.pink};\ncursor: pointer;\n`;\n\nconst DDMMenu = styled.div`\nposition: absolute;\ntop: 100%;\nright: 0;\nmargin-top: 0.5rem;\nborder-radius: 0.75rem;\nmin-width: 180px;\nbackground: rgba(8, 10, 16, 0.98);\nborder: 1px solid rgba(${rgb.pink}, 0.25);\nbox-shadow: 0 12px 40px rgba(0,0,0,0.7);\nz-index: 80;\noverflow: hidden;\n`;\n\nconst DDMItem = styled.button`\nwidth: 100%;\ntext-align: left;\npadding: 0.5rem 1rem;\nfont-size: 0.6875rem;\nbackground: none;\nborder: none;\ncolor: var(--t-textMuted);\ncursor: pointer;\n&:hover { background: var(--t-inputBg); }\n`;",
     stylePath: "src/app/components/TopNav.tsx",
     Demo: DDMDemo,
+  },
+  {
+    key: "CBDM",
+    name: "Checkbox Dropdown Menu",
+    category: "Menus",
+    summary: "A DDM whose rows are checkboxes (pages, products, tags). Ticks flip without closing the menu; the trigger reads the one name or \"N selected\". Optional Select all row, ADDM groups and an inline \"New…\" create row.",
+    usage: "Import DdmMultiSelect from @tgv/module-component-library/components/ui/DdmMultiSelect. Pass values + onChange + options; never hand-roll a checkbox menu.",
+    code: `<DdmMultiSelect
+  values={selected}
+  onChange={setSelected}
+  options={[{ key: "home", label: "Home" }, { key: "shop", label: "Shop" }]}
+  ariaLabel="Pages"
+  selectAll
+/>`,
+    stylePath: "packages/@tgv/module-core/module-component-library/components/ui/DdmMultiSelect.tsx",
+    Demo: CBDMDemo,
   },
   {
     key: "InboxDrawer",
