@@ -189,6 +189,12 @@ export default function PrivacyControlModal({ onClose }: { onClose: () => void }
       ),
     },
     {
+      id: "consent-grants",
+      title: "Admin access grants",
+      qmbm: "No admin may change another person's account without that person's approval in the moment (Gio 2026-06-14). Every request and every step of it is listed here: who asked, whose account, which scopes, and when it was approved, used, denied, revoked or ran out.",
+      body: <AuditLogTimeline endpoint="/api/hardening/privacy/consent-grants" kinds={["requested", "approved", "redeemed", "denied", "revoked", "expired"]} />,
+    },
+    {
       id: "cron",
       title: "Erase cron — last run",
       qmbm: "Tail of data/privacy/erase-cron.log on TGV. The job is scripts/privacy-erase-cron.mts, run from crontab at 03:30 daily; --dry-run lists what would go.",
