@@ -28,6 +28,8 @@ import {
   ModalBody,
 } from "@/app/styled";
 import NeonX from "../../NeonX";
+import { useAdoptedWizard } from "@tgv/module-wizards";
+import WizardSlideView from "../../modules/WizardSlideView";
 
 /* ── Types ─────────────────────────────────────────────────────── */
 type StepStatus = "pending" | "run" | "ok" | "fail";
@@ -95,6 +97,13 @@ export default function WorkshopOnboardingWizard({ onClose }: { onClose: () => v
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  // t326 P6 — canon wizard #1: this code wizard adopts its stored row "setup.workshop_machine".
+  // Slides drawn on the Wizards board show above each section; milestones land in wizard_runs.
+  const adopted = useAdoptedWizard("setup.workshop_machine");
+  const slideFor = (k: string) => {
+    const st = adopted.slide(k);
+    return st ? <WizardSlideView step={st} /> : null;
+  };
 
   const poll = useCallback(async () => {
     try {
@@ -127,6 +136,13 @@ export default function WorkshopOnboardingWizard({ onClose }: { onClose: () => v
   const steps = info?.steps ?? [];
   const allGreen = steps.length > 0 && steps.every((s) => s.status === "ok");
   const anyProgress = steps.some((s) => s.status !== "pending");
+  const { record } = adopted;
+  useEffect(() => { if (info?.approved) record("platform", { platform }); }, [info?.approved, platform, record]);
+  useEffect(() => { if (oneliner) record("toolchain"); }, [oneliner, record]);
+  useEffect(() => { if (anyProgress) record("clone"); }, [anyProgress, record]);
+  useEffect(() => {
+    if (allGreen || info?.bootstrappedAt) { record("register"); record("ready", {}, true); }
+  }, [allGreen, info?.bootstrappedAt, record]);
   const mark = (s: StepStatus) => (s === "ok" ? "✔" : s === "fail" ? "✖" : s === "run" ? "…" : "○");
 
   return (
@@ -159,6 +175,7 @@ export default function WorkshopOnboardingWizard({ onClose }: { onClose: () => v
               <>
                 <Section>
                   <SectionTitle>1 · Before you start</SectionTitle>
+                  {slideFor("platform")}
                   <PillBar variant="flat"
                     segments={[{ key: "mac", label: "For Mac" }, { key: "pc", label: "For PC" }]}
                     active={platform}
@@ -192,6 +209,7 @@ export default function WorkshopOnboardingWizard({ onClose }: { onClose: () => v
                     <SectionTitle>
                       2 · Paste this in {platform === "mac" ? "Terminal on the new Mac" : "the Ubuntu (WSL2) terminal on the new PC"}
                     </SectionTitle>
+                    {slideFor("toolchain")}
                     <OneLiner>{oneliner + (platform === "pc" ? " --platform pc" : "")}</OneLiner>
                     <Btn onClick={() => { void navigator.clipboard.writeText(oneliner + (platform === "pc" ? " --platform pc" : "")); }}>Copy</Btn>
                     <Hint>One-time token — regenerating invalidates the previous command.</Hint>
@@ -201,6 +219,7 @@ export default function WorkshopOnboardingWizard({ onClose }: { onClose: () => v
                 {(oneliner || anyProgress) && (
                   <Section>
                     <SectionTitle>3 · Live progress</SectionTitle>
+                    {slideFor("clone")}
                     {steps.map((s) => (
                       <StepRow key={s.id} $s={s.status}>
                         <Mark>{mark(s.status)}</Mark>
@@ -220,6 +239,7 @@ export default function WorkshopOnboardingWizard({ onClose }: { onClose: () => v
                 {(allGreen || info.bootstrappedAt) && (
                   <Section>
                     <SectionTitle>4 · Ready 🎉</SectionTitle>
+                    {slideFor("ready")}
                     <Hint>
                       Your computer is workshop-ready{info.webport ? ` (reserved webport ${info.webport})` : ""}. Close
                       this wizard and click <b>Start workshop</b> — your instance will live at{" "}
