@@ -181,6 +181,8 @@ export const OFFICE_CHILDREN: OfficeChildDef[] = [
   { key: "EmailCampaigns", title: "Email Campaigns", subtitle: "in Modules · sends & lists", parent: "Modules", detail: "email" },
   { key: "Wizards", title: "Wizards", subtitle: "in Modules · every guided flow, on a board", parent: "Modules", detail: "wizards" },
   { key: "LivingComponentLibrary", title: "Component Library", subtitle: "in Modules · the living library, edited live", parent: "Modules", detail: "library" },
+  { key: "FontsLibrary", title: "Fonts", subtitle: "in Modules · the typeface library", parent: "Modules", detail: "fonts" },
+  { key: "PaintLooks", title: "Paint & Looks", subtitle: "in Modules · paint, Looks, audit", parent: "Modules", detail: "paint" },
 
   // Utils → every modal tile in the ADDM sections. `detail` is the TileSpec
   // type / HardeningKind the Utils page already switches on, so the ?view=

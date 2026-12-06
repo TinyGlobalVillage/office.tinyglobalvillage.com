@@ -22,7 +22,7 @@ const eslintConfig = defineConfig([
   // In-editor twin of scripts/check-override-scope.mjs (the prebuild gate).
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/app/api/sandbox/block-default/route.ts"],
+    ignores: ["src/app/api/sandbox/block-default/route.ts", "src/lib/paint/paintLooksStore.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",

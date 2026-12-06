@@ -27,6 +27,7 @@ import { IconStorefront } from "@tgv/module-component-library/components/icons/S
 import { IconDocEdit } from "@tgv/module-component-library/components/icons/DocEditIcon";
 import { IconBook } from "@tgv/module-component-library/components/icons/BookIcon";
 import { IconMic } from "@tgv/module-component-library/components/icons/MicIcon";
+import { IconPen } from "@tgv/module-component-library/components/icons/PenIcon";
 
 // Stack-efficiency P2: the grid shows one panel at a time, so each panel is its
 // own chunk. Hovering a tile fetches its panel; clicking it then opens at once.
@@ -38,6 +39,8 @@ const viewLoaders = {
   templates: () => import("../../components/modules/TemplateGalleryPanel"),
   storefront: () => import("../../components/modules/ModuleStorefrontPanel"),
   home: () => import("../../components/modules/HomeScreenEditor"),
+  fonts: () => import("../../components/modules/FontLibraryHost"),
+  paint: () => import("../../components/modules/PaintLooksPanel"),
 };
 const warmView = (v: keyof typeof viewLoaders) => { void viewLoaders[v]().catch(() => {}); };
 const SystemEmailCampaigns = dynamic(viewLoaders.email, { ssr: false });
@@ -47,6 +50,8 @@ const DocEditorHost = dynamic(viewLoaders.docs, { ssr: false });
 const TemplateGalleryPanel = dynamic(viewLoaders.templates, { ssr: false });
 const ModuleStorefrontPanel = dynamic(viewLoaders.storefront, { ssr: false });
 const HomeScreenEditor = dynamic(viewLoaders.home, { ssr: false });
+const FontLibraryHost = dynamic(viewLoaders.fonts, { ssr: false });
+const PaintLooksPanel = dynamic(viewLoaders.paint, { ssr: false });
 const ModuleDashboardConfigModal = dynamic(() => import("../../components/modules/ModuleDashboardConfigModal"), { ssr: false });
 
 
@@ -125,6 +130,15 @@ const Tile = styled.button`
   }
 `;
 
+/** The Fonts tile's mark — a typographic "Aa", not an emoji. */
+const GlyphAa = styled.span`
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1;
+  color: ${colors.violet};
+`;
+
 const TileTop = styled.div`
   display: flex;
   align-items: center;
@@ -191,8 +205,8 @@ const BackBtn = styled.button`
 
 /* ── Page ──────────────────────────────────────────────────────── */
 
-type ModulesView = "grid" | "email" | "templates" | "storefront" | "wizards" | "library" | "docs" | "home";
-const VIEWS: ModulesView[] = ["grid", "email", "templates", "storefront", "wizards", "library", "docs", "home"];
+type ModulesView = "grid" | "email" | "templates" | "storefront" | "wizards" | "library" | "docs" | "home" | "fonts" | "paint";
+const VIEWS: ModulesView[] = ["grid", "email", "templates", "storefront", "wizards", "library", "docs", "home", "fonts", "paint"];
 
 export default function ModulesClient() {
   const [openMdConfig, setOpenMdConfig] = useState(false);
@@ -217,6 +231,8 @@ export default function ModulesClient() {
       else url.searchParams.set("view", next);
       // The Doc Editor's open document and folder belong to that view only.
       if (next !== "docs") for (const k of ["doc", "kind", "folder"]) url.searchParams.delete(k);
+      // Paint & Looks' own tab + tenant belong to that view only.
+      if (next !== "paint") for (const k of ["tab", "site"]) url.searchParams.delete(k);
       window.history.replaceState({}, "", url);
     } catch {
       /* history is best-effort — never block the view change on it */
@@ -396,6 +412,52 @@ export default function ModulesClient() {
     );
   }
 
+  // Fonts (t490) — the shared typeface library every editor's Typefaces panel offers.
+  if (view === "fonts") {
+    return (
+      <>
+        <TopNav />
+        <PageMain>
+          <HeaderRow>
+            <BackBtn type="button" onClick={() => setView("grid")}>← Modules</BackBtn>
+            <TitleWrap>
+              <GlyphAa aria-hidden>Aa</GlyphAa>
+              <PageTitle>Fonts</PageTitle>
+            </TitleWrap>
+          </HeaderRow>
+          <PageSubtitle style={{ marginBottom: "1.25rem" }}>
+            The typeface library every member&apos;s editor offers. Add a family with its font files, edit one,
+            or archive it — archived families leave every picker, and sites that already use one keep their copy.
+          </PageSubtitle>
+          <FontLibraryHost />
+        </PageMain>
+      </>
+    );
+  }
+
+  // Paint & Looks (t338 P6) — Paint Mode's operator surface.
+  if (view === "paint") {
+    return (
+      <>
+        <TopNav />
+        <PageMain>
+          <HeaderRow>
+            <BackBtn type="button" onClick={() => setView("grid")}>← Modules</BackBtn>
+            <TitleWrap>
+              <IconPen width={22} height={22} style={{ color: colors.violet }} aria-hidden />
+              <PageTitle>Paint &amp; Looks</PageTitle>
+            </TitleWrap>
+          </HeaderRow>
+          <PageSubtitle style={{ marginBottom: "1.25rem" }}>
+            Paint Mode across the fleet: see how each site is painted, curate the platform Looks every
+            editor offers, keep stored paint on the current schema, and read who changed what.
+          </PageSubtitle>
+          <PaintLooksPanel />
+        </PageMain>
+      </>
+    );
+  }
+
   if (view === "templates") {
     return (
       <>
@@ -569,6 +631,26 @@ export default function ModulesClient() {
                 Shows and episodes — audio, show notes, cover art — with a public RSS feed for
                 Apple Podcasts and Spotify. Opens on tgv.com in a new tab, on the site your
                 dashboard there is standing in.
+              </TileSub>
+            </Tile>
+          </TileWrap>
+
+          <TileWrap>
+            <Tile type="button" onPointerEnter={() => warmView("fonts")} onFocus={() => warmView("fonts")} onClick={() => setView("fonts")}>
+              <TileTop><GlyphAa aria-hidden>Aa</GlyphAa> Fonts</TileTop>
+              <TileSub>
+                The typeface library every editor&apos;s Typefaces panel offers — add families with their
+                font files, edit them, archive or restore them. Live for every site at once.
+              </TileSub>
+            </Tile>
+          </TileWrap>
+
+          <TileWrap>
+            <Tile type="button" onPointerEnter={() => warmView("paint")} onFocus={() => warmView("paint")} onClick={() => setView("paint")}>
+              <TileTop><IconPen width={18} height={18} aria-hidden /> Paint &amp; Looks</TileTop>
+              <TileSub>
+                Paint Mode for the whole fleet — each site&apos;s painted elements, the platform Look
+                library, schema migration and version sync, and the audit trail.
               </TileSub>
             </Tile>
           </TileWrap>
