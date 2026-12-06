@@ -18,7 +18,7 @@ type Report = {
   fqdn: string;
   domainId: string;
   drift: boolean;
-  reason: "ok" | "zone_missing" | "cf_no_nameservers" | "delegation_mismatch" | "check_failed";
+  reason: "ok" | "zone_missing" | "cf_no_nameservers" | "delegation_mismatch" | "check_failed" | "not_in_account";
   cfNameservers: string[];
   registrarNameservers: string[];
 };
@@ -29,6 +29,7 @@ const REASON_COPY: Record<Report["reason"], string> = {
   cf_no_nameservers: "The Cloudflare zone has no assigned nameservers yet.",
   delegation_mismatch: "The registrar's nameservers don't match the Cloudflare zone.",
   check_failed: "Couldn't read the registrar or Cloudflare to compare.",
+  not_in_account: "Registered elsewhere for now — checked once it moves into our account.",
 };
 
 export default function DomainDnsControlModal({ onClose }: { onClose: () => void }) {
@@ -106,7 +107,7 @@ export default function DomainDnsControlModal({ onClose }: { onClose: () => void
                 <Row key={d.fqdn} $drift={d.drift}>
                   <RowTop>
                     <Fqdn>{d.fqdn}</Fqdn>
-                    <Pill $drift={d.drift}>{d.drift ? "DRIFT" : "OK"}</Pill>
+                    <Pill $drift={d.drift}>{d.drift ? "DRIFT" : d.reason === "not_in_account" ? "ELSEWHERE" : "OK"}</Pill>
                   </RowTop>
                   <Reason>{REASON_COPY[d.reason]}</Reason>
                   <Ns>
