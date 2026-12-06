@@ -26,7 +26,14 @@ type MemberRow = {
   kcLinked: boolean;
   sessionCount: number;
   lastResetAt: string | null;
+  // t495 — the platform-wide directory.
+  username: string | null;
+  role: string;
+  golden: boolean;
+  sites: Array<{ site: string; tie: string }>;
 };
+
+const rankLabel = (u: MemberRow) => (u.golden ? "owner" : u.role);
 
 const Main = styled.main`
   display: flex;
@@ -219,6 +226,7 @@ export default function MemberUsersPage() {
   const [confirmTarget, setConfirmTarget] = useState<MemberRow | null>(null);
   const [typed, setTyped] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [query, setQuery] = useState("");
 
   const load = useCallback(() => {
     setError(null);
@@ -301,12 +309,24 @@ export default function MemberUsersPage() {
         )}
 
         {rows && rows.length > 0 && (
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Search ${rows.length} people by name, email, @handle, rank or site`}
+            aria-label="Search the member directory"
+          />
+        )}
+
+        {rows && rows.length > 0 && (
           <TableWrap>
             <Table>
               <thead>
                 <tr>
                   <th>Email</th>
                   <th>Name</th>
+                  <th>Rank</th>
+                  <th>Sites</th>
                   <th>2FA</th>
                   <th>Recovery codes</th>
                   <th>Passkeys</th>
@@ -317,13 +337,30 @@ export default function MemberUsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((u) => {
+                {rows
+                  .filter((u) => {
+                    const q = query.trim().toLowerCase();
+                    if (!q) return true;
+                    return [u.email, u.name ?? "", u.username ? `@${u.username}` : "", rankLabel(u), ...u.sites.map((x) => x.site)]
+                      .some((v) => v.toLowerCase().includes(q));
+                  })
+                  .map((u) => {
                   const enrolled = u.totpEnrolledAt !== null;
                   const canReset = enrolled || u.kcLinked || u.sessionCount > 0 || u.recoveryCodesRemaining > 0;
                   return (
                     <tr key={u.id}>
                       <td>{u.email}</td>
-                      <td>{u.name ?? "—"}</td>
+                      <td>{u.name ?? "—"}{u.username ? <div style={{ opacity: 0.6 }}>@{u.username}</div> : null}</td>
+                      <td>{rankLabel(u)}</td>
+                      <td>
+                        {u.sites.length === 0
+                          ? "—"
+                          : u.sites.map((x) => (
+                              <div key={`${x.site}-${x.tie}`}>
+                                {x.site} <span style={{ opacity: 0.6 }}>· {x.tie}</span>
+                              </div>
+                            ))}
+                      </td>
                       <td>
                         <Pill $color={enrolled ? colors.green : colors.gold}>
                           {enrolled ? "enrolled" : "pending"}

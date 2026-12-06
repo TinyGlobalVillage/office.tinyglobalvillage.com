@@ -17,6 +17,8 @@ import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-admin";
 import { resolveAdminActorId } from "@/lib/admin-actor";
+import { memberIdForUsername } from "@/lib/member-auth/bridge";
+import { hasActiveGrant } from "@tgv/module-consent/server";
 import { db, schema } from "@/lib/db-drizzle";
 
 function tgvBase(): string {
@@ -73,6 +75,23 @@ export async function proxySiteMoney(req: NextRequest, method: "GET" | "POST") {
       parsedBody = JSON.parse(bodyText);
     } catch {
       parsedBody = null;
+    }
+  }
+
+  // t439 — never repoint a member's money without their consent (Gio 2026-06-14). A write needs the
+  // site owner's live access grant with the manage_money scope (Request Tenant Access → approve →
+  // redeem); reading the config stays an operator lever.
+  if (method === "POST") {
+    const siteId = parsedBody?.siteId;
+    const adminMemberId = await memberIdForUsername(gate.username);
+    const granted =
+      !!siteId && !!adminMemberId &&
+      (await hasActiveGrant(db, { adminMemberId, targetSiteId: siteId, scope: "manage_money" }));
+    if (!granted) {
+      return NextResponse.json(
+        { error: "The site owner hasn't granted money access. Request Tenant Access with the money scope first.", code: "consent_required" },
+        { status: 403 },
+      );
     }
   }
 

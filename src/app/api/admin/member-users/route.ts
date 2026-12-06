@@ -55,6 +55,19 @@ export async function GET(req: NextRequest) {
       kcLinked: sql<boolean>`(${schema.members.keycloakSub} is not null)`,
       sessionCount: sql<number>`coalesce(${sessionCounts.count}, 0)::int`,
       lastResetAt: lastResets.lastResetAt,
+      // t495 — the platform-wide directory: rank inputs + every site the person is tied to.
+      username: schema.members.username,
+      role: schema.members.role,
+      golden: sql<boolean>`"members"."golden"`,
+      sites: sql<Array<{ site: string; tie: string }>>`coalesce((
+        SELECT json_agg(json_build_object('site', coalesce(vs.custom_domain, vs.domain, vs.subdomain), 'tie', t.tie) ORDER BY t.tie)
+          FROM (
+            SELECT v.site_id, 'owner' AS tie FROM villager v WHERE v.member_id = ${schema.members.id} AND v.status = 'active'
+            UNION ALL
+            SELECT c.site_id, CASE WHEN c.is_staff THEN 'staff' ELSE 'customer' END
+              FROM villager_clients c WHERE c.member_id = ${schema.members.id} AND c.status = 'active'
+          ) t JOIN villager_sites vs ON vs.id = t.site_id
+      ), '[]'::json)`,
     })
     .from(schema.members)
     .leftJoin(sessionCounts, eq(sessionCounts.userId, schema.members.id))
@@ -62,6 +75,7 @@ export async function GET(req: NextRequest) {
     // for the join (the subquery already filters targetType='member_user', so
     // every target_id here is a member uuid string).
     .leftJoin(lastResets, eq(sql`${lastResets.targetId}::uuid`, schema.members.id))
+    .where(sql`${schema.members.deletedAt} IS NULL`)
     .orderBy(desc(schema.members.createdAt));
 
   return NextResponse.json({ ok: true, members: rows });
