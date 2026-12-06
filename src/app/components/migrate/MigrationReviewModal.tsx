@@ -13,7 +13,7 @@ import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import HardeningControlModal, { type HCMSection } from "../hardening/HardeningControlModal";
 
 type Halt = { slug?: string; face?: string; y0?: number; y1?: number; reason?: string };
-type PageRef = string | { slug?: string; url?: string; title?: string };
+type PageRef = string | { slug?: string; pass?: boolean; faces?: { desktop?: number; tablet?: number; mobile?: number } };
 type Item = {
   kind: "quote" | "job";
   id: string;
@@ -32,6 +32,15 @@ type Item = {
 const TGV_BASE = process.env.NEXT_PUBLIC_TGV_URL ?? "https://tinyglobalvillage.com";
 
 const slugOfPage = (p: PageRef): string => (typeof p === "string" ? p : p.slug ?? "");
+/** "home · pass · d 96% t 91% m 88%" — the page's verdict and per-device fidelity. */
+function pageLabel(p: PageRef): string {
+  if (typeof p === "string") return p;
+  const pct = (n?: number) => (typeof n === "number" ? `${Math.round(n * 100)}%` : "–");
+  const f = p.faces;
+  const faces = f ? ` · d ${pct(f.desktop)} t ${pct(f.tablet)} m ${pct(f.mobile)}` : "";
+  const verdict = p.pass === undefined ? "" : p.pass ? " · pass" : " · FAIL";
+  return `${p.slug ?? "?"}${verdict}${faces}`;
+}
 const fmtFidelity = (f: number | null | undefined) =>
   typeof f === "number" ? `${Math.round(f <= 1 ? f * 100 : f)}%` : "—";
 
@@ -88,7 +97,10 @@ export default function MigrationReviewModal({ onClose }: { onClose: () => void 
   useEffect(() => { void load(); }, [load]);
 
   const item = useMemo(() => (items ?? []).find((x) => x.id === sel) ?? null, [items, sel]);
-  const pages = useMemo(() => (Array.isArray(item?.pages) ? item.pages.map(slugOfPage).filter(Boolean) : []), [item]);
+  const pages = useMemo(
+    () => (Array.isArray(item?.pages) ? item.pages.map((p) => ({ slug: slugOfPage(p), label: pageLabel(p) })).filter((p) => p.slug) : []),
+    [item],
+  );
 
   const pick = (it: Item) => {
     setSel(it.id);
@@ -115,7 +127,7 @@ export default function MigrationReviewModal({ onClose }: { onClose: () => void 
   const decide = async (action: "approve" | "rerun" | "reject") => {
     if (!item) return;
     if (action === "reject" && !note.trim()) return setErr("Write the note the customer will see before rejecting.");
-    if (action === "approve" && !window.confirm(`Approve ${item.clientName ?? item.sourceUrl ?? item.id}${target ? ` onto ${target}` : ""}?`)) return;
+    if (action === "approve" && !window.confirm(`Approve ${item.clientName ?? item.sourceUrl ?? item.id}${target ? ` onto ${target}` : ""}? This also switches on the dashboard features the old site needed.`)) return;
     setBusy(true);
     setErr(null);
     try {
@@ -185,7 +197,7 @@ export default function MigrationReviewModal({ onClose }: { onClose: () => void 
         {typeof item.costUsd === "number" && <span style={muted}>cost ${item.costUsd.toFixed(2)}</span>}
         {pages.length > 0 && (
           <select style={{ ...inputStyle, width: "auto" }} value={slug} onChange={(e) => setSlug(e.target.value)} aria-label="Page">
-            {pages.map((p) => <option key={p} value={p}>{p}</option>)}
+            {pages.map((p) => <option key={p.slug} value={p.slug}>{p.label}</option>)}
           </select>
         )}
       </div>
