@@ -507,7 +507,7 @@ const Card = styled.section<{ $wide?: boolean }>`
   padding: 1rem 1.15rem; border-radius: 0.9rem;
   border: 1px solid rgba(${rgb.cyan}, 0.22);
   background: linear-gradient(160deg, rgba(${rgb.cyan}, 0.06), rgba(${rgb.pink}, 0.025));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px rgba(${rgb.cyan}, 0.05);
 `;
 const CardTitle = styled.h3`margin: 0 0 0.8rem; text-align: center; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: ${colors.cyan};`;
 const Gauges = styled.div`display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; justify-content: space-around;`;
