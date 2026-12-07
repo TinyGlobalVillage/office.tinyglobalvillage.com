@@ -6,6 +6,7 @@
 // lines) also rings the bell. Data: GET /api/code-map/health → codemap.py health (utils/scripts/code-map/health.py).
 import { useCallback, useEffect, useState } from "react";
 import type { CodeHealth, KnipState } from "@/lib/code-map";
+import BalancedRows from "@tgv/module-component-library/components/ui/BalancedRows";
 import { Annunciator, Gauge, StripChart, type Level } from "./instruments";
 import * as S from "./CodeHealthPanel.styles";
 
@@ -54,7 +55,7 @@ export default function CodeHealthPanel() {
     <S.Wrap>
       <S.Card>
         <S.CardTitle>Now</S.CardTitle>
-        <S.Lights>
+        <BalancedRows itemWidth={192} gap={10}>
           <Annunciator
             label={`knip · ${knip ? KNIP_LABEL[knip.state] : "Idle"}`}
             level={knip ? KNIP_LEVEL[knip.state] : "off"}
@@ -76,20 +77,20 @@ export default function CodeHealthPanel() {
               tip="Up-layer imports"
             />
           )}
-        </S.Lights>
+        </BalancedRows>
         {error && <S.Faint>Last refresh failed: {error}</S.Faint>}
       </S.Card>
 
       {m && (
         <S.Card>
           <S.CardTitle>Where we stand · {m.sourceFiles.toLocaleString()} source files · {m.sourceLines.toLocaleString()} lines</S.CardTitle>
-          <S.Gauges>
+          <BalancedRows itemWidth={150} gap={20}>
             <Gauge label="Over 800 lines" value={m.over800} max={Math.max(300, m.over800)} unit="" warn={150} crit={250} sub="files to look at" />
             <Gauge label="Over 1,500" value={m.over1500} max={Math.max(100, m.over1500)} unit="" warn={40} crit={75} sub="files" />
             <Gauge label="Copied lines" value={m.cloneLines} max={Math.max(25000, m.cloneLines)} unit="" warn={15000} crit={22000} sub={`${m.cloneGroups} blocks`} />
             <Gauge label="Unused names" value={m.unusedNames} max={Math.max(4000, m.unusedNames)} unit="" warn={2000} crit={3500} sub={m.unusedSource} />
             <Gauge label="Layer breaks" value={m.layerViolations.length} max={Math.max(33, m.layerViolations.length)} unit="" warn={1} crit={5} sub="up-layer imports" />
-          </S.Gauges>
+          </BalancedRows>
         </S.Card>
       )}
 

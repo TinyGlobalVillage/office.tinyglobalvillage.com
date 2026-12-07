@@ -18,6 +18,7 @@ import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import ADDM from "@tgv/module-component-library/components/ui/ADDM";
+import BalancedRows from "@tgv/module-component-library/components/ui/BalancedRows";
 import { colors, rgb } from "@/app/theme";
 import NeonX from "../NeonX";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -180,12 +181,12 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
         open={lightsOpen}
         onOpenChange={setLightsOpen}
       >
-        <Lights>
+        <Lights><BalancedRows itemWidth={192} gap={10}>
           {lights.map((l) => (
             <Annunciator key={l.id} label={l.label} level={l.level} detail={l.detail} flash={l.flash} tip={l.tip} onClick={() => setPanel(l.panel)} />
           ))}
           {!frame && !error && <Faint>reading the box…</Faint>}
-        </Lights>
+        </BalancedRows></Lights>
       </ADDM>
     </LightsDrawer>
   );
@@ -257,7 +258,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
             {prefs.groups.gauges && (
               <Card $wide>
                 <CardTitle>Server — prod and everything on the box</CardTitle>
-                <Gauges>
+                <BalancedRows itemWidth={150} gap={20}>
                   {(() => {
                     // Real units against the real box. Pink = a hard limit; cyan inner arc = the workshop's share.
                     const ws = frame.workshop;
@@ -298,7 +299,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
                   ) : (
                     <Gauge label="Load" value={frame.load[0]} max={cores * 1.5} unit="" warn={cores * 0.75} crit={cores} peak={peaks.current.load} sub="kernel estimate" />
                   )}
-                </Gauges>
+                </BalancedRows>
                 {frame.runq && (
                   <LoadNote>
                     Load is measured from the scheduler: tasks on a processor plus tasks waiting for one, averaged over the last {frame.runq.windowSec}s. At {cores} it means every thread is busy; above that, work is queuing.
@@ -310,7 +311,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
             {prefs.groups.gauges && frame.slice && (
               <Card $wide>
                 <CardTitle>Workshop — lanes, builds and dev servers (capped slice)</CardTitle>
-                <Gauges>
+                <BalancedRows itemWidth={150} gap={20}>
                   {(() => {
                     const ws = frame.workshop, sl = frame.slice;
                     const ramGb = frame.ram.totalMb / 1024;
@@ -343,7 +344,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
                       </>
                     );
                   })()}
-                </Gauges>
+                </BalancedRows>
                 <LoadNote>Dials are in real units against the whole box. Pink lines are hard limits (governor trigger, soft cap, hard cap); the cyan inner arc on the server dials is the workshop&rsquo;s share; the grey tick is the peak this session.</LoadNote>
               </Card>
             )}
@@ -490,9 +491,7 @@ const Num = styled.input`
   background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border); color-scheme: dark;
 `;
 const LightsDrawer = styled.div`margin-bottom: 0.9rem; &:last-child { margin-bottom: 0; }`;
-const Lights = styled.div`
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; padding: 0.85rem 0.5rem 0.5rem;
-`;
+const Lights = styled.div`padding: 0.85rem 0.5rem 0.5rem;`;
 const Tabs = styled.div`
   display: flex; justify-content: center; padding: 0.85rem var(--cockpit-gutter) 0.6rem; overflow-x: auto;
   border-bottom: 1px solid rgba(${rgb.cyan}, 0.12);
@@ -502,7 +501,7 @@ const Body = styled.div`
   @media (max-width: 640px) { flex: none; overflow-y: visible; padding: 0.75rem var(--cockpit-gutter) 2rem; }
 `;
 const PanelPane = styled.div`max-width: 64rem; margin: 0 auto;`;
-const Deck = styled.div`display: grid; gap: 0.9rem; grid-template-columns: 1fr; max-width: 80rem; margin: 0 auto;`;
+const Deck = styled.div`display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); max-width: 80rem; margin: 0 auto;`;
 const Card = styled.section<{ $wide?: boolean }>`
   padding: 1rem 1.15rem; border-radius: 0.9rem;
   border: 1px solid rgba(${rgb.cyan}, 0.22);
@@ -510,7 +509,6 @@ const Card = styled.section<{ $wide?: boolean }>`
   box-shadow: 0 8px 24px rgba(${rgb.cyan}, 0.05);
 `;
 const CardTitle = styled.h3`margin: 0 0 0.8rem; text-align: center; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: ${colors.cyan};`;
-const Gauges = styled.div`display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; justify-content: space-around;`;
 const EngineRow = styled.div`display: flex; flex-wrap: wrap; gap: 1rem; align-items: stretch;`;
 const Readouts = styled.div`display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem 0.8rem; flex: 1 1 20rem;`;
 const Readout = styled.div`display: flex; flex-direction: column; gap: 1px;`;
