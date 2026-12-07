@@ -9,8 +9,6 @@ export const Card = styled.section`
   box-shadow: 0 8px 24px rgba(${rgb.cyan}, 0.05);
 `;
 export const CardTitle = styled.h3`margin: 0 0 0.8rem; text-align: center; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: ${colors.cyan};`;
-export const Lights = styled.div`display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem;`;
-export const Gauges = styled.div`display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; justify-content: space-around;`;
 export const TrendGrid = styled.div`display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));`;
 export const Feed = styled.ol`list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem;`;
 export const Entry = styled.li<{ $bad: boolean }>`
