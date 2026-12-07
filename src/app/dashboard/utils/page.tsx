@@ -2021,6 +2021,21 @@ function UtilsAdlSurface({
                         </HardeningTileSub>
                       </HardeningTile>
                     );
+                    if (tile.type === "code-health") return (
+                      <HardeningTile key={i} type="button" onClick={() => onOpenHardening("code-health")}>
+                        <HardeningTileTop>
+                          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-2px", marginRight: 8 }}>
+                            <path d="M3 12h4l3-8 4 16 3-8h4" />
+                          </svg>
+                          Code Health
+                        </HardeningTileTop>
+                        <HardeningTileSub>
+                          The codebase&apos;s analytics, watched like a cockpit: a report entry per nightly run saying
+                          what changed, gauges for big files, copied code, unused code and layer breaks, trends, and
+                          the 7 PM knip scan&apos;s live state.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
                     if (tile.type === "box-usage") return (
                       <HardeningTile key={i} type="button" onClick={() => onOpenHardening("box-usage")}>
                         <HardeningTileTop>
@@ -2338,9 +2353,9 @@ type DefaultsOverlay = Record<string, Record<string, FieldValue>>;
 
 // Runtime list, not just a union: the ?view= deep-link reader has to validate a
 // string off the URL, and a second hand-kept list would drift.
-const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover"] as const;  // | "postgres" | "ssh" | "nginx" — future
+const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover", "code-health"] as const;  // | "postgres" | "ssh" | "nginx" — future
 type HardeningKind = (typeof HARDENING_KINDS)[number];
-const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance"] as const;
+const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health"] as const;
 type CockpitFolded = (typeof COCKPIT_FOLDED)[number];
 
 // ── Link Tools (TinyURL + QR generators) ──────────────────────────────────
@@ -2390,6 +2405,7 @@ type TileSpec =
   | { type: "workshop-db" }
   | { type: "rcs-gov" }
   | { type: "cockpit" }
+  | { type: "code-health" }
   | { type: "folding" }
   | { type: "migration-snapshots" }
   | { type: "rcs-maintenance" }
@@ -2432,7 +2448,7 @@ const SECTIONS: Section[] = [
     actionIds: ["new-nextjs", "new-static", "start-client", "erase-project"] },
   { id: "dev-tooling", title: "Dev Tooling", accent: "cyan",
     subtitle: "live package previews on demo-N subdomains · workshop → roll out",
-    kind: "tiles", tiles: [{ type: "demo-mode" }] },
+    kind: "tiles", tiles: [{ type: "demo-mode" }, { type: "code-health" }] },
   { id: "documents", title: "Documents / E-Sign", accent: "gold",
     subtitle: "send any document to anyone for electronic signature — staff or external, for any purpose",
     kind: "tiles", tiles: [{ type: "esign" }, { type: "esign-vault" }] },

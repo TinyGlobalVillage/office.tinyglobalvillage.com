@@ -48,3 +48,24 @@ export async function codeMap<T>(args: string[]): Promise<T> {
     throw new Error((err.stderr || err.message || "code map failed").trim().split("\n").pop());
   }
 }
+
+/** `codemap.py health --json` — the Code health cockpit (utils/scripts/code-map/health.py). */
+export type CodeHealthClone = { id: number; lines: number; members: string[] };
+export type CodeHealthMetrics = {
+  classes: Record<string, number>;
+  sourceFiles: number; sourceLines: number;
+  over800: number; over1500: number; bigFiles: [string, number][];
+  cloneGroups: number; cloneLines: number; topClones: CodeHealthClone[];
+  layerViolations: string[];
+  unusedNames: number; deadFiles: string[]; unusedSource: string;
+};
+export type CodeHealthEntry = { id: number; at: string; lines: string[]; bad: string[]; alerted: boolean };
+export type KnipState = "asking" | "waiting" | "running" | "paused" | "done" | "skipped" | "failed";
+export type CodeHealth = {
+  latest: CodeHealthMetrics | null;
+  series: Record<"over800" | "over1500" | "cloneLines" | "unusedNames" | "layerViolations" | "deadFiles" | "sourceLines", number[]>;
+  at: string[];
+  feed: CodeHealthEntry[];
+  knip: { state: KnipState; detail: string; at: string } | null;
+  knipLast: { at: string; secs?: number; pauses?: number; restarts?: number; failed?: boolean } | null;
+};
