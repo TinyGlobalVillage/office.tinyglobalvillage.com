@@ -88,7 +88,7 @@ export default function CodeHealthPanel() {
             <Gauge label="Over 1,500" value={m.over1500} max={Math.max(100, m.over1500)} unit="" warn={40} crit={75} sub="files" />
             <Gauge label="Copied lines" value={m.cloneLines} max={Math.max(25000, m.cloneLines)} unit="" warn={15000} crit={22000} sub={`${m.cloneGroups} blocks`} />
             <Gauge label="Unused names" value={m.unusedNames} max={Math.max(4000, m.unusedNames)} unit="" warn={2000} crit={3500} sub={m.unusedSource} />
-            <Gauge label="Layer breaks" value={m.layerViolations.length} max={Math.max(10, m.layerViolations.length)} unit="" warn={1} crit={5} sub="up-layer imports" />
+            <Gauge label="Layer breaks" value={m.layerViolations.length} max={Math.max(33, m.layerViolations.length)} unit="" warn={1} crit={5} sub="up-layer imports" />
           </S.Gauges>
         </S.Card>
       )}
