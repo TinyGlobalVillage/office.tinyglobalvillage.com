@@ -92,9 +92,10 @@ export default function ParityPanel() {
           {(["mobile", "desktop"] as const).map((p) => {
             const o = openOf(p);
             const urgent = o.filter((t) => t.urgent).length;
+            const measured = (p === "mobile" ? ph : dk).n > 0;
             return (
-              <Annunciator key={p} label={PLATFORM_LABEL[p]} level={urgent ? "critical" : o.length ? "warn" : "ok"}
-                detail={o.length ? `${o.length} screen${o.length === 1 ? "" : "s"} behind${urgent ? ` · ${urgent} urgent` : ""}` : "matches the web"}
+              <Annunciator key={p} label={PLATFORM_LABEL[p]} level={urgent ? "critical" : o.length ? "warn" : measured ? "ok" : "off"}
+                detail={o.length ? `${o.length} screen${o.length === 1 ? "" : "s"} behind${urgent ? ` · ${urgent} urgent` : ""}` : measured ? "matches the web" : "not measured yet"}
                 tip={`${PLATFORM_LABEL[p]} drift`} />
             );
           })}
@@ -111,10 +112,14 @@ export default function ParityPanel() {
       <S.Card>
         <S.CardTitle>Pixel match · target {DRIFT}% · under {URGENT}% is urgent</S.CardTitle>
         <BalancedRows itemWidth={150} gap={20}>
-          <Gauge label="Phone app" value={ph.avg == null ? 0 : Math.round(ph.avg * 10) / 10} warn={101} crit={101}
-            sub={ph.n ? `${ph.ok}/${ph.n} screens ≥ ${DRIFT}%` : "not measured yet"} marks={[{ value: DRIFT, label: `${DRIFT}` }]} />
-          <Gauge label="Desktop app" value={dk.avg == null ? 0 : Math.round(dk.avg * 10) / 10} warn={101} crit={101}
-            sub={dk.n ? `${dk.ok}/${dk.n} windows ≥ ${DRIFT}%` : "not measured yet"} marks={[{ value: DRIFT, label: `${DRIFT}` }]} />
+          {ph.avg != null && (
+            <Gauge label="Phone app" value={Math.round(ph.avg * 10) / 10} warn={101} crit={101}
+              sub={`${ph.ok}/${ph.n} screens ≥ ${DRIFT}%`} marks={[{ value: DRIFT, label: `${DRIFT}` }]} />
+          )}
+          {dk.avg != null && (
+            <Gauge label="Desktop app" value={Math.round(dk.avg * 10) / 10} warn={101} crit={101}
+              sub={`${dk.ok}/${dk.n} windows ≥ ${DRIFT}%`} marks={[{ value: DRIFT, label: `${DRIFT}` }]} />
+          )}
           <Gauge label="Open tasks" value={live.length} max={Math.max(40, live.length)} unit="" warn={10} crit={25}
             sub={`${live.filter((t) => t.state === "snoozed").length} snoozed · ${live.filter((t) => t.state === "fixing").length} fixing`} />
         </BalancedRows>
@@ -158,8 +163,9 @@ export default function ParityPanel() {
               <PillButton $color="gold" disabled={!holdKey || !!busy} onClick={() => { void post({ op: "hold", key: holdKey, note: holdNote || null }, `Hold ${holdKey}`); setHoldKey(""); setHoldNote(""); }}>Hold</PillButton>
             </Tooltip>
           </P.Bar>
-          {data.holdsError && <S.Faint>Holds unreadable: {data.holdsError}</S.Faint>}
-          {data.holds.length ? (
+          {data.holdsError ? (
+            <S.Faint>Could not read the holds from tinyglobalvillage.com ({data.holdsError}).</S.Faint>
+          ) : data.holds.length ? (
             <P.List>
               {data.holds.map((h) => (
                 <P.TaskRow key={h.key} $urgent={false} $muted={false}>
