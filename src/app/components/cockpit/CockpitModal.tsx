@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
+import ADDM from "@tgv/module-component-library/components/ui/ADDM";
 import { colors, rgb } from "@/app/theme";
 import NeonX from "../NeonX";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -87,6 +88,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
   const [error, setError] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [showTweaks, setShowTweaks] = useState(false);
+  const [lightsOpen, setLightsOpen] = useState(true);
   const hist = useRef<Hist>([]);
   const peaks = useRef<Record<string, number>>({});
   const [, tick] = useState(0);
@@ -167,6 +169,27 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
   const tapeScale = Math.ceil(Math.max(1024, ...apps.flatMap((a) => [a.memMb, a.capMb ?? 0, a.heapMb ?? 0])) / 1024) * 1024;
   const appsMb = apps.reduce((s, a) => s + a.memMb, 0);
 
+  // Gio 2026-12-06: the warning-light tiles sit in a drawer BELOW the dials, centred and evenly spread.
+  const lightsDrawer = (
+    <LightsDrawer>
+      <ADDM
+        label="Warning lights"
+        count={lights.filter((l) => l.level !== "ok").length || undefined}
+        accent="cyan"
+        contained
+        open={lightsOpen}
+        onOpenChange={setLightsOpen}
+      >
+        <Lights>
+          {lights.map((l) => (
+            <Annunciator key={l.id} label={l.label} level={l.level} detail={l.detail} flash={l.flash} tip={l.tip} onClick={() => setPanel(l.panel)} />
+          ))}
+          {!frame && !error && <Faint>reading the box…</Faint>}
+        </Lights>
+      </ADDM>
+    </LightsDrawer>
+  );
+
   return (
     <Overlay role="dialog" aria-label="Cockpit" data-tgv-modal="1">
       <Head>
@@ -187,6 +210,16 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
         </Tooltip>
         <NeonX accent="cyan" onClick={onClose} />
       </Head>
+
+      <Tabs>
+        <PillBar
+          segments={COCKPIT_PANELS.map((p) => ({ key: p.key, label: `${p.label}${panelLevel(p.key) === 2 ? " ●" : panelLevel(p.key) === 1 ? " ○" : ""}` }))}
+          active={panel}
+          onChange={(k) => setPanel(k as CockpitPanel)}
+          ariaLabel="Cockpit panels"
+          accent={rgb.cyan}
+        />
+      </Tabs>
 
       {showTweaks && (
         <Tweaks>
@@ -217,23 +250,6 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
           <ThresholdTweak warn={t.warnPct} crit={t.criticalPct} onSave={saveThresholds} />
         </Tweaks>
       )}
-
-      <Lights>
-        {lights.map((l) => (
-          <Annunciator key={l.id} label={l.label} level={l.level} detail={l.detail} flash={l.flash} tip={l.tip} onClick={() => setPanel(l.panel)} />
-        ))}
-        {!frame && !error && <Faint>reading the box…</Faint>}
-      </Lights>
-
-      <Tabs>
-        <PillBar
-          segments={COCKPIT_PANELS.map((p) => ({ key: p.key, label: `${p.label}${panelLevel(p.key) === 2 ? " ●" : panelLevel(p.key) === 1 ? " ○" : ""}` }))}
-          active={panel}
-          onChange={(k) => setPanel(k as CockpitPanel)}
-          ariaLabel="Cockpit panels"
-          accent={colors.cyan}
-        />
-      </Tabs>
 
       <Body>
         {panel === "deck" && frame && (
@@ -331,6 +347,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
                 <LoadNote>Dials are in real units against the whole box. Pink lines are hard limits (governor trigger, soft cap, hard cap); the cyan inner arc on the server dials is the workshop&rsquo;s share; the grey tick is the peak this session.</LoadNote>
               </Card>
             )}
+            {lightsDrawer}
             {prefs.groups.engine && (
               <Card $wide>
                 <CardTitle>Engine</CardTitle>
@@ -389,6 +406,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
             {panel === "rcs-maintenance" && <Maintenance onClose={() => setPanel("deck")} />}
           </PanelPane>
         </HCMEmbed>
+        {panel !== "deck" && <PanelPane style={{ marginTop: "1.25rem" }}>{lightsDrawer}</PanelPane>}
       </Body>
     </Overlay>
   );
@@ -420,6 +438,8 @@ const LEVEL_C = { ok: colors.green, warn: colors.gold, critical: colors.red } as
 const LEVEL_R = { ok: rgb.green, warn: rgb.gold, critical: rgb.red } as const;
 
 const Overlay = styled.div`
+  /* Side drawer toggles (Chat, Front Desk, Inbox, Sessions · Legend) sit on both edges: keep content clear of them. */
+  --cockpit-gutter: clamp(2.75rem, 5vw, 4.5rem);
   position: fixed; inset: 0; z-index: 70;
   display: flex; flex-direction: column;
   background: var(--t-cardGrad);
@@ -431,7 +451,8 @@ const Overlay = styled.div`
 `;
 const Head = styled.header`
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-  padding: 0.75rem 1.25rem; border-bottom: 1px solid rgba(${rgb.cyan}, 0.25);
+  padding: 0.85rem var(--cockpit-gutter); border-bottom: 1px solid rgba(${rgb.cyan}, 0.25);
+  background: linear-gradient(180deg, rgba(${rgb.cyan}, 0.07), transparent);
 `;
 const TitleBlock = styled.div`display: flex; flex-direction: column;`;
 const Title = styled.h2`margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.06em; color: ${colors.cyan};`;
@@ -451,7 +472,7 @@ const HeadBtn = styled.button<{ $on: boolean }>`
   border: 1px solid ${(p) => (p.$on ? colors.cyan : "var(--t-border)")};
 `;
 const Tweaks = styled.div`
-  display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; padding: 0.6rem 1.25rem;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 1.5rem; padding: 0.6rem var(--cockpit-gutter);
   border-bottom: 1px solid var(--t-border); background: rgba(${rgb.cyan}, 0.04);
 `;
 const TweakGroup = styled.div`display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;`;
@@ -468,19 +489,27 @@ const Num = styled.input`
   width: 3.6rem; padding: 0.2rem 0.35rem; border-radius: 0.35rem; font-size: 0.72rem;
   background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border); color-scheme: dark;
 `;
-const Lights = styled.div`display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.6rem 1.25rem;`;
-const Tabs = styled.div`padding: 0 1.25rem 0.5rem; overflow-x: auto;`;
+const LightsDrawer = styled.div`margin-bottom: 0.9rem; &:last-child { margin-bottom: 0; }`;
+const Lights = styled.div`
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; padding: 0.85rem 0.5rem 0.5rem;
+`;
+const Tabs = styled.div`
+  display: flex; justify-content: center; padding: 0.85rem var(--cockpit-gutter) 0.6rem; overflow-x: auto;
+  border-bottom: 1px solid rgba(${rgb.cyan}, 0.12);
+`;
 const Body = styled.div`
-  flex: 1; overflow-y: auto; padding: 0.5rem 1.25rem 2rem;
-  @media (max-width: 640px) { flex: none; overflow-y: visible; padding: 0.5rem 0.75rem 2rem; }
+  flex: 1; overflow-y: auto; padding: 1rem var(--cockpit-gutter) 2.5rem;
+  @media (max-width: 640px) { flex: none; overflow-y: visible; padding: 0.75rem var(--cockpit-gutter) 2rem; }
 `;
 const PanelPane = styled.div`max-width: 64rem; margin: 0 auto;`;
-const Deck = styled.div`display: grid; gap: 0.9rem; grid-template-columns: 1fr;`;
+const Deck = styled.div`display: grid; gap: 0.9rem; grid-template-columns: 1fr; max-width: 80rem; margin: 0 auto;`;
 const Card = styled.section<{ $wide?: boolean }>`
-  padding: 0.75rem 0.9rem; border-radius: 0.75rem;
-  border: 1px solid rgba(${rgb.cyan}, 0.2); background: rgba(${rgb.cyan}, 0.03);
+  padding: 1rem 1.15rem; border-radius: 0.9rem;
+  border: 1px solid rgba(${rgb.cyan}, 0.22);
+  background: linear-gradient(160deg, rgba(${rgb.cyan}, 0.06), rgba(${rgb.pink}, 0.025));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.25);
 `;
-const CardTitle = styled.h3`margin: 0 0 0.6rem; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: ${colors.cyan};`;
+const CardTitle = styled.h3`margin: 0 0 0.8rem; text-align: center; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: ${colors.cyan};`;
 const Gauges = styled.div`display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; justify-content: space-around;`;
 const EngineRow = styled.div`display: flex; flex-wrap: wrap; gap: 1rem; align-items: stretch;`;
 const Readouts = styled.div`display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem 0.8rem; flex: 1 1 20rem;`;

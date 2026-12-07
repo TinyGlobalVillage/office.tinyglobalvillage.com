@@ -203,24 +203,35 @@ export function Annunciator({ label, level, detail, onClick, flash, tip }: {
   return (
     <Tooltip label={tip ?? label}>
       <Light type="button" $level={level} $flash={level === "critical" || !!flash} onClick={onClick} aria-label={`${label}: ${detail}`}>
-        <span>{label}</span>
+        <LightHead><LightDot $level={level} />{label}</LightHead>
         <LightDetail>{detail}</LightDetail>
       </Light>
     </Tooltip>
   );
 }
+// Gio 2026-12-06: every tile the same size, centred text, a status dot, two readable lines — one even grid.
 const Light = styled.button<{ $level: Level; $flash: boolean }>`
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
-  min-width: 7.5rem; max-width: 14rem; padding: 0.35rem 0.55rem; border-radius: 0.4rem; cursor: pointer;
-  font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; text-align: center;
+  width: 12rem; min-height: 4.1rem; padding: 0.55rem 0.7rem; border-radius: 0.7rem; cursor: pointer;
+  font-size: 0.64rem; font-weight: 800; letter-spacing: 0.13em; text-transform: uppercase;
   color: ${(p) => LEVEL_COLOR[p.$level]};
-  background: rgba(${(p) => LEVEL_RGB[p.$level]}, ${(p) => (p.$level === "ok" ? 0.06 : 0.14)});
-  border: 1px solid rgba(${(p) => LEVEL_RGB[p.$level]}, ${(p) => (p.$level === "ok" ? 0.3 : 0.7)});
-  box-shadow: ${(p) => (p.$level === "ok" || p.$level === "off" ? "none" : `0 0 12px rgba(${LEVEL_RGB[p.$level]}, 0.35)`)};
+  background: linear-gradient(160deg, rgba(${(p) => LEVEL_RGB[p.$level]}, ${(p) => (p.$level === "ok" ? 0.08 : 0.16)}), rgba(0, 0, 0, 0.18));
+  border: 1px solid rgba(${(p) => LEVEL_RGB[p.$level]}, ${(p) => (p.$level === "ok" ? 0.28 : 0.7)});
+  box-shadow: ${(p) => (p.$level === "ok" || p.$level === "off" ? "inset 0 1px 0 rgba(255,255,255,0.04)" : `0 0 14px rgba(${LEVEL_RGB[p.$level]}, 0.35)`)};
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  &:hover { transform: translateY(-1px); border-color: rgba(${(p) => LEVEL_RGB[p.$level]}, 0.85); box-shadow: 0 0 16px rgba(${(p) => LEVEL_RGB[p.$level]}, 0.35); }
+  &:focus-visible { outline: 2px solid rgba(${(p) => LEVEL_RGB[p.$level]}, 0.9); outline-offset: 2px; }
   animation: ${(p) => (p.$flash ? blink : "none")} 1.2s step-end infinite;
-  @media (prefers-reduced-motion: reduce) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { animation: none; transition: none; }
+  @media (max-width: 640px) { width: calc(50% - 0.3rem); }
+`;
+const LightHead = styled.span`display: inline-flex; align-items: center; gap: 0.4rem;`;
+const LightDot = styled.span<{ $level: Level }>`
+  width: 0.45rem; height: 0.45rem; border-radius: 999px; flex: none;
+  background: ${(p) => LEVEL_COLOR[p.$level]};
+  box-shadow: ${(p) => (p.$level === "off" ? "none" : `0 0 8px rgba(${LEVEL_RGB[p.$level]}, 0.9)`)};
 `;
 const LightDetail = styled.span`
-  font-size: 0.6rem; font-weight: 500; letter-spacing: 0; color: var(--t-textFaint);
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.66rem; font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.35; color: var(--t-textMuted);
+  max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 `;
