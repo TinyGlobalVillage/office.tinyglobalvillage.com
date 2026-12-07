@@ -3,7 +3,7 @@
 // The model's spend is TGV's (the organisation's API key), so the operator sets a POOL in dollars and
 // gives each member who may use the Clip Finder a SHARE of it in percent. The limit follows the member
 // across every site they run; shares may not add up past 100%, so one member can never spend into
-// another's slice. Tables come from @tgv/module-video-editor 0004 (tgv.com migration 0349):
+// another's slice. Tables come from @tgv/module-video-editor 0004 (tgv.com migration 0352):
 // video_clipper_pool / _members / _usage / video_clip_runs. Same rules as the module's clipStore.
 //
 //   GET                                   → { budgetUsd, period, members[], totalSpentUsd }
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
   try {
     return NextResponse.json({ ok: true, ...(await view()) });
   } catch (e) {
-    return fail(/does not exist/i.test(String(e)) ? "The Clip Finder tables aren't on this database yet (tgv.com migration 0349)" : "Couldn't read the Clip Finder credit", 500);
+    return fail(/does not exist/i.test(String(e)) ? "The Clip Finder tables aren't on this database yet (tgv.com migration 0352)" : "Couldn't read the Clip Finder credit", 500);
   }
 }
 
