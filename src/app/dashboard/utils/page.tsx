@@ -2021,6 +2021,21 @@ function UtilsAdlSurface({
                         </HardeningTileSub>
                       </HardeningTile>
                     );
+                    if (tile.type === "parity") return (
+                      <HardeningTile key={i} type="button" onClick={() => onOpenHardening("parity")}>
+                        <HardeningTileTop>
+                          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-2px", marginRight: 8 }}>
+                            <rect x="2" y="4" width="12" height="9" rx="1.5" /><rect x="16" y="6" width="6" height="12" rx="1.5" /><path d="M6 17h4M8 13v4" />
+                          </svg>
+                          App Parity
+                        </HardeningTileTop>
+                        <HardeningTileSub>
+                          Is the phone app and the desktop app keeping up with the web? Pixel match per screen, the
+                          tasks each web change created (Fix now / Snooze), and launch holds that keep a feature off
+                          until every platform has it.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
                     if (tile.type === "code-health") return (
                       <HardeningTile key={i} type="button" onClick={() => onOpenHardening("code-health")}>
                         <HardeningTileTop>
@@ -2353,9 +2368,9 @@ type DefaultsOverlay = Record<string, Record<string, FieldValue>>;
 
 // Runtime list, not just a union: the ?view= deep-link reader has to validate a
 // string off the URL, and a second hand-kept list would drift.
-const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover", "code-health"] as const;  // | "postgres" | "ssh" | "nginx" — future
+const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover", "code-health", "parity"] as const;  // | "postgres" | "ssh" | "nginx" — future
 type HardeningKind = (typeof HARDENING_KINDS)[number];
-const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health"] as const;
+const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health", "parity"] as const;
 type CockpitFolded = (typeof COCKPIT_FOLDED)[number];
 
 // ── Link Tools (TinyURL + QR generators) ──────────────────────────────────
@@ -2406,6 +2421,7 @@ type TileSpec =
   | { type: "rcs-gov" }
   | { type: "cockpit" }
   | { type: "code-health" }
+  | { type: "parity" }
   | { type: "folding" }
   | { type: "migration-snapshots" }
   | { type: "rcs-maintenance" }
@@ -2448,7 +2464,7 @@ const SECTIONS: Section[] = [
     actionIds: ["new-nextjs", "new-static", "start-client", "erase-project"] },
   { id: "dev-tooling", title: "Dev Tooling", accent: "cyan",
     subtitle: "live package previews on demo-N subdomains · workshop → roll out",
-    kind: "tiles", tiles: [{ type: "demo-mode" }, { type: "code-health" }] },
+    kind: "tiles", tiles: [{ type: "demo-mode" }, { type: "code-health" }, { type: "parity" }] },
   { id: "documents", title: "Documents / E-Sign", accent: "gold",
     subtitle: "send any document to anyone for electronic signature — staff or external, for any purpose",
     kind: "tiles", tiles: [{ type: "esign" }, { type: "esign-vault" }] },
