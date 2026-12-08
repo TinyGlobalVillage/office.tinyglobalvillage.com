@@ -247,6 +247,7 @@ export const OFFICE_CHILDREN: OfficeChildDef[] = [
   { key: "VillagersWalletCashOut", title: "Wallet Cash-Out", subtitle: "in Villagers · withdraw to bank", parent: "Villagers", detail: "walletCashOut" },
   { key: "VillagersKeycloakWire", title: "Wire Client to Keycloak", subtitle: "in Villagers · client → IdP", parent: "Villagers", detail: "keycloakWire" },
   { key: "VillagersWizardPricing", title: "Wizard Pricing", subtitle: "in Villagers · site-build pricing", parent: "Villagers", detail: "wizardPricing" },
+  { key: "VillagersClipFinderCredit", title: "Clip Finder Credit", subtitle: "in Villagers · AI clips spend", parent: "Villagers", detail: "clipFinderCredit" },
 
   // Front Desk → its tabs (drawer child; `detail` is the FrontDeskTab).
   { key: "FrontDeskAlerts", title: "Alerts", subtitle: "in Front Desk · operator alerts", parent: "FrontDesk", detail: "alerts" },

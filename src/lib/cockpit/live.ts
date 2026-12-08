@@ -36,7 +36,7 @@ export type Light = {
   /** Tooltip, ≤25 characters; the label when absent. */
   tip?: string;
 };
-export type CockpitPanel = "deck" | "pm2" | "box-usage" | "rcs-gov" | "pipeline" | "workshop-db" | "migration-snapshots" | "rcs-maintenance";
+export type CockpitPanel = "deck" | "pm2" | "box-usage" | "rcs-gov" | "pipeline" | "workshop-db" | "migration-snapshots" | "rcs-maintenance" | "code-health" | "parity";
 
 /** capMb = pm2's max_memory_restart (pm2 restarts the app past it); heapMb = node --max-old-space-size (V8's heap
  *  ceiling, from NODE_OPTIONS or node_args). Either is null when the app runs without one. */
