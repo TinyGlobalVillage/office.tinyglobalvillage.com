@@ -41,10 +41,10 @@ export default function BuildMemorySection() {
     }
   }, []);
 
-  useEffect(() => { void load(true); }, [load]);
   useEffect(() => {
+    const first = setTimeout(() => void load(true), 0);
     const t = setInterval(() => void load(false), 30000);
-    return () => clearInterval(t);
+    return () => { clearTimeout(first); clearInterval(t); };
   }, [load]);
 
   const save = async (patch: Partial<BuildMemConfig>) => {
