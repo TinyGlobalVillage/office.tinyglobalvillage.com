@@ -2036,6 +2036,22 @@ function UtilsAdlSurface({
                         </HardeningTileSub>
                       </HardeningTile>
                     );
+                    if (tile.type === "leak-gate") return (
+                      <HardeningTile key={i} type="button" onClick={() => onOpenHardening("leak-gate")}>
+                        <HardeningTileTop>
+                          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-2px", marginRight: 8 }}>
+                            <path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z" />
+                            <path d="M9 12l2 2 4-4" />
+                          </svg>
+                          Leak Gate
+                        </HardeningTileTop>
+                        <HardeningTileSub>
+                          Can one member reach another member&apos;s data? Two strangers attack each other&apos;s docs,
+                          files, bookings, chats and editors; the database rules and every API route are checked. Beta
+                          stays held until every light is green.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
                     if (tile.type === "code-health") return (
                       <HardeningTile key={i} type="button" onClick={() => onOpenHardening("code-health")}>
                         <HardeningTileTop>
@@ -2368,9 +2384,9 @@ type DefaultsOverlay = Record<string, Record<string, FieldValue>>;
 
 // Runtime list, not just a union: the ?view= deep-link reader has to validate a
 // string off the URL, and a second hand-kept list would drift.
-const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover", "code-health", "parity"] as const;  // | "postgres" | "ssh" | "nginx" — future
+const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
 type HardeningKind = (typeof HARDENING_KINDS)[number];
-const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health", "parity"] as const;
+const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health", "parity", "leak-gate"] as const;
 type CockpitFolded = (typeof COCKPIT_FOLDED)[number];
 
 // ── Link Tools (TinyURL + QR generators) ──────────────────────────────────
@@ -2422,6 +2438,7 @@ type TileSpec =
   | { type: "cockpit" }
   | { type: "code-health" }
   | { type: "parity" }
+  | { type: "leak-gate" }
   | { type: "folding" }
   | { type: "migration-snapshots" }
   | { type: "rcs-maintenance" }
@@ -2464,7 +2481,7 @@ const SECTIONS: Section[] = [
     actionIds: ["new-nextjs", "new-static", "start-client", "erase-project"] },
   { id: "dev-tooling", title: "Dev Tooling", accent: "cyan",
     subtitle: "live package previews on demo-N subdomains · workshop → roll out",
-    kind: "tiles", tiles: [{ type: "demo-mode" }, { type: "code-health" }, { type: "parity" }] },
+    kind: "tiles", tiles: [{ type: "demo-mode" }, { type: "code-health" }, { type: "parity" }, { type: "leak-gate" }] },
   { id: "documents", title: "Documents / E-Sign", accent: "gold",
     subtitle: "send any document to anyone for electronic signature — staff or external, for any purpose",
     kind: "tiles", tiles: [{ type: "esign" }, { type: "esign-vault" }] },
