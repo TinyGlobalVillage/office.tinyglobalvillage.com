@@ -211,6 +211,7 @@ export const OFFICE_CHILDREN: OfficeChildDef[] = [
   { key: "UtilsMeshVpn", title: "Mesh VPN", subtitle: "in Utils · Headscale mesh", parent: "Utils", detail: "mesh-vpn" },
   { key: "UtilsMigrate", title: "Migrate a Site", subtitle: "in Utils · absorb a legacy site", parent: "Utils", detail: "migrate" },
   { key: "UtilsMigrateReview", title: "Migration review", subtitle: "in Utils · approve pixel ports", parent: "Utils", detail: "migrate-review" },
+  { key: "UtilsFashionMotion", title: "Moving drape GPU", subtitle: "in Utils · Fashion Editor GPU spend + stop", parent: "Utils", detail: "fashion-motion" },
   { key: "UtilsOfficeStaff", title: "Office Staff", subtitle: "in Utils · roster + terminal grants", parent: "Utils", detail: "office-staff" },
   { key: "UtilsPipeline", title: "Pipeline", subtitle: "in Utils · push → stage → deploy", parent: "Utils", detail: "pipeline" },
   { key: "UtilsPrivacy", title: "Privacy & Data", subtitle: "in Utils · GDPR / CCPA consents, requests, erasure", parent: "Utils", detail: "privacy" },
@@ -247,6 +248,7 @@ export const OFFICE_CHILDREN: OfficeChildDef[] = [
   { key: "VillagersWalletCashOut", title: "Wallet Cash-Out", subtitle: "in Villagers · withdraw to bank", parent: "Villagers", detail: "walletCashOut" },
   { key: "VillagersKeycloakWire", title: "Wire Client to Keycloak", subtitle: "in Villagers · client → IdP", parent: "Villagers", detail: "keycloakWire" },
   { key: "VillagersWizardPricing", title: "Wizard Pricing", subtitle: "in Villagers · site-build pricing", parent: "Villagers", detail: "wizardPricing" },
+  { key: "VillagersClipFinderCredit", title: "Clip Finder Credit", subtitle: "in Villagers · AI clips spend", parent: "Villagers", detail: "clipFinderCredit" },
 
   // Front Desk → its tabs (drawer child; `detail` is the FrontDeskTab).
   { key: "FrontDeskAlerts", title: "Alerts", subtitle: "in Front Desk · operator alerts", parent: "FrontDesk", detail: "alerts" },

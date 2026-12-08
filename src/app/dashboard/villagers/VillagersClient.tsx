@@ -43,6 +43,7 @@ const WalletControlModal = dynamic(() => import("../../components/hardening/wall
 const ManagedOnboardingModal = dynamic(() => import("../../components/villagers/ManagedOnboardingModal"), { ssr: false });
 const DiscountCodesModal = dynamic(() => import("../../components/villagers/DiscountCodesModal"), { ssr: false });
 const ProductsControlModal = dynamic(() => import("../../components/villagers/ProductsControlModal"), { ssr: false });
+const ClipFinderCreditModal = dynamic(() => import("../../components/villagers/ClipFinderCreditModal"), { ssr: false });
 const CourseControlModal = dynamic(() => import("../../components/villagers/CourseControlModal"), { ssr: false });
 const StudioControlModal = dynamic(() => import("../../components/villagers/StudioControlModal"), { ssr: false });
 const PerformersControlModal = dynamic(() => import("../../components/villagers/PerformersControlModal"), { ssr: false });
@@ -100,6 +101,7 @@ const DEFAULT_LAYOUT: SectionLayout[] = [
       "stripeOnboarding",
       "promoDiscounts",
       "wizardPricing",
+      "clipFinderCredit",
       "walletCashOut",
     ],
   },
@@ -479,6 +481,7 @@ export default function VillagersClient() {
   const [openManaged, setOpenManaged] = useState(false);
   const [openDiscounts, setOpenDiscounts] = useState(false);
   const [openProducts, setOpenProducts] = useState(false);
+  const [openClipCredit, setOpenClipCredit] = useState(false);
   const [openCourse, setOpenCourse] = useState(false);
   const [openStudio, setOpenStudio] = useState(false);
   const [openPerformers, setOpenPerformers] = useState(false);
@@ -687,6 +690,19 @@ export default function VillagersClient() {
         </>
       ),
     },
+    clipFinderCredit: {
+      id: "clipFinderCredit",
+      title: "Clip Finder Credit",
+      icon: <CashIcon size={18} />,
+      onClick: () => setOpenClipCredit(true),
+      sub: (
+        <>
+          The Video Editor&apos;s AI clips run on TGV&apos;s API key. Set the dollar pool (per month or all
+          time) and who may use it with their share — the limit follows the member across every site,
+          and nobody can spend into another&apos;s share.
+        </>
+      ),
+    },
     walletCashOut: {
       id: "walletCashOut",
       title: "Wallet Cash-Out",
@@ -888,9 +904,9 @@ export default function VillagersClient() {
   // a tile pushes ?view=<tileId>, closing the console drops it, Back closes it.
   const [linkedTile, setLinkedTile] = useState<string | null>(null);
   const urlRead = useRef(false);
-  const anyConsoleOpen = [openMemberWallet, openMemberBilling, openMemberLookup, openDashboardConfig, openDashboardStorage, openProfileEngines, openAccessGrant, openPayouts, openWalletControl, openManaged, openDiscounts, openProducts, openCourse, openStudio, openPerformers, openDns, openEcosystem, openPaypal, openMoney, openKeycloakWire, openGuestClaims, openHandshake, openOnboardVillager, openOnboardConfig, openSiteVersions, openStudioConfig].some(Boolean);
+  const anyConsoleOpen = [openMemberWallet, openMemberBilling, openMemberLookup, openDashboardConfig, openDashboardStorage, openProfileEngines, openAccessGrant, openPayouts, openWalletControl, openManaged, openDiscounts, openProducts, openClipCredit, openCourse, openStudio, openPerformers, openDns, openEcosystem, openPaypal, openMoney, openKeycloakWire, openGuestClaims, openHandshake, openOnboardVillager, openOnboardConfig, openSiteVersions, openStudioConfig].some(Boolean);
   const closeAllConsoles = () => {
-    setOpenMemberWallet(false); setOpenMemberBilling(false); setOpenMemberLookup(false); setOpenDashboardConfig(false); setOpenDashboardStorage(false); setOpenProfileEngines(false); setOpenAccessGrant(false); setOpenPayouts(false); setOpenWalletControl(false); setOpenManaged(false); setOpenDiscounts(false); setOpenProducts(false); setOpenCourse(false); setOpenStudio(false); setOpenPerformers(false); setOpenDns(false); setOpenEcosystem(false); setOpenPaypal(false); setOpenMoney(false); setOpenKeycloakWire(false); setOpenGuestClaims(false); setOpenHandshake(false); setOpenOnboardVillager(false); setOpenOnboardConfig(false); setOpenSiteVersions(false); setOpenStudioConfig(false);
+    setOpenMemberWallet(false); setOpenMemberBilling(false); setOpenMemberLookup(false); setOpenDashboardConfig(false); setOpenDashboardStorage(false); setOpenProfileEngines(false); setOpenAccessGrant(false); setOpenPayouts(false); setOpenWalletControl(false); setOpenManaged(false); setOpenDiscounts(false); setOpenProducts(false); setOpenClipCredit(false); setOpenCourse(false); setOpenStudio(false); setOpenPerformers(false); setOpenDns(false); setOpenEcosystem(false); setOpenPaypal(false); setOpenMoney(false); setOpenKeycloakWire(false); setOpenGuestClaims(false); setOpenHandshake(false); setOpenOnboardVillager(false); setOpenOnboardConfig(false); setOpenSiteVersions(false); setOpenStudioConfig(false);
   };
   const openTile = (id: string) => {
     setLinkedTile(id);
@@ -1151,6 +1167,7 @@ export default function VillagersClient() {
       {openManaged && <ManagedOnboardingModal onClose={() => setOpenManaged(false)} />}
       {openDiscounts && <DiscountCodesModal onClose={() => setOpenDiscounts(false)} />}
       {openProducts && <ProductsControlModal onClose={() => setOpenProducts(false)} />}
+      {openClipCredit && <ClipFinderCreditModal onClose={() => setOpenClipCredit(false)} />}
       {openOnboardVillager && (
         <OnboardVillagerModal
           onClose={() => { setOpenOnboardVillager(false); setOnboardPane(null); }}
