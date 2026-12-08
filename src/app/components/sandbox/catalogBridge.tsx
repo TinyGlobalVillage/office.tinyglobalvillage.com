@@ -24,34 +24,11 @@
 
 import React from "react";
 import { CATALOG } from "@tgv/module-page-editor/editor/component-library/registry";
-import {
-  ZONES,
-  CATEGORIES as CATALOG_META,
-} from "@tgv/module-page-editor/editor/component-library/metadata";
+import { ZONES } from "@tgv/module-page-editor/editor/component-library/metadata";
 import type { ComponentEntry } from "@tgv/module-page-editor/editor/component-library/types";
-import { siteGroupLabel } from "@tgv/module-page-editor/editor/component-library/catalogGroups";
 import type { SandboxEntry } from "./registry";
-
-const ZONE_LABEL: Record<string, string> = Object.fromEntries(
-  ZONES.map((z) => [z.id, z.label]),
-);
-const CAT_META: Record<string, (typeof CATALOG_META)[number]> =
-  Object.fromEntries(CATALOG_META.map((c) => [c.id, c]));
-
-/** Sidebar group label for a catalog entry — zone-qualified so the page blocks
- *  cluster by zone and never collide with the hand-coded primitive categories
- *  (Buttons, Toggles, …). e.g. "Sections: Banners", "Header: Announcement Bar".
- *  The zone is derived from the CATEGORY's own meta (not the entry) so the label
- *  is always identical to the one CATALOG_CATEGORIES emits. */
-function categoryLabelFor(entry: ComponentEntry): string {
-  // A site's own components (ComponentEntry.site) file under a folder named after the site — "Stepcenter".
-  if (entry.site) return siteGroupLabel(entry.site);
-  const meta = CAT_META[entry.category];
-  const zoneId = meta?.zone ?? entry.zone;
-  const zoneLabel = ZONE_LABEL[zoneId] ?? String(zoneId);
-  const catLabel = meta?.label ?? String(entry.category);
-  return `${zoneLabel}: ${catLabel}`;
-}
+import { CAT_META, categoryLabelFor, codeSnippetFor } from "./catalogBridge.helpers";
+import { useCatalogBlockDefault } from "./useCatalogBlockDefault";
 
 // ── Error boundary so a throwing block degrades to a panel, not a crash ──────
 class CatalogPreviewBoundary extends React.Component<
@@ -100,45 +77,13 @@ class CatalogPreviewBoundary extends React.Component<
   }
 }
 
-/** Read-only "code" snippet shown in the modal's code pane for a catalog block. */
-function codeSnippetFor(entry: ComponentEntry): string {
-  let defaults: string;
-  try {
-    defaults = JSON.stringify(entry.defaultProps ?? {}, null, 2);
-  } catch {
-    defaults = "/* defaultProps not JSON-serializable */";
-  }
-  return [
-    `// Page-editor catalog block "${entry.id}" — rendered live from its defaultProps.`,
-    `// README: ${entry.readmePath}`,
-    ``,
-    `<Render props={defaultProps} />`,
-    ``,
-    `const defaultProps = ${defaults};`,
-  ].join("\n");
-}
-
 /** Live preview that reflects the PUBLISHED block-default override (Phase 2/3
  *  data cascade) when one exists, else the in-code default. Best-effort: any
  *  fetch/auth failure degrades to the in-code default. Only the actively-shown
  *  Demo mounts, so this is one request per viewed block, not 80. */
 function CatalogDemo({ entry }: { entry: ComponentEntry }) {
   const Render = entry.Render as React.FC<{ props: Record<string, unknown> }>;
-  const inCode = (entry.defaultProps ?? {}) as Record<string, unknown>;
-  const [props, setProps] = React.useState<Record<string, unknown>>(inCode);
-  React.useEffect(() => {
-    let alive = true;
-    fetch(`/api/sandbox/block-default?id=${encodeURIComponent(entry.id)}&mode=published`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (alive && d?.exists && d.data && typeof d.data === "object")
-          setProps(d.data as Record<string, unknown>);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [entry.id]);
+  const props = useCatalogBlockDefault(entry);
   return (
     <CatalogPreviewBoundary name={entry.label}>
       <Render props={props} />

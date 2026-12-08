@@ -4,13 +4,12 @@
 // (nightly 03:40 rebuild + the 7 PM knip run) saying what changed, gauges for where we stand, trends over the
 // runs, and knip's live state. A bad night (new layer break, copied code up > 200 lines, a file crossing 1,500
 // lines) also rings the bell. Data: GET /api/code-map/health → codemap.py health (utils/scripts/code-map/health.py).
-import { useCallback, useEffect, useState } from "react";
-import type { CodeHealth, KnipState } from "@/lib/code-map";
+import type { KnipState } from "@/lib/code-map";
 import BalancedRows from "@tgv/module-component-library/components/ui/BalancedRows";
 import { Annunciator, Gauge, StripChart, type Level } from "./instruments";
 import * as S from "./CodeHealthPanel.styles";
+import { useCodeHealth } from "./useCodeHealth";
 
-const POLL_MS = 30_000;
 const ROOT = "/srv/workshop/";
 const rel = (p: string) => (p.startsWith(ROOT) ? p.slice(ROOT.length) : p);
 const fmtAt = (iso: string) => {
@@ -25,25 +24,7 @@ const KNIP_LABEL: Record<KnipState, string> = {
 };
 
 export default function CodeHealthPanel() {
-  const [data, setData] = useState<CodeHealth | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch("/api/code-map/health", { cache: "no-store" });
-      const j = await r.json();
-      if (!r.ok || !j.ok) throw new Error(j.error || r.statusText);
-      setData(j as CodeHealth);
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-    const t = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(t);
-  }, [load]);
+  const { data, error } = useCodeHealth();
 
   if (!data) return <S.Faint>{error ? `Could not read the code map: ${error}` : "Reading the code map…"}</S.Faint>;
   const m = data.latest;

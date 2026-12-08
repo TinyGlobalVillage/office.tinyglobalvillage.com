@@ -20,9 +20,7 @@ import {
   getPrice,
 } from "@tgv/module-registry";
 import { listDefaultTemplates } from "@tgv/module-component-library/page-templates";
-import { stampHomePage } from "@tgv/module-page-editor/kit/server/siteBirth";
-import { db, schema } from "@/lib/db-drizzle";
-import { pgPool } from "@/lib/pg-pool";
+import { createVillagerSite } from "@/lib/villagers/create-site.service";
 
 export const runtime = "nodejs";
 
@@ -92,108 +90,15 @@ export async function POST(req: NextRequest) {
   // torn down by the teardown button). Defaults to the live lane.
   const env = new URL(req.url).searchParams.get("env") === "test" ? "test" : "live";
 
-  let row: { id: string } | undefined;
-  try {
-    [row] = await db
-      .insert(schema.villagerSites)
-      .values({
-        env,
-        clientName: spec.clientName,
-        domain: spec.domain,
-        subdomain: spec.subdomain,
-        vertical: spec.vertical,
-        tier: spec.tier,
-        // The record of what this village bought. Nothing is switched on in a
-        // dashboard here, because an operator-created village has no owner yet:
-        // dashboard_features is keyed by person, and there is no person. These
-        // modules become tabs at the moment a member is attached — the seed runs
-        // in HQ's applySelectedTemplate (plan 19), which reads this column back.
-        modules: spec.modules,
-        storageGb: spec.storageGB,
-        customFlag: spec.customFlag,
-        customDescription: spec.customDescription,
-        contact: spec.contact,
-        branding: spec.branding,
-        stripeMode: "connect_v2",
-        // LIVE, not pending. 'pending' means "waiting for Stripe" on the signup
-        // path, and nothing advances it here — an operator-created village would
-        // sit pending forever. A *.tinyglobalvillage.com subdomain is instantly
-        // routable via wildcard DNS + the renderer's host match, so there is
-        // nothing to wait for. Same reasoning as provisionSite() on HQ.
-        deployStatus: "live",
-        deployedAt: new Date(),
-      })
-      .returning({ id: schema.villagerSites.id });
-  } catch (e: unknown) {
-    // Map DB-level failures to a clear message — otherwise the wizard just shows a
-    // bare "HTTP 500" and the operator can't tell what went wrong. The two unique
-    // indexes are villager_sites_domain_key (domain) and villager_sites_subdomain_env_key (env, subdomain).
-    const pg = e as { code?: string; constraint?: string; detail?: string };
-    if (pg?.code === "23505") {
-      if (pg.constraint === "villager_sites_domain_key") {
-        return NextResponse.json(
-          { ok: false, error: `The domain "${spec.domain}" is already registered to another client. Use a different domain.` },
-          { status: 409 },
-        );
-      }
-      if (pg.constraint === "villager_sites_subdomain_env_key") {
-        return NextResponse.json(
-          { ok: false, error: `The subdomain "${spec.subdomain}" is already taken in the ${env} lane. Choose a different subdomain.` },
-          { status: 409 },
-        );
-      }
-      return NextResponse.json(
-        { ok: false, error: "This client conflicts with an existing record (duplicate value)." },
-        { status: 409 },
-      );
-    }
-    console.error("[admin/deploy] insert failed", {
-      code: pg?.code,
-      constraint: pg?.constraint,
-      detail: pg?.detail,
-      message: e instanceof Error ? e.message : String(e),
-    });
-    return NextResponse.json(
-      { ok: false, error: "Could not save the client — a database error occurred. Check the server logs." },
-      { status: 500 },
-    );
+  const created = await createVillagerSite(spec, templateId, env, gate.username);
+  if (created.kind === "conflict") {
+    return NextResponse.json({ ok: false, error: created.error }, { status: 409 });
   }
-
-  if (!row) {
-    console.error("[admin/deploy] insert returned no row");
-    return NextResponse.json(
-      { ok: false, error: "Could not save the client — the database returned no record." },
-      { status: 500 },
-    );
+  if (created.kind === "db_error") {
+    return NextResponse.json({ ok: false, error: created.error }, { status: 500 });
   }
-
-  // Give the subdomain something to serve. `overwrite: false` — if this name
-  // already has a published home page it belongs to a live tenant, and an
-  // operator re-submitting the create form must never repaint it. (The version
-  // ledger would make that recoverable; it should still not happen silently.)
-  //
-  // Best-effort, deliberately: the tenant is registered either way, and an
-  // operator who sees `home: "exists"` or a stamp error can pick a template from
-  // the editor. Failing the whole creation because a starting design didn't
-  // apply would be the worse trade.
-  let home: "first" | "replaced" | "exists" | "skipped" | "failed" = "skipped";
-  if (spec.subdomain) {
-    try {
-      const stamped = await stampHomePage(pgPool, {
-        site: spec.subdomain,
-        templateId: typeof templateId === "string" ? templateId : null,
-        vertical: spec.vertical,
-        actor: gate.username,
-      });
-      home = stamped.ok ? stamped.version : stamped.reason === "exists" ? "exists" : "failed";
-    } catch (e) {
-      home = "failed";
-      console.error("[admin/deploy] home page stamp failed", {
-        subdomain: spec.subdomain,
-        message: e instanceof Error ? e.message : String(e),
-      });
-    }
-  }
+  const row = { id: created.id };
+  const home = created.home;
 
   console.log("[admin/deploy] created villager site", {
     id: row.id,

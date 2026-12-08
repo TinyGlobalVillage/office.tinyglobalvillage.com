@@ -13,12 +13,9 @@ import { showNotice } from "@/app/components/dialogService";
 import { rgb, t } from "@/app/theme";
 import { downsizeImage, errorText, labFetch, useLabItems, type LabItem } from "./labApi";
 import { AiButton, Card, CopyButton, Field, FieldHint, Grow, H2, Hint, ItemRail, Row, SaveButton, Select, Split, Stack } from "./labUi";
+import { blank, referenceText, same, type RefData, type RefKind } from "./ReferencesView.helpers";
 
-type RefKind = "link" | "upload" | "text";
-type RefData = { kind: RefKind; source: string; notes: string; assetId?: string; lenses: Record<string, string>; rules: string[] };
-
-const blank = (): RefData => ({ kind: "link", source: "", notes: "", lenses: {}, rules: [] });
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+export { referenceText } from "./ReferencesView.helpers";
 
 const Thumb = styled.img`max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid ${t("border")}; display: block;`;
 const Drop = styled.button`
@@ -26,17 +23,6 @@ const Drop = styled.button`
   color: ${t("textMuted")}; font-size: 13px; cursor: pointer; width: 100%;
   &:hover { background: rgba(${rgb.violet}, 0.1); }
 `;
-
-export function referenceText(title: string, d: RefData): string {
-  const lenses = EXTRACTION_LENSES.filter((l) => d.lenses[l.id]?.trim()).map((l) => `${l.name}: ${d.lenses[l.id].trim()}`);
-  const rules = d.rules.filter((r) => r.trim()).map((r, i) => `${i + 1}. ${r.trim()}`);
-  return [
-    `REFERENCE — ${title || "Untitled"}`,
-    d.kind === "link" && d.source ? d.source : null,
-    "", ...(lenses.length ? ["LENSES", ...lenses, ""] : []),
-    "DESIGN RULES", ...(rules.length ? rules : ["(none yet)"]),
-  ].filter((l) => l !== null).join("\n");
-}
 
 export default function ReferencesView({ id, onId, aiOn }: { id: string | null; onId: (id: string | null) => void; aiOn: boolean }) {
   const { items, error, save, remove } = useLabItems<RefData>("references");

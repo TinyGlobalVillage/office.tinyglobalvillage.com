@@ -4,19 +4,16 @@
 // parity orchestrator (utils/scripts/parity/): drift gauges, the open tasks with the same buttons the alert carries
 // (Fix now starts the owning lane, Snooze 1 hour / 1 day / 1 week), pixel scores per screen, launch holds, and runs.
 // Warn, never block: the web always deploys. Data: GET /api/parity; buttons: POST /api/parity.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import BalancedRows from "@tgv/module-component-library/components/ui/BalancedRows";
 import Tooltip from "@/app/components/ui/Tooltip";
 import { PillButton } from "@/app/styled";
-import type { ParityLedger, ParityTask } from "@/lib/parity";
+import type { ParityTask } from "@/lib/parity";
 import { Annunciator, Gauge, type Level } from "./instruments";
 import * as S from "./CodeHealthPanel.styles";
 import * as P from "./ParityPanel.styles";
+import { useParity } from "./useParity";
 
-type Hold = { key: string; note: string | null; ready: Partial<Record<"web" | "mobile" | "desktop", string>>; heldBy: string | null; heldAt: string };
-type Data = { ledger: ParityLedger; runs: Array<Record<string, unknown>>; holds: Hold[]; holdsError: string | null };
-
-const POLL_MS = 20_000;
 const DRIFT = 95;
 const URGENT = 80;
 const PLATFORM_LABEL = { mobile: "Phone app", desktop: "Desktop app" } as const;
@@ -29,42 +26,10 @@ const scoreLevel = (s: number | null | undefined): Level => (s == null ? "off" :
 const STATE_ORDER = { open: 0, fixing: 1, snoozed: 2, resolved: 3 } as const;
 
 export default function ParityPanel() {
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const { data, error, busy, note, post } = useParity();
   const [showDone, setShowDone] = useState(false);
   const [holdKey, setHoldKey] = useState("");
   const [holdNote, setHoldNote] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch("/api/parity", { cache: "no-store" });
-      const j = await r.json();
-      if (!r.ok || !j.ok) throw new Error(j.error || r.statusText);
-      setData(j as Data);
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-    const t = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(t);
-  }, [load]);
-
-  const post = useCallback(async (body: Record<string, unknown>, label: string) => {
-    setBusy(label);
-    try {
-      const r = await fetch("/api/parity", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const j = await r.json().catch(() => ({}));
-      setNote(r.ok && j.ok !== false ? `${label} — sent${body.op === "fix" || body.op === "snooze" ? "; the orchestrator applies it within 20 s" : ""}` : `${label} failed: ${j.error ?? r.status}`);
-    } finally {
-      setBusy(null);
-      setTimeout(() => void load(), 1500);
-    }
-  }, [load]);
 
   const tasks = useMemo(() => Object.values(data?.ledger.tasks ?? {}).sort((a, b) =>
     STATE_ORDER[a.state] - STATE_ORDER[b.state] || Number(b.urgent) - Number(a.urgent) || a.platform.localeCompare(b.platform) || a.label.localeCompare(b.label)), [data]);

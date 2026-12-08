@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
+import { listVillagerSites } from "@/lib/members/members.service";
 
 export const runtime = "nodejs";
 
@@ -11,10 +10,7 @@ export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
 
-  const rows = await db
-    .select()
-    .from(schema.villagerSites)
-    .orderBy(desc(schema.villagerSites.createdAt));
+  const rows = await listVillagerSites();
 
   // 'pending' = created during the wizard but NOT yet paid/provisioned. These are
   // in-flight or abandoned signups — they must NOT masquerade as real members. Surface

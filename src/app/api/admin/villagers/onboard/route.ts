@@ -7,13 +7,9 @@ import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-admin";
 import { resolveAdminActorId } from "@/lib/admin-actor";
 import { readRoster } from "@/lib/member-auth/bridge";
-import { db, schema } from "@/lib/db-drizzle";
+import { forwardOnboardToTgv, recordOfficeOnboard } from "@/lib/villagers/onboard.service";
 
 export const runtime = "nodejs";
-
-function tgvBase(): string {
-  return (process.env.TGV_BASE_URL ?? "https://tinyglobalvillage.com").replace(/\/$/, "");
-}
 
 export async function POST(req: NextRequest) {
   const gate = await requireAdmin(req);
@@ -54,49 +50,13 @@ export async function POST(req: NextRequest) {
     /* not JSON — let HQ answer invalid_json */
   }
 
-  let res: Response;
-  try {
-    res = await fetch(`${tgvBase()}/api/internal/onboard-villager`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-internal-secret": secret,
-        "x-operator-actor-id": actorId,
-      },
-      cache: "no-store",
-      body: bodyText,
-    });
-  } catch {
-    return NextResponse.json({ error: "tgv_unreachable" }, { status: 502 });
-  }
+  const res = await forwardOnboardToTgv(bodyText, secret, actorId);
+  if (!res) return NextResponse.json({ error: "tgv_unreachable" }, { status: 502 });
 
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 
   if (res.ok && data.ok) {
-    try {
-      const intent = JSON.parse(bodyText) as Record<string, unknown>;
-      await db.insert(schema.adminAuditLog).values({
-        actorUserId: actorId,
-        action: "member.onboarded_from_office",
-        targetType: "member_user",
-        targetId: String(data.memberId ?? ""),
-        before: {},
-        after: {
-          email: intent.email ?? null,
-          subdomain: data.subdomain ?? null,
-          siteId: data.siteId ?? null,
-          template: data.templatePicked ?? null,
-          waiverUntil: intent.waiverUntil ?? null,
-          enrollmentSent: data.enrollmentSent ?? false,
-          staffGrant: staffGrant
-            ? { ...staffGrant, granted: !!data.staffGranted, error: data.staffGrantError ?? null }
-            : null,
-        },
-        note: `Villager onboarded from Office by ${gate.username}`,
-      });
-    } catch (e) {
-      console.error("[villagers/onboard] audit insert failed (non-fatal)", e);
-    }
+    await recordOfficeOnboard(bodyText, data, staffGrant, actorId, gate);
   }
 
   return NextResponse.json(data, { status: res.status });

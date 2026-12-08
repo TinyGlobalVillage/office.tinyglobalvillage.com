@@ -11,9 +11,8 @@
 // `withdrawals` is a tgv.com-only table (not in Office's @tgv/module-registry drizzle schema), so
 // this uses raw db.execute(sql) rather than a typed db.select.
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db } from "@/lib/db-drizzle";
+import { listWithdrawals } from "@/lib/wallet/withdrawal-queue.service";
 
 export const runtime = "nodejs";
 
@@ -33,20 +32,7 @@ export async function GET(req: NextRequest) {
     if (statuses.length === 0) statuses = null;
   }
 
-  // Build the IN list explicitly via sql.join — embedding a JS array directly in a drizzle sql
-  // template renders a tuple, not a parameter list (feedback_drizzle_sql_template_arrays_enums).
-  const where = statuses
-    ? sql`where status in (${sql.join(statuses.map((s) => sql`${s}`), sql`, `)})`
-    : sql``;
+  const withdrawals = await listWithdrawals(statuses, limit);
 
-  const res = await db.execute(sql`
-    select id, member_id, env, amount_tokens, amount_cents, status, rail,
-           external_ref, note, requested_at, updated_at
-      from withdrawals
-      ${where}
-     order by requested_at desc
-     limit ${limit}
-  `);
-
-  return NextResponse.json({ count: res.rows.length, withdrawals: res.rows });
+  return NextResponse.json({ count: withdrawals.length, withdrawals });
 }

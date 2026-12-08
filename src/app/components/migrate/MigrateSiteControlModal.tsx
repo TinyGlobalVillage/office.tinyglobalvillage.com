@@ -6,31 +6,13 @@
 // and renders the live phase, a progress bar, the log tail, the preview site, and the
 // optional headless walkthrough recording.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import HardeningControlModal, { type HCMSection } from "../hardening/HardeningControlModal";
 import AuditLogTimeline from "../hardening/_shared/AuditLogTimeline";
+import { useMigrationJobs } from "./useMigrationJobs";
+import { useMigrationJobDetail } from "./useMigrationJobDetail";
 
-type MigrationJob = {
-  id: string;
-  clientName: string;
-  sourceDomain: string;
-  status: string;
-  fidelityScore: number | null;
-  createdAt: string;
-};
-
-type Surface = { id: string; slug: string; codeMode: string; dataMode: string; status: string; chosenCatalogEntryId: string | null; site: string | null; notes: string | null };
-type JobDetail = {
-  job: MigrationJob & { deployLog: string | null; error: string | null };
-  surfaces: Surface[];
-  reviews: { id: string; reason: string; topScore: number | null }[];
-  progress: { total: number; ported: number; halted: number; failed: number };
-  site: string | null;
-  hasRecording: boolean;
-};
-
-const TERMINAL = new Set(["live", "failed", "halted", "cancelled"]);
 const statusColor = (s: string) =>
   s === "live" ? "#39d98a" : s === "failed" ? "#ff5c5c" : s === "halted" ? "#ffb547" : "#5be9f2";
 
@@ -48,8 +30,7 @@ const label = { fontSize: "0.72rem", opacity: 0.65, marginBottom: "0.2rem", disp
 export default function MigrateSiteControlModal({ onClose }: { onClose: () => void }) {
   useEscapeToClose({ open: true, onClose });
 
-  const [jobs, setJobs] = useState<MigrationJob[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { jobs, loading, refresh } = useMigrationJobs();
 
   // new-migration form
   const [url, setUrl] = useState("");
@@ -62,36 +43,7 @@ export default function MigrateSiteControlModal({ onClose }: { onClose: () => vo
 
   // live detail
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<JobDetail | null>(null);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const r = await fetch("/api/migrate/jobs", { credentials: "same-origin", cache: "no-store" });
-      if (r.ok) setJobs((await r.json()).jobs ?? []);
-    } finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
-
-  // poll the active job until it reaches a terminal state.
-  useEffect(() => {
-    if (!activeId) return;
-    let alive = true;
-    const tick = async () => {
-      const r = await fetch(`/api/migrate/jobs/${activeId}`, { credentials: "same-origin", cache: "no-store" });
-      if (!alive || !r.ok) return;
-      const d = (await r.json()) as JobDetail;
-      setDetail(d);
-      if (TERMINAL.has(d.job.status)) {
-        if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
-        void refresh();
-      }
-    };
-    void tick();
-    pollRef.current = setInterval(() => void tick(), 1600);
-    return () => { alive = false; if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
-  }, [activeId, refresh]);
+  const { detail, setDetail } = useMigrationJobDetail(activeId, refresh);
 
   const start = async () => {
     setFormError(null); setStarting(true);

@@ -10,16 +10,10 @@
 //
 // Read-only. Gated by requireAdmin.
 import { type NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, like } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
-import type { TimelineRow } from "@/lib/suite-oversight";
+import { listSiteMoneyAuditRows } from "@/lib/villagers/site-money-audit.service";
 
 export const runtime = "nodejs";
-
-const ADMIN_LABEL: Record<string, string> = {
-  "site-money.set-axis": "money axis changed",
-};
 
 export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
@@ -30,34 +24,7 @@ export async function GET(req: NextRequest) {
   if (!siteId) return NextResponse.json({ error: "site_id_required" }, { status: 400 });
   const limit = Math.min(120, Math.max(1, Number(searchParams.get("limit") ?? "30")));
 
-  const adminRows = await db
-    .select({
-      id: schema.adminAuditLog.id,
-      createdAt: schema.adminAuditLog.createdAt,
-      action: schema.adminAuditLog.action,
-      note: schema.adminAuditLog.note,
-      actorUserId: schema.adminAuditLog.actorUserId,
-    })
-    .from(schema.adminAuditLog)
-    .where(
-      and(
-        like(schema.adminAuditLog.action, "site-money.%"),
-        eq(schema.adminAuditLog.targetId, siteId),
-      ),
-    )
-    .orderBy(desc(schema.adminAuditLog.createdAt))
-    .limit(limit);
-
-  const rows: TimelineRow[] = adminRows.map((r) => ({
-    id: r.id,
-    ts: r.createdAt.toISOString(),
-    kind: r.action,
-    label: ADMIN_LABEL[r.action] ?? r.action.replace("site-money.", "").replaceAll("_", " "),
-    detail: r.note ?? null,
-    ip: null,
-    by: r.actorUserId,
-    outcome: "ok",
-  }));
+  const rows = await listSiteMoneyAuditRows(siteId, limit);
 
   return NextResponse.json({ rows });
 }

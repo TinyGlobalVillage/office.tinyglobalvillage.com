@@ -14,16 +14,14 @@
 // No SIP/firewall-specific highlighting — global views render as-is, since
 // tenant-app drift is rarely a firewall concern.
 
-import { useCallback, useEffect, useState } from "react";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import {
   TenantAppsTablePanel,
   DriftPanel,
-  type TenantAppRow,
-  type DriftEntry,
 } from "./TenantAppsPanels";
+import { useTenantApps } from "./useTenantApps";
 
 export type TenantAppsControlModalProps = {
   onClose: () => void;
@@ -32,32 +30,7 @@ export type TenantAppsControlModalProps = {
 export default function TenantAppsControlModal({ onClose }: TenantAppsControlModalProps) {
   useEscapeToClose({ open: true, onClose });
 
-  const [rows, setRows] = useState<TenantAppRow[]>([]);
-  const [drift, setDrift] = useState<DriftEntry[]>([]);
-  const [counts, setCounts] = useState<{ pm2: number; infra: number; tenants: number; drifting: number } | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      const [listRes, driftRes] = await Promise.all([
-        fetch("/api/admin/tenant-apps/list", { credentials: "same-origin", cache: "no-store" }),
-        fetch("/api/admin/tenant-apps/drift-status", { credentials: "same-origin", cache: "no-store" }),
-      ]);
-      if (listRes.ok) {
-        const j = (await listRes.json()) as { rows: TenantAppRow[] };
-        setRows(j.rows);
-      }
-      if (driftRes.ok) {
-        const j = (await driftRes.json()) as {
-          drifting: DriftEntry[];
-          counts: { pm2: number; infra: number; tenants: number; drifting: number };
-        };
-        setDrift(j.drifting);
-        setCounts(j.counts);
-      }
-    } catch { /* render with prior state */ }
-  }, []);
-
-  useEffect(() => { refresh(); }, [refresh]);
+  const { rows, drift, counts, refresh } = useTenantApps();
 
   const sections: HCMSection[] = [
     {

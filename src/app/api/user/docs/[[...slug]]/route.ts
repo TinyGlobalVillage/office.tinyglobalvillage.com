@@ -11,10 +11,7 @@ import { db } from "@/lib/db-drizzle";
 import { requireAuth } from "@/lib/api-auth";
 import { getOfficeRole, memberIdForUsername } from "@/lib/member-auth/bridge";
 import { resolvePlatformSiteId } from "@/lib/docs/platformSite";
-import { sql } from "drizzle-orm";
-
-const firstRow = <T,>(r: unknown): T | undefined =>
-  ((r as { rows?: T[] }).rows ?? (r as T[]))[0];
+import { docsMemberByEmail, docsMemberEmail } from "@/lib/docs/members";
 
 /** Share links open on the public site, never on Office — a recipient has no Office login. */
 const PUBLIC_ORIGIN = process.env.TGV_PUBLIC_ORIGIN || "https://tinyglobalvillage.com";
@@ -34,16 +31,11 @@ const handlers = createDocsRouteHandlers({
     const siteId = await resolvePlatformSiteId();
     if (!siteId) return null;
     // The email lets a document shared with this ADDRESS open here too.
-    const me = firstRow<{ email: string | null }>(
-      await db.execute(sql`SELECT email FROM public.members WHERE id = ${userId} LIMIT 1`),
-    );
+    const me = await docsMemberEmail(userId);
     return { siteId, userId, email: me?.email || undefined };
   },
   memberByEmail: async (email) => {
-    const row = firstRow<{ id: string }>(
-      await db.execute(sql`
-        SELECT id FROM public.members WHERE lower(email) = ${email.toLowerCase()} AND deleted_at IS NULL LIMIT 1`),
-    );
+    const row = await docsMemberByEmail(email);
     return row ? { memberId: row.id } : null;
   },
   shareUrl: (token) => `${PUBLIC_ORIGIN}/d/${token}/`,
