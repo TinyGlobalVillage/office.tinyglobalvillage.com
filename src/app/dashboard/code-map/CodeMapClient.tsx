@@ -1,175 +1,86 @@
 "use client";
 // Code Map — the readable face of the generated code directory (utils/scripts/code-map/README.md).
-// Search by keyword, browse by app / kind / lane, and write the human description of any entry.
-// The same database answers `where <keyword>` in a terminal and the `where` MCP tool in Claude
-// sessions, so a description written here shows up there too. API: /api/code-map/*.
-// The whole view (words + filters) rides in ?view= so a search can be shared by link.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// One framed panel inside the Office view: a search box on top, a side menu (what it is · who is
+// changing it · where it lives) and the results beside it. The same database answers
+// `where <keyword>` in a terminal and the `where` MCP tool, so a description written here shows
+// up there too. API: /api/code-map/*. The whole view rides in ?view= so it can be shared by link.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import styled from "styled-components";
-import IconButton from "@tgv/module-component-library/components/ui/IconButton";
-import { GlowButton, Input, Label, PillButton, SubtleButton, TextArea } from "@/app/styled";
-import { showNotice } from "@/app/components/dialogService";
-import { ArrowRightIcon, CheckIcon, CopyIcon, EditIcon, SearchIcon } from "@/app/components/icons";
+import { Input, PillButton, SubtleButton } from "@/app/styled";
+import { SearchIcon } from "@/app/components/icons";
+import NeonX from "@/app/components/NeonX";
 import TopNav from "@/app/components/TopNav";
 import { initialPageView, usePublishPageView } from "@/app/lib/pageView";
-import { colors, rgb, t, type GlowColor } from "@/app/theme";
-
-type Entry = {
-  sid: string; kind: string; name: string; app: string; path: string; line: number; descr: string;
-  lane: string | null; lanes: string[]; human: string | null; human_by: string | null; human_at: string | null;
-  artifact?: { url?: string | null; verdict?: string | null; reasons?: string[] } | null; // kind "artifact" rows only
-};
-type Facets = {
-  apps: { app: string; count: number }[];
-  kinds: { kind: string; count: number }[];
-  lanes: { lane: string; files: number; entries: number }[];
-  meta: Record<string, string>;
-  described: number;
-};
-type View = { q: string; kind: string; app: string; lane: string };
+import { colors, glowRgba, glowShadow, t } from "@/app/theme";
+import CodeMapEntry from "./CodeMapEntry";
+import CodeMapOverview from "./CodeMapOverview";
+import CodeMapSidebar from "./CodeMapSidebar";
+import { kindLabel, parseView, viewString, type Entry, type Facets, type View } from "./codeMapShared";
 
 const PAGE_SIZE = 40;
-const KIND_ORDER = ["component", "hook", "function", "page", "api", "table", "type", "package", "vocab", "procedure", "script", "doc", "breadcrumb", "artifact"];
-const KIND_GLOW: Record<string, GlowColor> = {
-  component: "pink", hook: "violet", function: "cyan", class: "cyan", page: "green", api: "green", table: "gold",
-  package: "gold", export: "gold", vocab: "orange", procedure: "orange", breadcrumb: "orange", script: "cyan", artifact: "gold",
-};
+const NAV_H = 80; // Office's fixed top bar; 36px each side is the drawer-tab gutter (dashboard/layout.tsx)
 
-const Page = styled.div`padding: 24px; display: grid; gap: 14px; max-width: 1180px; margin: 0 auto;`;
-const Row = styled.div`display: flex; gap: 8px; align-items: center; flex-wrap: wrap;`;
-const SearchWrap = styled.div`position: relative; flex: 1; min-width: 240px; svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.5; pointer-events: none; } input { padding-left: 40px; }`;
-const Select = styled.select`
-  padding: 0.7rem 0.9rem; border-radius: 0.75rem; font-size: 0.8rem; color: ${t("text")};
-  background: ${t("inputBg")}; border: 1px solid ${t("borderStrong")}; outline: none; max-width: 260px;
+/* The stage places the frame clear of the top bar, the drawer tabs and the terminal button. */
+const Stage = styled.div<{ $bare: boolean }>`
+  box-sizing: border-box; height: 100vh;
+  padding: ${(p) => (p.$bare ? "0" : `${NAV_H + 12}px 0 16px 36px`)};
+  margin-right: ${(p) => (p.$bare ? "-2.25rem" : "0")}; /* bare: give back the layout's drawer gutter */
+  @media (max-width: 860px) { height: auto; min-height: 100vh; }
 `;
-const Meta = styled.p`margin: 0; font-size: 12px; opacity: 0.6;`;
-const List = styled.div`display: grid; gap: 0; border-top: 1px solid ${t("border")};`;
-const Item = styled.div`
-  display: grid; grid-template-columns: 92px 1fr auto; gap: 4px 12px; padding: 10px 6px; align-items: start;
-  border-bottom: 1px solid ${t("border")};
-  &:hover { background: rgba(${rgb.cyan}, 0.05); }
-  @media (max-width: 640px) { grid-template-columns: 1fr auto; }
+const Frame = styled.section<{ $bare: boolean }>`
+  height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: ${t("surface")};
+  ${(p) => (p.$bare ? "" : `max-width: 1400px; border: 1px solid ${glowRgba("cyan", 0.3)}; border-radius: 14px; box-shadow: ${glowShadow("cyan", 40, 0.1)};`)}
 `;
-const Kind = styled.span<{ $c: GlowColor }>`
-  justify-self: start; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; color: ${(p) => colors[p.$c]}; background: rgba(${(p) => rgb[p.$c]}, 0.12);
-  border: 1px solid rgba(${(p) => rgb[p.$c]}, 0.3);
+const Head = styled.header`
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-shrink: 0;
+  border-bottom: 1px solid ${glowRgba("cyan", 0.2)}; background: ${glowRgba("cyan", 0.05)};
+  @media (max-width: 860px) { flex-wrap: wrap; }
 `;
-const Name = styled.div`font-weight: 700; font-size: 14px; word-break: break-word;`;
-const Where = styled.code`font-size: 12px; opacity: 0.75; word-break: break-all;`;
-const Desc = styled.div`font-size: 13px; opacity: 0.7; margin-top: 2px;`;
-const Human = styled.div`font-size: 13px; margin-top: 4px; padding-left: 8px; border-left: 2px solid ${colors.gold}; white-space: pre-wrap;`;
-const By = styled.span`font-size: 11px; opacity: 0.55; margin-left: 6px;`;
-const LaneTag = styled.span`
-  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
-  color: ${colors.violet}; background: rgba(${rgb.violet}, 0.12); border: 1px solid rgba(${rgb.violet}, 0.3); vertical-align: middle;
+const Title = styled.h1`margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: ${colors.cyan}; white-space: nowrap;`;
+const SearchWrap = styled.div`
+  position: relative; flex: 1; min-width: 220px; max-width: 720px;
+  svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.5; pointer-events: none; }
+  input { padding-left: 40px; }
 `;
-const Tools = styled.div`display: flex; gap: 2px;`;
-const Body = styled.div`min-width: 0;`;
+const CloseSlot = styled.div`margin-left: auto; display: flex; flex-shrink: 0;`;
+const MenuBtn = styled(PillButton)`display: none; @media (max-width: 860px) { display: inline-flex; }`;
+const Body = styled.div`flex: 1; min-height: 0; display: flex; @media (max-width: 860px) { flex-direction: column; }`;
+const SideSlot = styled.div<{ $open: boolean }>`
+  display: flex; min-height: 0;
+  @media (max-width: 860px) { display: ${(p) => (p.$open ? "flex" : "none")}; }
+`;
+/* a div, not <main>: Office's global `main` rule adds its own top/left padding */
+const Main = styled.div`flex: 1; min-width: 0; overflow-y: auto; padding: 16px 18px 76px; display: grid; gap: 12px; align-content: start; scrollbar-width: thin;`;
+const Bar = styled.div`display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 26px;`;
+const Filter = styled.button`
+  all: unset; cursor: pointer; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+  border: 1px solid ${glowRgba("cyan", 0.35)}; background: ${glowRgba("cyan", 0.08)};
+  &::after { content: "×"; margin-left: 7px; opacity: 0.6; }
+  &:hover, &:focus-visible { border-color: ${colors.cyan}; }
+`;
+const Meta = styled.p`margin: 0 0 0 auto; font-size: 12px; opacity: 0.6;`;
+const Note = styled.p`margin: 0; font-size: 13px; opacity: 0.65;`;
+const AppHead = styled.h2`margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: ${t("textFaint")};`;
+const List = styled.div`display: grid; gap: 8px;`;
 
-function parseView(raw: string | null): View {
-  const p = new URLSearchParams(raw ?? "");
-  return { q: p.get("q") ?? "", kind: p.get("kind") ?? "", app: p.get("app") ?? "", lane: p.get("lane") ?? "" };
-}
-function viewString(v: View): string | null {
-  const p = new URLSearchParams();
-  (Object.keys(v) as (keyof View)[]).forEach((k) => { if (v[k]) p.set(k, v[k]); });
-  return p.toString() || null;
-}
-
-function EntryRow({ entry, onSaved }: { entry: Entry; onSaved: (e: Entry) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(entry.human ?? "");
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const where = `${entry.path}:${entry.line}`;
-  const openUrl = /^https?:\/\//i.test(entry.artifact?.url ?? "") ? (entry.artifact?.url as string) : null;
-
-  const save = async () => {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/code-map/describe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid: entry.sid, text: draft }) });
-      const j = await res.json();
-      if (!j.ok) throw new Error(j.error ?? "failed");
-      onSaved({ ...entry, human: j.human, human_by: j.human_by, human_at: j.human_at });
-      setEditing(false);
-    } catch (e) {
-      showNotice({ title: "Couldn’t save", message: String((e as Error).message) });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(where);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
-    } catch {
-      showNotice({ title: "Couldn’t copy", message: where });
-    }
-  };
-
-  return (
-    <Item>
-      <Kind $c={KIND_GLOW[entry.kind] ?? "cyan"}>{entry.kind}</Kind>
-      <Body>
-        <Name>
-          {entry.name}
-          {entry.lane && <LaneTag>new in {entry.lane}</LaneTag>}
-          {entry.lanes.map((l) => <LaneTag key={l}>changed in {l}</LaneTag>)}
-        </Name>
-        <Where>{where}</Where>
-        {entry.descr && <Desc>{entry.descr}</Desc>}
-        {editing ? (
-          <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-            <TextArea
-              rows={3} autoFocus value={draft} maxLength={2000} $accent="gold"
-              placeholder="What is this, in our words? (leave empty to remove)"
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") { setEditing(false); setDraft(entry.human ?? ""); }
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void save();
-              }}
-            />
-            <Row>
-              <GlowButton type="button" $color="gold" disabled={busy} onClick={save}>Save</GlowButton>
-              <SubtleButton type="button" onClick={() => { setEditing(false); setDraft(entry.human ?? ""); }}>Cancel</SubtleButton>
-            </Row>
-          </div>
-        ) : entry.human ? (
-          <Human>
-            {entry.human}
-            {entry.human_by && <By>— {entry.human_by}{entry.human_at ? `, ${entry.human_at.slice(0, 10)}` : ""}</By>}
-          </Human>
-        ) : null}
-      </Body>
-      <Tools>
-        {openUrl && (
-          <IconButton label="Open artifact" onClick={() => window.open(openUrl, "_blank", "noopener,noreferrer")}>
-            <ArrowRightIcon size={15} />
-          </IconButton>
-        )}
-        <IconButton label={copied ? "Copied" : "Copy path"} onClick={copy}>
-          {copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-        </IconButton>
-        <IconButton label={entry.human ? "Edit description" : "Add description"} onClick={() => setEditing(true)}>
-          <EditIcon size={15} />
-        </IconButton>
-      </Tools>
-    </Item>
-  );
-}
+const EMPTY: View = { q: "", kind: "", app: "", lane: "" };
 
 export default function CodeMapClient() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const bare = params?.get("embedded") === "1" || params?.get("popout") === "1"; // inside the dashboard's page modal: it frames us
   const [view, setView] = useState<View>(() => parseView(initialPageView()));
   const [facets, setFacets] = useState<Facets | null>(null);
   const [rows, setRows] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const publish = usePublishPageView();
   const seq = useRef(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const mainRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     fetch("/api/code-map/facets", { cache: "no-store" })
@@ -201,6 +112,7 @@ export default function CodeMapClient() {
   useEffect(() => {
     publish(viewString(view));
     if (!hasView) { setRows([]); setTotal(0); return; }
+    setLoading(true); // from the first keystroke, so the pane never says "nothing matches" before it has looked
     const id = setTimeout(() => void load(view, 0), 180);
     return () => clearTimeout(id);
   }, [view, hasView, load, publish]);
@@ -218,76 +130,68 @@ export default function CodeMapClient() {
     return () => doc.removeEventListener("keydown", onKey);
   }, []);
 
-  const set = (patch: Partial<View>) => setView((v) => ({ ...v, ...patch }));
-  const kinds = useMemo(() => {
-    const have = new Set((facets?.kinds ?? []).map((k) => k.kind));
-    return KIND_ORDER.filter((k) => have.has(k));
-  }, [facets]);
+  const set = (patch: Partial<View> | null) => {
+    setView((v) => (patch ? { ...v, ...patch } : EMPTY));
+    setMenuOpen(false);
+    mainRef.current?.scrollTo({ top: 0 });
+  };
+  const groupByApp = hasView && !view.q && !view.app && view.kind !== "artifact"; // no words: the list comes back in app order, so it reads better under app headings
 
   return (
     <>
       <TopNav />
-      <Page>
-        <Row>
-          <SearchWrap>
-            <SearchIcon size={16} />
-            <Input
-              ref={inputRef} autoFocus $accent="cyan" value={view.q} aria-label="Search the code map"
-              placeholder="Search a component, hook, page, API route, package, term, script…  ( / )"
-              onChange={(e) => set({ q: e.target.value })}
-            />
-          </SearchWrap>
-          <Select aria-label="App or package" value={view.app} onChange={(e) => set({ app: e.target.value })}>
-            <option value="">Every app & package</option>
-            {(facets?.apps ?? []).map((a) => <option key={a.app} value={a.app}>{a.app} ({a.count})</option>)}
-          </Select>
-        </Row>
-
-        <Row>
-          <Label>Kind</Label>
-          {kinds.map((k) => (
-            <PillButton key={k} type="button" $color={KIND_GLOW[k] ?? "cyan"} $active={view.kind === k} onClick={() => set({ kind: view.kind === k ? "" : k })}>
-              {k}
-            </PillButton>
-          ))}
-        </Row>
-
-        {!!facets?.lanes.length && (
-          <Row>
-            <Label>Lane</Label>
-            {facets.lanes.filter((l) => l.entries > 0 || view.lane === l.lane).map((l) => (
-              <PillButton key={l.lane} type="button" $color="violet" $active={view.lane === l.lane} onClick={() => set({ lane: view.lane === l.lane ? "" : l.lane })}>
-                {l.lane} · {l.entries}
-              </PillButton>
-            ))}
-          </Row>
-        )}
-
-        {error ? (
-          <Meta role="alert">{error}</Meta>
-        ) : !hasView ? (
-          <Meta>
-            {facets
-              ? `${Number(facets.meta.symbols ?? 0).toLocaleString()} entries across ${facets.apps.length} apps & packages · ${facets.described} described by us · updated ${(facets.meta.updated_at ?? "").replace("T", " ").slice(0, 16)}. Type a word, or pick an app, kind or lane to browse. In a terminal: where <keyword>.`
-              : "Loading the map…"}
-          </Meta>
-        ) : (
-          <Meta>{loading && !rows.length ? "Searching…" : `${total.toLocaleString()} ${total === 1 ? "match" : "matches"}`}</Meta>
-        )}
-
-        {!!rows.length && (
-          <List>
-            {rows.map((r) => (
-              <EntryRow key={`${r.sid}|${r.lane ?? ""}`} entry={r} onSaved={(next) => setRows((all) => all.map((x) => (x.sid === next.sid ? { ...x, human: next.human, human_by: next.human_by, human_at: next.human_at } : x)))} />
-            ))}
-          </List>
-        )}
-        {rows.length < total && (
-          <Row>
-            <SubtleButton type="button" disabled={loading} onClick={() => void load(view, rows.length)}>Show more</SubtleButton>
-          </Row>
-        )}
-      </Page>
+      <Stage $bare={bare}>
+        <Frame $bare={bare} aria-label="Code Map">
+          <Head>
+            {!bare && <Title>Code Map</Title>}
+            <SearchWrap>
+              <SearchIcon size={16} />
+              <Input
+                ref={inputRef} autoFocus $accent="cyan" value={view.q} aria-label="Search the code map"
+                placeholder="Find a screen, component, table, word, script…  ( / )"
+                onChange={(e) => setView((v) => ({ ...v, q: e.target.value }))}
+              />
+            </SearchWrap>
+            <MenuBtn type="button" $color="cyan" $active={menuOpen} onClick={() => setMenuOpen((v) => !v)}>Browse</MenuBtn>
+            {/* standalone only: the dashboard's page modal has its own X. Back to the dashboard that holds the tile. */}
+            {!bare && <CloseSlot><NeonX accent="cyan" title="Close" onClick={() => router.push("/dashboard")} /></CloseSlot>}
+          </Head>
+          <Body>
+            <SideSlot $open={menuOpen}>
+              <CodeMapSidebar facets={facets} view={view} onPick={set} />
+            </SideSlot>
+            <Main ref={mainRef} role="main">
+              {error ? (
+                <Note role="alert">{error}</Note>
+              ) : !hasView ? (
+                facets ? <CodeMapOverview facets={facets} onPick={set} /> : <Note>Loading the map…</Note>
+              ) : (
+                <>
+                  <Bar>
+                    {view.q && <Filter type="button" aria-label="Clear the words" onClick={() => set({ q: "" })}>“{view.q}”</Filter>}
+                    {view.kind && <Filter type="button" aria-label="Clear the kind" onClick={() => set({ kind: "" })}>{kindLabel(view.kind)}</Filter>}
+                    {view.lane && <Filter type="button" aria-label="Clear the lane" onClick={() => set({ lane: "" })}>changed in {view.lane}</Filter>}
+                    {view.app && <Filter type="button" aria-label="Clear the app" onClick={() => set({ app: "" })}>in {view.app}</Filter>}
+                    <Meta>{loading ? "Searching…" : `${total.toLocaleString()} ${total === 1 ? "match" : "matches"}`}</Meta>
+                  </Bar>
+                  <List>
+                    {rows.map((r, i) => (
+                      <div key={`${r.sid}|${r.lane ?? ""}`} style={{ display: "contents" }}>
+                        {groupByApp && r.app !== rows[i - 1]?.app && <AppHead>{r.app}</AppHead>}
+                        <CodeMapEntry entry={r} onSaved={(next) => setRows((all) => all.map((x) => (x.sid === next.sid ? { ...x, human: next.human, human_by: next.human_by, human_at: next.human_at } : x)))} />
+                      </div>
+                    ))}
+                  </List>
+                  {!loading && !rows.length && <Note>Nothing matches. Try fewer words, or clear a filter above.</Note>}
+                  {rows.length < total && (
+                    <Bar><SubtleButton type="button" disabled={loading} onClick={() => void load(view, rows.length)}>Show more</SubtleButton></Bar>
+                  )}
+                </>
+              )}
+            </Main>
+          </Body>
+        </Frame>
+      </Stage>
     </>
   );
 }

@@ -14,9 +14,12 @@ import NeonX from "../NeonX";
 
 type Member = {
   memberId: string; username: string | null; email: string | null; sharePct: number; enabled: boolean;
-  sliceUsd: number; spentUsd: number; leftUsd: number; runs: number;
+  sliceUsd: number; spentUsd: number; leftUsd: number; runs: number; generateSpentUsd: number; generateRuns: number;
 };
-type View = { budgetUsd: number; period: "month" | "all"; members: Member[]; totalSpentUsd: number; totalSharePct: number; updatedBy: string | null };
+type View = {
+  budgetUsd: number; period: "month" | "all"; members: Member[]; totalSpentUsd: number; totalSharePct: number; updatedBy: string | null;
+  generate: { cardCapUsd: number; cardSpentUsd: number } | null;
+};
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -25,6 +28,7 @@ export default function ClipFinderCreditModal({ onClose }: { onClose: () => void
   const [view, setView] = useState<View | null>(null);
   const [budget, setBudget] = useState("");
   const [period, setPeriod] = useState<"month" | "all">("month");
+  const [cardCap, setCardCap] = useState("");
   const [who, setWho] = useState("");
   const [share, setShare] = useState("50");
   const [saving, setSaving] = useState(false);
@@ -34,6 +38,7 @@ export default function ClipFinderCreditModal({ onClose }: { onClose: () => void
     setView(d);
     setBudget(String(d.budgetUsd));
     setPeriod(d.period);
+    if (d.generate) setCardCap(String(d.generate.cardCapUsd));
   }, []);
 
   const call = useCallback(async (method: string, body?: unknown) => {
@@ -71,7 +76,7 @@ export default function ClipFinderCreditModal({ onClose }: { onClose: () => void
           <ModalHeaderLeft>
             <div>
               <ModalTitle>Clip Finder Credit</ModalTitle>
-              <Sub>Video Editor · AI clips from long videos, on TGV&apos;s API key</Sub>
+              <Sub>Video Editor · AI Clips and Generate, on TGV&apos;s accounts</Sub>
             </div>
           </ModalHeaderLeft>
           <NeonX onClick={onClose} />
@@ -103,12 +108,32 @@ export default function ClipFinderCreditModal({ onClose }: { onClose: () => void
               {view ? <Note>Spent {view.period === "month" ? "this month" : "in all"}: {money(view.totalSpentUsd)} of {money(view.budgetUsd)}{view.updatedBy ? ` · last set by ${view.updatedBy}` : ""}</Note> : null}
             </Card>
 
+            {view?.generate ? (
+              <Card>
+                <CardHead>Generate · graphics card limit</CardHead>
+                <Note>
+                  The Generate room makes pictures and short videos on a graphics card rented by the minute. This is the most
+                  that card may cost in a calendar month, across everyone; a run that would go past it doesn&apos;t start.
+                  Each run also comes out of the member&apos;s share of the pool above.
+                </Note>
+                <Line>
+                  <Field>
+                    $
+                    <Input inputMode="decimal" value={cardCap} onChange={(e) => setCardCap(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Card limit in dollars a month" $narrow />
+                    a month
+                  </Field>
+                  <Btn type="button" disabled={saving} onClick={() => void call("PUT", { cardCapUsd: Number(cardCap) || 0 })}>Save</Btn>
+                </Line>
+                <Note>Card time this month: {money(view.generate.cardSpentUsd)} of {money(view.generate.cardCapUsd)}</Note>
+              </Card>
+            ) : null}
+
             <Card>
               <CardHead>Members</CardHead>
               {view === null ? <Note>Loading…</Note> : view.members.length === 0 ? <Note>Nobody yet — add a member below.</Note> : (
                 <Table>
                   <thead>
-                    <tr><th>Member</th><th>Share</th><th>Their slice</th><th>Spent</th><th>Left</th><th>Runs</th><th /></tr>
+                    <tr><th>Member</th><th>Share</th><th>Their slice</th><th>Spent</th><th>On Generate</th><th>Left</th><th>Runs</th><th /></tr>
                   </thead>
                   <tbody>
                     {view.members.map((m) => (
@@ -156,6 +181,7 @@ function MemberRow({ m, saving, onSave, onRemove }: { m: Member; saving: boolean
       </td>
       <td>{money(m.sliceUsd)}</td>
       <td>{money(m.spentUsd)}</td>
+      <td>{money(m.generateSpentUsd)}{m.generateRuns ? ` · ${m.generateRuns}` : ""}</td>
       <td>{money(m.leftUsd)}</td>
       <td>{m.runs}</td>
       <td>
