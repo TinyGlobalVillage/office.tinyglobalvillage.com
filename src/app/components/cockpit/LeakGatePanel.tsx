@@ -104,8 +104,15 @@ export default function LeakGatePanel() {
             <Gauge label="Not exercised" value={two.numbers.notExercised ?? 0} max={Math.max(50, two.numbers.notExercised ?? 0)} unit="" warn={1} crit={Infinity}
               sub="requests the test could not send" />
             {lock && (lock.numbers.total ?? 0) > 0 && (
-              <Gauge label="Locked at database" value={lock.numbers.locked ?? 0} max={lock.numbers.total ?? 1} unit="" warn={Infinity} crit={Infinity}
+              <Gauge label="Locked at database" value={(lock.numbers.locked ?? 0) + (lock.numbers.narrowed ?? 0)} max={lock.numbers.total ?? 1} unit="" warn={Infinity} crit={Infinity}
                 sub={`of ${lock.numbers.total} member and site tables`} />
+            )}
+            {lock && (lock.numbers.sharedRead ?? 0) + (lock.numbers.appDecided ?? 0) > 0 && (
+              <Gauge label="Shared by design" value={(lock.numbers.sharedRead ?? 0) + (lock.numbers.appDecided ?? 0)} max={lock.numbers.total ?? 1} unit="" warn={Infinity} crit={Infinity}
+                sub={`${lock.numbers.sharedRead ?? 0} read-only shared, ${lock.numbers.appDecided ?? 0} left to the app`} />
+            )}
+            {lock && (lock.numbers.toLock ?? 0) > 0 && (
+              <Gauge label="No rule yet" value={lock.numbers.toLock ?? 0} max={lock.numbers.total ?? 1} unit="" warn={1} crit={1} sub="tables still to decide" />
             )}
           </BalancedRows>
           <S.Table style={{ marginTop: "0.9rem" }}>
