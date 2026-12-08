@@ -9,7 +9,7 @@ import styled from "styled-components";
 import IconButton from "@tgv/module-component-library/components/ui/IconButton";
 import { GlowButton, Input, Label, PillButton, SubtleButton, TextArea } from "@/app/styled";
 import { showNotice } from "@/app/components/dialogService";
-import { CheckIcon, CopyIcon, EditIcon, SearchIcon } from "@/app/components/icons";
+import { ArrowRightIcon, CheckIcon, CopyIcon, EditIcon, SearchIcon } from "@/app/components/icons";
 import TopNav from "@/app/components/TopNav";
 import { initialPageView, usePublishPageView } from "@/app/lib/pageView";
 import { colors, rgb, t, type GlowColor } from "@/app/theme";
@@ -17,6 +17,7 @@ import { colors, rgb, t, type GlowColor } from "@/app/theme";
 type Entry = {
   sid: string; kind: string; name: string; app: string; path: string; line: number; descr: string;
   lane: string | null; lanes: string[]; human: string | null; human_by: string | null; human_at: string | null;
+  artifact?: { url?: string | null; verdict?: string | null; reasons?: string[] } | null; // kind "artifact" rows only
 };
 type Facets = {
   apps: { app: string; count: number }[];
@@ -28,10 +29,10 @@ type Facets = {
 type View = { q: string; kind: string; app: string; lane: string };
 
 const PAGE_SIZE = 40;
-const KIND_ORDER = ["component", "hook", "function", "page", "api", "table", "type", "package", "vocab", "procedure", "script", "doc", "breadcrumb"];
+const KIND_ORDER = ["component", "hook", "function", "page", "api", "table", "type", "package", "vocab", "procedure", "script", "doc", "breadcrumb", "artifact"];
 const KIND_GLOW: Record<string, GlowColor> = {
   component: "pink", hook: "violet", function: "cyan", class: "cyan", page: "green", api: "green", table: "gold",
-  package: "gold", export: "gold", vocab: "orange", procedure: "orange", breadcrumb: "orange", script: "cyan",
+  package: "gold", export: "gold", vocab: "orange", procedure: "orange", breadcrumb: "orange", script: "cyan", artifact: "gold",
 };
 
 const Page = styled.div`padding: 24px; display: grid; gap: 14px; max-width: 1180px; margin: 0 auto;`;
@@ -82,6 +83,7 @@ function EntryRow({ entry, onSaved }: { entry: Entry; onSaved: (e: Entry) => voi
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const where = `${entry.path}:${entry.line}`;
+  const openUrl = /^https?:\/\//i.test(entry.artifact?.url ?? "") ? (entry.artifact?.url as string) : null;
 
   const save = async () => {
     setBusy(true);
@@ -142,6 +144,11 @@ function EntryRow({ entry, onSaved }: { entry: Entry; onSaved: (e: Entry) => voi
         ) : null}
       </Body>
       <Tools>
+        {openUrl && (
+          <IconButton label="Open artifact" onClick={() => window.open(openUrl, "_blank", "noopener,noreferrer")}>
+            <ArrowRightIcon size={15} />
+          </IconButton>
+        )}
         <IconButton label={copied ? "Copied" : "Copy path"} onClick={copy}>
           {copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
         </IconButton>
