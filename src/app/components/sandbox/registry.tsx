@@ -86,7 +86,7 @@ const PlanetScene2Dyn = dynamic(
   { ssr: false }
 );
 const PlanetStars2Dyn = dynamic(
-  () => import("@tgv/module-component-library/components/react-three-fiber/tgvPlanet/alt-versions/tgvPlanet2/Stars"),
+  () => import("@tgv/module-component-library/components/react-three-fiber/tgvPlanet/Stars"),
   { ssr: false }
 );
 
