@@ -4,17 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { getAvPrimed, primeAvPermission } from "@tgv/module-video-calls/meetings/av/avPermission";
 import useCallToken from "./useCallToken";
-import "@livekit/components-styles";
-import { Wrap, StatusPad, ErrorPad } from "./CallSurface.styles";
+import { Wrap, SharedPad, StatusPad, ErrorPad } from "./CallSurface.styles";
 
-const LiveKitRoom = dynamic(
-  () => import("@livekit/components-react").then(m => m.LiveKitRoom),
-  { ssr: false }
-);
-const VideoConference = dynamic(
-  () => import("@livekit/components-react").then(m => m.VideoConference),
-  { ssr: false }
-);
+// One call engine everywhere (Gio 2026-12-07): Office calls run on the shared call package —
+// the same stage, bar, device menus, noise filter, background and line watch as TIM calls and
+// Meetings. Office keeps its own rooms, tokens, rings and drawer layout around it.
+const SharedCall = dynamic(() => import("@tgv/module-video-calls/tim/TimCallSurface"), { ssr: false });
 
 export type CallSurfaceProps = {
   room: string;
@@ -76,18 +71,20 @@ export default function CallSurface({
       return <StatusPad>Waiting for camera &amp; microphone permission…</StatusPad>;
     }
     return (
-      <LiveKitRoom
-        serverUrl={url}
-        token={token}
-        connect
-        video={initialVideo}
-        audio={initialAudio}
-        onDisconnected={onLeave}
-        style={{ height: "100%", width: "100%" }}
-      >
-        <VideoConference />
+      <SharedPad>
+        <SharedCall
+          token={token}
+          url={url}
+          video={initialVideo}
+          audio={initialAudio}
+          title="Call"
+          emptyLabel="Nobody else is here yet."
+          leaveButton
+          onLeft={onLeave}
+          onDropped={onLeave}
+        />
         {children}
-      </LiveKitRoom>
+      </SharedPad>
     );
   }, [token, url, error, loading, avSettled, initialVideo, initialAudio, onLeave, children]);
 
