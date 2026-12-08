@@ -27,6 +27,7 @@ import type { CockpitPanel, LiveFrame } from "@/lib/cockpit/live";
 import { Annunciator, CoreStrip, Gauge, StripChart, TapeMeter } from "./instruments";
 import Pm2Panel from "./Pm2Panel";
 import CodeHealthPanel from "./CodeHealthPanel";
+import LeakGatePanel from "./LeakGatePanel";
 import ParityPanel from "./ParityPanel";
 
 const BoxUsage = dynamic(() => import("../hardening/box-usage/BoxUsageControlModal"), { ssr: false });
@@ -47,6 +48,7 @@ export const COCKPIT_PANELS: Array<{ key: CockpitPanel; label: string }> = [
   { key: "rcs-maintenance", label: "Maintenance" },
   { key: "code-health", label: "Code health" },
   { key: "parity", label: "App parity" },
+  { key: "leak-gate", label: "Leak gate" },
 ];
 
 type Groups = { gauges: boolean; engine: boolean; tapes: boolean; trends: boolean };
@@ -398,6 +400,7 @@ export default function CockpitModal({ onClose, initialPanel = "deck", onPanelCh
         )}
         {panel === "code-health" && <CodeHealthPanel />}
         {panel === "parity" && <ParityPanel />}
+        {panel === "leak-gate" && <LeakGatePanel />}
         {panel === "pm2" && <Pm2Panel apps={frame ? frame.apps : null} now={frame?.at ?? Date.now()} />}
         {panel === "deck" && !frame && <Faint>{error ? `Could not read the box: ${error}` : "Reading the box…"}</Faint>}
         <HCMEmbed>
