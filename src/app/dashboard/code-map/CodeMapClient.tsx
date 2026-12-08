@@ -5,10 +5,11 @@
 // `where <keyword>` in a terminal and the `where` MCP tool, so a description written here shows
 // up there too. API: /api/code-map/*. The whole view rides in ?view= so it can be shared by link.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import styled from "styled-components";
 import { Input, PillButton, SubtleButton } from "@/app/styled";
 import { SearchIcon } from "@/app/components/icons";
+import NeonX from "@/app/components/NeonX";
 import TopNav from "@/app/components/TopNav";
 import { initialPageView, usePublishPageView } from "@/app/lib/pageView";
 import { colors, glowRgba, glowShadow, t } from "@/app/theme";
@@ -42,6 +43,7 @@ const SearchWrap = styled.div`
   svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.5; pointer-events: none; }
   input { padding-left: 40px; }
 `;
+const CloseSlot = styled.div`margin-left: auto; display: flex; flex-shrink: 0;`;
 const MenuBtn = styled(PillButton)`display: none; @media (max-width: 860px) { display: inline-flex; }`;
 const Body = styled.div`flex: 1; min-height: 0; display: flex; @media (max-width: 860px) { flex-direction: column; }`;
 const SideSlot = styled.div<{ $open: boolean }>`
@@ -66,6 +68,7 @@ const EMPTY: View = { q: "", kind: "", app: "", lane: "" };
 
 export default function CodeMapClient() {
   const params = useSearchParams();
+  const router = useRouter();
   const bare = params?.get("embedded") === "1" || params?.get("popout") === "1"; // inside the dashboard's page modal: it frames us
   const [view, setView] = useState<View>(() => parseView(initialPageView()));
   const [facets, setFacets] = useState<Facets | null>(null);
@@ -150,6 +153,8 @@ export default function CodeMapClient() {
               />
             </SearchWrap>
             <MenuBtn type="button" $color="cyan" $active={menuOpen} onClick={() => setMenuOpen((v) => !v)}>Browse</MenuBtn>
+            {/* standalone only: the dashboard's page modal has its own X. Back to the dashboard that holds the tile. */}
+            {!bare && <CloseSlot><NeonX accent="cyan" title="Close" onClick={() => router.push("/dashboard")} /></CloseSlot>}
           </Head>
           <Body>
             <SideSlot $open={menuOpen}>
