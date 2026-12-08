@@ -6,8 +6,9 @@
 // request in the last 10 minutes. This panel shows the pool live, flips the governor on/off,
 // tunes its thresholds and the slice's caps (all clamped), and shows what it did.
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
+import { Body, Rowline, Spacer, Muted, Warn, Pill, Bar, Fill, Mark, Label, Grid, Field, Num, Table, LogList, LogKind } from "./parts";
+import BuildMemorySection from "./BuildMemorySection";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -208,6 +209,12 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
       ),
     },
     {
+      id: "build-mem",
+      title: "Build memory",
+      qmbm: "Each app's build runs under its own memory limit. The limit follows the last clean build's peak plus the margin, so it grows with the app. A build near its limit warns here before one is ever stopped. A build that does hit its limit is rebuilt once on a clean cache.",
+      body: <BuildMemorySection />,
+    },
+    {
       id: "actions",
       title: "Governor log",
       qmbm: "What the daemon did, newest first: when the pool went over or back under the trigger, each restart (and why that server), holds when nothing was idle, and slice cap changes.",
@@ -241,56 +248,3 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
     />
   );
 }
-
-const Body = styled.div`display: flex; flex-direction: column; gap: 0.75rem;`;
-const Rowline = styled.div`display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;`;
-const Spacer = styled.div`flex: 1 1 auto;`;
-const Muted = styled.div`font-size: 0.72rem; color: var(--t-textFaint);`;
-const Warn = styled.div`
-  font-size: 0.78rem; color: ${colors.gold};
-  border: 1px solid rgba(${rgb.gold}, 0.4); background: rgba(${rgb.gold}, 0.08);
-  border-radius: 0.5rem; padding: 0.5rem 0.75rem;
-`;
-const Pill = styled.span<{ $tone: "ok" | "warn" | "critical" }>`
-  font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;
-  color: ${(p) => (p.$tone === "ok" ? colors.green : p.$tone === "warn" ? colors.gold : colors.red)};
-  border: 1px solid currentColor;
-`;
-const Bar = styled.div`
-  position: relative; height: 0.75rem; border-radius: 999px; overflow: hidden;
-  background: var(--t-border);
-`;
-const Fill = styled.div<{ $over: boolean }>`
-  height: 100%; border-radius: 999px; transition: width 0.4s ease;
-  background: ${(p) => (p.$over ? colors.gold : colors.green)};
-`;
-const Mark = styled.div<{ $c: "gold" | "orange" }>`
-  position: absolute; top: 0; bottom: 0; width: 2px;
-  background: ${(p) => (p.$c === "gold" ? colors.gold : colors.red)};
-`;
-const Label = styled.label`font-size: 0.75rem; font-weight: 650; color: var(--t-textMuted); min-width: 5.5rem;`;
-const Grid = styled.div`
-  display: grid; gap: 0.875rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-`;
-const Field = styled.div`display: flex; flex-direction: column; gap: 0.3rem;`;
-const Num = styled.input`
-  width: 6.5rem; padding: 0.35rem 0.5rem; border-radius: 0.4rem; font-size: 0.8rem;
-  background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border);
-  color-scheme: dark;
-`;
-const Table = styled.table`
-  width: 100%; border-collapse: collapse; font-size: 0.75rem;
-  th { text-align: left; font-weight: 650; color: var(--t-textMuted); padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--t-border); }
-  td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--t-border); color: var(--t-text); }
-  @media (max-width: 520px) { th:nth-child(2), td:nth-child(2) { display: none; } }
-`;
-const LogList = styled.ul`
-  list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.72rem; color: var(--t-text);
-  li { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: baseline; border-bottom: 1px solid var(--t-border); padding-bottom: 0.3rem; }
-  li > span:nth-of-type(1) { color: var(--t-textFaint); }
-`;
-const LogKind = styled.span<{ $k: string }>`
-  font-weight: 700; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.04em; min-width: 4rem;
-  color: ${(p) => (p.$k === "restart" || p.$k === "stop" ? colors.gold : p.$k === "error" ? colors.red : p.$k === "calm" ? colors.green : "var(--t-textMuted)")};
-`;
