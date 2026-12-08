@@ -6,9 +6,9 @@
 // add a target here and deploys move off the Mac with no code change.
 
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
+import { Body, Row, Ord, In, IconBtn, AddBtn, Rowline, Muted, Toggle, TBtn, SaveBtn } from "./DeployTargetsControlModal.styles";
 
 type Target = { name: string; sshAlias: string; wsRoot?: string; note?: string };
 type Config = { targets: Target[]; lastResort: "rcs" | false; reachTimeoutSec?: number };
@@ -129,35 +129,3 @@ export default function DeployTargetsControlModal({ onClose }: { onClose: () => 
     />
   );
 }
-
-const Body = styled.div`display: flex; flex-direction: column; gap: 10px;`;
-const Row = styled.div`display: flex; align-items: center; gap: 6px; flex-wrap: wrap;`;
-const Ord = styled.span`font-size: 11px; font-weight: 700; color: rgba(232,232,239,0.45); width: 1.2rem; text-align: right;`;
-const In = styled.input`
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 7px;
-  color: #e8e8ef; font-size: 12px; padding: 6px 8px; outline: none;
-  &:focus { border-color: rgba(120,200,255,0.5); }
-`;
-const IconBtn = styled.button`
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
-  color: rgba(232,232,239,0.7); font-size: 12px; width: 26px; height: 28px; cursor: pointer;
-  &:disabled { opacity: 0.35; cursor: default; }
-`;
-const AddBtn = styled.button`
-  align-self: flex-start; background: rgba(120,200,255,0.12); border: 1px solid rgba(120,200,255,0.3);
-  color: #cfe9ff; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-`;
-const Rowline = styled.div`display: flex; align-items: center; gap: 10px; flex-wrap: wrap;`;
-const Muted = styled.div`font-size: 11.5px; color: rgba(232,232,239,0.5);`;
-const Toggle = styled.div`display: inline-flex; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; overflow: hidden; width: fit-content;`;
-const TBtn = styled.button<{ $active: boolean }>`
-  background: ${(p) => (p.$active ? "rgba(120,200,255,0.18)" : "transparent")};
-  color: ${(p) => (p.$active ? "#cfe9ff" : "rgba(232,232,239,0.6)")};
-  border: none; padding: 8px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-  &:disabled { opacity: 0.5; cursor: default; }
-`;
-const SaveBtn = styled.button`
-  background: rgba(80,220,140,0.16); border: 1px solid rgba(80,220,140,0.4); color: #7ff0b0;
-  border-radius: 8px; padding: 8px 16px; font-size: 12.5px; font-weight: 650; cursor: pointer;
-  &:disabled { opacity: 0.5; cursor: default; }
-`;

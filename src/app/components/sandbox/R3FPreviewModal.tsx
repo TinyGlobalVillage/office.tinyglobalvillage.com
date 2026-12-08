@@ -3,77 +3,7 @@
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import styled from "styled-components";
-
-const Backdrop = styled.div`
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  z-index: 99999;
-  display: grid;
-  place-items: center;
-  padding: 4vh 4vw;
-`;
-
-const Frame = styled.div`
-  position: relative;
-  width: min(92vw, 1100px);
-  height: min(88vh, 800px);
-  background: rgba(6, 8, 12, 1);
-  border: 1px solid rgba(255, 78, 203, 0.32);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9), 0 0 32px rgba(255, 78, 203, 0.12);
-  display: flex;
-  flex-direction: column;
-`;
-
-const Header = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(0, 0, 0, 0.4);
-  flex: 0 0 auto;
-`;
-
-const HeaderTitle = styled.div`
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
-`;
-
-const BackBtn = styled.button`
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
-  color: rgba(255, 255, 255, 0.85);
-  padding: 4px 10px;
-  height: 28px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.35);
-  }
-`;
-
-const Stage = styled.div`
-  flex: 1 1 auto;
-  position: relative;
-  overflow: hidden;
-  /* Container query lets r3f children using cqi units (e.g. PortalShell) size against the modal viewport, not the page. */
-  container-type: inline-size;
-`;
+import { Backdrop, Frame, Header, HeaderTitle, BackBtn, Stage } from "./R3FPreviewModal.styles";
 
 export type R3FPreviewModalProps = {
   title: string;

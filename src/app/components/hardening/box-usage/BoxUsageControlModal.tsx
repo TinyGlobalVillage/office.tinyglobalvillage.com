@@ -11,8 +11,7 @@
 // a row through .../sample.
 
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import DiskBreakdown from "./DiskBreakdown";
@@ -20,6 +19,7 @@ import type { Bucket, Resource, ThresholdStatus } from "@/lib/host-metrics/compu
 import type { HostMetricsConfig } from "@/lib/host-metrics/config";
 import type { HealthReport } from "@/lib/host-metrics/health";
 import type { StorageReading } from "@/lib/host-metrics/storage-policy";
+import { TONE_COLOR, Body, Rowline, Spacer, Headline, Big, HeadlineMeta, LiveNow, LiveValue, Pill, Muted, Findings, Finding, AppTable, ErrText, Bars, BarRow, BarLabel, BarTrack, BarFill, BarValue, Grid, Cell, Stat, StatLabel, StatValue, TBtn, Select, Input, ChartWrap, ChartAxis, ChartEmpty, RecipientsInput } from "./BoxUsageControlModal.styles";
 
 type WindowKey = "24h" | "7d" | "30d";
 
@@ -83,13 +83,6 @@ function toneFor(pct: number | null, cfg: HostMetricsConfig): "ok" | "warn" | "c
   if (pct >= cfg.warnPct) return "warn";
   return "ok";
 }
-
-const TONE_COLOR = {
-  ok: colors.green,
-  warn: colors.gold,
-  critical: colors.red,
-  none: "var(--t-textGhost)",
-} as const;
 
 function pct(n: number | null | undefined): string {
   return n === null || n === undefined ? "—" : `${n.toFixed(1)}%`;
@@ -703,235 +696,6 @@ function NumField({
   );
 }
 
-// ── styled ───────────────────────────────────────────────────────────────
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-`;
-
-const Rowline = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  flex-wrap: wrap;
-`;
-
-const Spacer = styled.div`
-  flex: 1 1 auto;
-`;
-
-const Headline = styled.div`
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
-`;
-
-const Big = styled.div`
-  font-size: 2.5rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-`;
-
-const HeadlineMeta = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-`;
-
-const LiveNow = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding-left: 0.9rem;
-  border-left: 1px solid var(--t-border);
-`;
-
-const LiveValue = styled.div`
-  font-size: 1.15rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-`;
-
-const Pill = styled.span<{ $tone: "ok" | "warn" | "critical" | "none" }>`
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  width: fit-content;
-  color: ${(p) => TONE_COLOR[p.$tone]};
-  border: 1px solid ${(p) => (p.$tone === "none" ? "var(--t-border)" : TONE_COLOR[p.$tone])};
-  background: rgba(0, 0, 0, 0.2);
-`;
-
-const Muted = styled.div`
-  font-size: 0.72rem;
-  color: var(--t-textFaint);
-`;
-
-const Findings = styled.div`
-  display: flex; flex-direction: column; gap: 8px;
-`;
-const Finding = styled.div`
-  display: grid; grid-template-columns: minmax(150px, max-content) 1fr; gap: 10px; align-items: start;
-  @media (max-width: 640px) { grid-template-columns: 1fr; }
-`;
-const AppTable = styled.table`
-  width: 100%; border-collapse: collapse; font-size: 12px;
-  th { text-align: left; font-weight: 600; color: var(--t-textGhost); padding: 4px 8px 4px 0; border-bottom: 1px solid rgba(${rgb.cyan},0.18); }
-  td { padding: 4px 8px 4px 0; border-bottom: 1px solid rgba(${rgb.cyan},0.08); font-variant-numeric: tabular-nums; }
-  td:first-child { font-family: ui-monospace, monospace; font-size: 11.5px; }
-`;
-const ErrText = styled.div`
-  font-size: 0.6875rem;
-  color: ${colors.red};
-  font-family: var(--font-geist-mono), monospace;
-`;
-
-const Bars = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-`;
-
-const BarRow = styled.div`
-  display: grid;
-  grid-template-columns: 5.5rem 1fr 3.5rem;
-  align-items: center;
-  gap: 0.625rem;
-`;
-
-const BarLabel = styled.span`
-  font-size: 0.72rem;
-  color: var(--t-textMuted);
-`;
-
-const BarTrack = styled.div`
-  height: 0.5rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  overflow: hidden;
-`;
-
-const BarFill = styled.div`
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.3s ease;
-`;
-
-const BarValue = styled.span`
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--t-textMuted);
-`;
-
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.625rem;
-`;
-
-const Cell = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-`;
-
-const Stat = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 4rem;
-`;
-
-const StatLabel = styled.span`
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--t-textFaint);
-`;
-
-const StatValue = styled.span`
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--t-text);
-`;
-
-const TBtn = styled.button<{ $active: boolean }>`
-  padding: 0.35rem 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 650;
-  border-radius: 0.4rem;
-  cursor: pointer;
-  background: ${(p) => (p.$active ? `rgba(${rgb.gold}, 0.16)` : "transparent")};
-  color: ${(p) => (p.$active ? colors.gold : "var(--t-textMuted)")};
-  border: 1px solid ${(p) => (p.$active ? `rgba(${rgb.gold}, 0.5)` : "var(--t-border)")};
-  &:hover:not(:disabled) {
-    color: ${colors.gold};
-    border-color: rgba(${rgb.gold}, 0.5);
-  }
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-`;
-
-const Select = styled.select`
-  font-size: 0.72rem;
-  padding: 0.3rem 0.5rem;
-  border-radius: 0.4rem;
-  background: var(--t-inputBg);
-  color: var(--t-text);
-  border: 1px solid var(--t-border);
-`;
-
-const Input = styled.input`
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-  padding: 0.3rem 0.5rem;
-  border-radius: 0.4rem;
-  background: var(--t-inputBg);
-  color: var(--t-text);
-  border: 1px solid var(--t-border);
-  &:focus {
-    outline: none;
-    border-color: rgba(${rgb.gold}, 0.5);
-  }
-`;
-
-const ChartWrap = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  border: 1px solid var(--t-border);
-  border-radius: 0.5rem;
-  padding: 0.5rem;
-  background: rgba(0, 0, 0, 0.2);
-`;
-
-const ChartAxis = styled.div`
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.625rem;
-  color: var(--t-textFaint);
-`;
-
-const ChartEmpty = styled.div`
-  font-size: 0.75rem;
-  font-style: italic;
-  color: var(--t-textFaint);
-  text-align: center;
-  padding: 1.5rem;
-  border: 1px dashed var(--t-border);
-  border-radius: 0.5rem;
-`;
-
 /** RAID arrays (/proc/mdstat) and per-disk SMART, under Box health. A box with neither says so. */
 function StorageTables({ storage, wearWarn, tempWarn }: { storage: StorageReading; wearWarn: number; tempWarn: number }) {
   const raid = storage.raid ?? [];
@@ -1016,14 +780,3 @@ function RecipientsField({ value, disabled, onCommit }: { value: string[]; disab
     />
   );
 }
-
-const RecipientsInput = styled.input`
-  flex: 1 1 16rem;
-  min-width: 12rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.4rem;
-  font-size: 0.78rem;
-  background: var(--t-inputBg, transparent);
-  color: var(--t-text);
-  border: 1px solid var(--t-border);
-`;

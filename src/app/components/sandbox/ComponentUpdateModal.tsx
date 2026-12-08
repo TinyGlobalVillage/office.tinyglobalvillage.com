@@ -9,13 +9,13 @@
 // that render this block). Apply persists the reconciled overlay (mode:'apply'); Ignore dismisses.
 
 import React from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import { CancelIcon } from "../icons";
+import { Backdrop, Panel, Head, Kicker, H, CloseBtn, OutcomeRow, OutcomePill, Dim, Section, SecLabel, Chips, Chip, FlagRow, FlagDetail, RadiusList, RadiusRow, Actions, GhostBtn, ApplyBtn, Note, OkNote, FailNote } from "./ComponentUpdateModal.styles";
 
 const ENDPOINT = "/api/sandbox/component-update-apply";
 
-type Preview = {
+export type Preview = {
   outcome: "CLEAN_REAPPLY" | "SURGICAL_MERGE" | "STRUCTURAL_CONFLICT" | "NO_OVERLAY" | "NO_OP";
   classification?: "cosmetic" | "structural";
   message?: string;
@@ -190,46 +190,3 @@ function outcomeLabel(o: Preview["outcome"]): string {
     case "NO_OP": return "Up to date";
   }
 }
-
-// ── styles ──────────────────────────────────────────────────────────────────
-const PINK = "#ff4ecb";
-const Backdrop = styled.div`
-  position: fixed; inset: 0; z-index: 200;
-  background: rgba(0,0,0,0.6); backdrop-filter: blur(2px);
-  display: flex; align-items: center; justify-content: center; padding: 24px;
-`;
-const Panel = styled.div`
-  width: min(680px, 96vw); max-height: 88vh; overflow: auto;
-  background: #111118; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
-  padding: 18px 20px; color: rgba(255,255,255,0.88);
-`;
-const Head = styled.div`display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px;`;
-const Kicker = styled.div`font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.45);`;
-const H = styled.div`font-size: 15px; margin-top: 2px; code { color: ${PINK}; }`;
-const CloseBtn = styled.button`background: none; border: none; color: rgba(255,255,255,0.5); font-size: 16px; cursor: pointer;`;
-const OutcomeRow = styled.div`display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;`;
-const OutcomePill = styled.span<{ $o: Preview["outcome"] }>`
-  font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
-  color: ${(p) => (p.$o === "STRUCTURAL_CONFLICT" ? "#ffb86b" : p.$o === "NO_OVERLAY" ? "rgba(255,255,255,0.6)" : "#6ee7a8")};
-  border: 1px solid currentColor;
-`;
-const Dim = styled.span`font-size: 12px; color: rgba(255,255,255,0.45);`;
-const Section = styled.div`margin: 12px 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.07);`;
-const SecLabel = styled.div`font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.4); margin-bottom: 8px;`;
-const Chips = styled.div`display: flex; flex-wrap: wrap; gap: 6px;`;
-const Chip = styled.span<{ $tone: "ok" | "warn" | "info" }>`
-  font-size: 11px; padding: 2px 8px; border-radius: 6px;
-  background: ${(p) => (p.$tone === "ok" ? "rgba(110,231,168,0.12)" : p.$tone === "warn" ? "rgba(255,184,107,0.14)" : "rgba(110,180,255,0.14)")};
-  color: ${(p) => (p.$tone === "ok" ? "#6ee7a8" : p.$tone === "warn" ? "#ffb86b" : "#79b8ff")};
-`;
-const FlagRow = styled.div`display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; code { color: ${PINK}; }`;
-const FlagDetail = styled.span`color: rgba(255,255,255,0.55);`;
-const RadiusList = styled.div`display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto;`;
-const RadiusRow = styled.div`font-size: 12px; color: rgba(255,255,255,0.7); code { color: ${PINK}; }`;
-const Actions = styled.div`display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;`;
-const btn = `font-size: 13px; padding: 8px 16px; border-radius: 8px; cursor: pointer; border: 1px solid rgba(255,255,255,0.18);`;
-const GhostBtn = styled.button`${btn} background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.8);`;
-const ApplyBtn = styled.button`${btn} background: ${PINK}; border-color: ${PINK}; color: #111; font-weight: 700; &:disabled { opacity: 0.5; }`;
-const Note = styled.div`font-size: 13px; color: rgba(255,255,255,0.6); padding: 8px 0;`;
-const OkNote = styled.div`font-size: 13px; color: #6ee7a8; padding: 8px 0;`;
-const FailNote = styled.div`font-size: 13px; color: #ff9a9a; padding: 8px 0;`;

@@ -4,9 +4,9 @@
 // owner approves on their dashboard; a code is emailed back here, which the admin enters to activate
 // the grant. Talks to /api/admin/consent/{tenants,request,outgoing,redeem}. Self-contained.
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import { ACCESS_SCOPES } from "@tgv/module-consent/components/scopes";
+import { Backdrop, Panel, H, Muted, Field, Lbl, Select, Input, Check, Money, Row, Btn, Err, Ok, Outgoing, OutRow, Status, CodeRow, Code } from "./RequestTenantAccessModal.styles";
 
 interface Tenant {
   id: string;
@@ -178,27 +178,3 @@ export default function RequestTenantAccessModal({ onClose }: { onClose: () => v
     </Backdrop>
   );
 }
-
-const Backdrop = styled.div`position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;`;
-const Panel = styled.div`width:min(480px,94vw);max-height:88vh;overflow:auto;background:#16161c;border:1px solid #2a2a33;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;color:#eee;`;
-const H = styled.div`font-weight:700;font-size:16px;`;
-const Muted = styled.div`font-size:12px;opacity:.7;`;
-const Field = styled.div`display:flex;flex-direction:column;gap:6px;`;
-const Lbl = styled.div`font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.55;`;
-const Select = styled.select`font-size:14px;padding:9px 11px;border-radius:9px;background:#0e0e12;color:inherit;border:1px solid #2a2a33;`;
-const Input = styled.input`font-size:14px;padding:9px 11px;border-radius:9px;background:#0e0e12;color:inherit;border:1px solid #2a2a33;`;
-const Check = styled.label`display:flex;gap:8px;align-items:center;font-size:13px;`;
-const Money = styled.span`color:#fbbf24;font-size:11px;`;
-const Row = styled.div`display:flex;gap:8px;justify-content:flex-end;`;
-const Btn = styled.button<{ $primary?: boolean }>`
-  font-size:13px;padding:8px 14px;border-radius:9px;cursor:pointer;border:1px solid #2a2a33;
-  background:${(p) => (p.$primary ? "#3b82f6" : "transparent")};color:${(p) => (p.$primary ? "#fff" : "inherit")};
-  &:disabled{opacity:.5;cursor:default;}
-`;
-const Err = styled.div`font-size:12px;color:#f87171;`;
-const Ok = styled.div`font-size:12px;color:#7cffb9;`;
-const Outgoing = styled.div`display:flex;flex-direction:column;gap:8px;border-top:1px solid #2a2a33;padding-top:12px;`;
-const OutRow = styled.div`display:flex;flex-direction:column;gap:6px;font-size:13px;`;
-const Status = styled.span`opacity:.7;`;
-const CodeRow = styled.div`display:flex;gap:8px;align-items:center;`;
-const Code = styled.input`font-size:14px;padding:6px 10px;border-radius:8px;background:#0e0e12;color:inherit;border:1px solid #2a2a33;width:110px;letter-spacing:3px;`;

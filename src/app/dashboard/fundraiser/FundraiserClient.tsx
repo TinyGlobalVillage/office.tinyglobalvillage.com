@@ -4,10 +4,9 @@
 // the switch's state, the totals, then one card per fundraiser with a staff close.
 // Data: /api/admin/fundraiser (requireStaff).
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "../../theme";
 import Tooltip from "../../components/ui/Tooltip";
 import { Banner, Body, Card, CardHead, Dim, Err, Pill, Row, RowHelp, RowLabel, RowMain, Stat, StatL, StatN, Stats, Switch, TenantName, fmtWhen } from "../../components/villagers/_suite/SuiteControlKit";
+import { Wrap, Title, BetaTag, Track, Fill, Link } from "./FundraiserClient.styles";
 
 type Fundraiser = {
   id: string; title: string; status: string; currency: string; endsAt: string | null; createdAt: string; closedByStaff: string | null;
@@ -21,45 +20,6 @@ type Data = {
   fundraisers: Fundraiser[];
   viewerRole: string;
 };
-
-const Wrap = styled.div`
-  max-width: 62rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
-`;
-const Title = styled.h1`
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
-  color: ${colors.gold};
-`;
-const BetaTag = styled.span`
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid rgba(${rgb.gold}, 0.6);
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-`;
-const Track = styled.div`
-  height: 0.45rem;
-  border-radius: 999px;
-  background: rgba(${rgb.cyan}, 0.12);
-  overflow: hidden;
-`;
-const Fill = styled.div<{ $pct: number }>`
-  width: ${(p) => p.$pct}%;
-  height: 100%;
-  background: ${colors.green};
-`;
-const Link = styled.a`
-  color: ${colors.cyan};
-  text-decoration: none;
-  &:hover { text-decoration: underline; }
-`;
 
 const money = (cents: number, currency = "usd") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);

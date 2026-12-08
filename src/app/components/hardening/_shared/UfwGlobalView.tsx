@@ -10,9 +10,8 @@
 // SBC ranges; future modals do similar for their ports).
 
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
 import { askConfirm } from "../../dialogService";
+import { Wrap, Header, Pill, Table, Th, Cell, DelBtn, Empty, ErrorText } from "./UfwGlobalView.styles";
 
 type UfwRule = {
   index: number;
@@ -30,88 +29,6 @@ type UfwSnapshot = {
   defaultRouted: string;
   rules: UfwRule[];
 };
-
-const Wrap = styled.div`
-  display: flex; flex-direction: column; gap: 0.5rem;
-`;
-
-const Header = styled.div`
-  display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
-  font-size: 0.6875rem;
-  font-family: var(--font-geist-mono), monospace;
-  color: var(--t-textFaint);
-`;
-
-const Pill = styled.span<{ $tone: "ok" | "warn" | "muted" }>`
-  display: inline-flex; align-items: center;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-  font-size: 0.625rem;
-  border: 1px solid ${p =>
-    p.$tone === "ok" ? `rgba(${rgb.cyan}, 0.5)` :
-    p.$tone === "warn" ? `rgba(${rgb.pink}, 0.5)` :
-    "var(--t-border)"};
-  color: ${p =>
-    p.$tone === "ok" ? colors.cyan :
-    p.$tone === "warn" ? colors.pink :
-    "var(--t-textFaint)"};
-  background: ${p =>
-    p.$tone === "ok" ? `rgba(${rgb.cyan}, 0.08)` :
-    p.$tone === "warn" ? `rgba(${rgb.pink}, 0.08)` :
-    "transparent"};
-`;
-
-const Table = styled.div`
-  display: grid;
-  grid-template-columns: 2.25rem 5rem 4rem 1fr 1.25fr 1.5rem;
-  gap: 0;
-  border: 1px solid var(--t-border);
-  border-radius: 0.5rem;
-  overflow: hidden;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
-
-  & > div {
-    padding: 0.3rem 0.5rem;
-    border-bottom: 1px solid var(--t-border);
-  }
-  & > div:nth-last-child(-n+6) { border-bottom: none; }
-`;
-
-const Th = styled.div`
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: ${colors.gold};
-  background: rgba(${rgb.gold}, 0.05);
-  font-size: 0.625rem;
-`;
-
-const Cell = styled.div<{ $highlight?: boolean; $tone?: "allow" | "deny" }>`
-  background: ${p => p.$highlight ? `rgba(${rgb.gold}, 0.08)` : "transparent"};
-  color: ${p =>
-    p.$tone === "allow" ? colors.cyan :
-    p.$tone === "deny" ? colors.pink :
-    "var(--t-text)"};
-  word-break: break-word;
-`;
-
-const DelBtn = styled.button`
-  cursor: pointer; border: 0; background: transparent;
-  color: ${colors.pink}; font-size: 0.875rem;
-  &:hover { opacity: 0.7; }
-  &:disabled { opacity: 0.3; cursor: not-allowed; }
-`;
-
-const Empty = styled.div`
-  font-size: 0.6875rem; color: var(--t-textFaint); font-style: italic;
-`;
-
-const ErrorText = styled.div`
-  font-size: 0.6875rem; color: ${colors.pink};
-  font-family: var(--font-geist-mono), monospace;
-`;
 
 export type UfwGlobalViewProps = {
   /** Returns true when the rule belongs to the calling hardening surface — visually elevated. */

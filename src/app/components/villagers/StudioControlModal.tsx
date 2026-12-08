@@ -12,9 +12,8 @@
 // Office-owned shared config file the tenant dispatchers read via isStudioEnabled().
 
 import { useEffect, useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
-import { colors, rgb } from "../../theme";
+import { colors } from "../../theme";
 import HardeningControlModal, { type HCMSection } from "../hardening/HardeningControlModal";
 import AuditLogTimeline from "../hardening/_shared/AuditLogTimeline";
 import {
@@ -36,6 +35,7 @@ import {
   KillswitchSection,
   useSuiteControl,
 } from "./_suite/SuiteControlKit";
+import { Chips, Chip, ForfRow, NumInput, Unit, SaveBtn, ResetBtn } from "./StudioControlModal.styles";
 
 /* ── Contract (mirror of lib/studio-config + api/usage) ──────────────────────── */
 
@@ -88,80 +88,6 @@ const AUDIT_KINDS = [
   "studio.booking",
   "studio.entitlement",
 ];
-
-/* ── Studio-specific styled (the shared ones come from SuiteControlKit) ───────── */
-
-const Chips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin: 0.15rem 0 0.4rem;
-`;
-const Chip = styled.span<{ $warn?: boolean }>`
-  font-size: 0.64rem;
-  font-weight: 600;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  color: ${(p) => (p.$warn ? colors.red : "var(--t-textFaint)")};
-  background: ${(p) => (p.$warn ? `rgba(${rgb.red}, 0.1)` : "rgba(255,255,255,0.05)")};
-  border: 1px solid ${(p) => (p.$warn ? `rgba(${rgb.red}, 0.3)` : `rgba(${rgb.gold}, 0.12)`)};
-`;
-
-const ForfRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin: 0.1rem 0 0.35rem;
-`;
-const NumInput = styled.input`
-  width: 5rem;
-  padding: 0.3rem 0.45rem;
-  background: var(--t-surface);
-  color: var(--t-text);
-  border: 1px solid rgba(${rgb.gold}, 0.35);
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-family: var(--font-geist-mono, monospace);
-`;
-const Unit = styled.span`
-  font-size: 0.72rem;
-  color: var(--t-textFaint);
-`;
-const SaveBtn = styled.button`
-  padding: 0.3rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: ${colors.gold};
-  background: rgba(${rgb.gold}, 0.14);
-  border: 1px solid rgba(${rgb.gold}, 0.45);
-  cursor: pointer;
-  &:hover:not(:disabled) {
-    background: rgba(${rgb.gold}, 0.24);
-  }
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-`;
-const ResetBtn = styled.button`
-  padding: 0.3rem 0.5rem;
-  border-radius: 6px;
-  font-size: 0.68rem;
-  color: var(--t-textFaint);
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  cursor: pointer;
-  &:hover:not(:disabled) {
-    color: var(--t-text);
-    border-color: rgba(255, 255, 255, 0.25);
-  }
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-`;
 
 /** One tenant's forfeiture-window editor: a number input + Save (enabled only when changed). */
 function ForfeitureRow({

@@ -3,10 +3,9 @@
 // to buy and where, who it's for, and its step (New → Ordered → Shipped → Done) with tracking and a note.
 // The ship-to address opens on tgv.com (it's sealed with tgv.com's key). Data: /api/admin/wishlist-orders.
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors } from "../../theme";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import { Body, Card, CardHead, Dim, Err, Pill, Stat, StatL, StatN, Stats, TenantName, fmtWhen } from "../../components/villagers/_suite/SuiteControlKit";
+import { Wrap, Title, Link, Fields, Input, Save } from "./WishlistOrdersClient.styles";
 
 type Status = "new" | "ordered" | "shipped" | "done";
 type Order = {
@@ -26,47 +25,6 @@ const STEPS: { key: Status; label: string }[] = [
   { key: "shipped", label: "Shipped" },
   { key: "done", label: "Done" },
 ];
-
-const Wrap = styled.div`
-  max-width: 62rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
-`;
-const Title = styled.h1`
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
-  color: ${colors.gold};
-`;
-const Link = styled.a`
-  color: ${colors.cyan};
-  text-decoration: none;
-  &:hover { text-decoration: underline; }
-`;
-const Fields = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.5rem;
-`;
-const Input = styled.input`
-  font: inherit;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.5rem;
-  border: 1px solid currentColor;
-  background: transparent;
-  color: inherit;
-`;
-const Save = styled.button`
-  font: inherit;
-  font-weight: 700;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid ${colors.cyan};
-  background: transparent;
-  color: ${colors.cyan};
-  cursor: pointer;
-  justify-self: start;
-  &:disabled { opacity: 0.5; cursor: default; }
-`;
 
 const money = (cents: number, currency = "usd") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);

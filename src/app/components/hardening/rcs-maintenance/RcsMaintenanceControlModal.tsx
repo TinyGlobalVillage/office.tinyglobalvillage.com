@@ -6,13 +6,12 @@
 // recorded with its measured downtime. Reads/writes /api/hardening/rcs-maintenance.
 
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
-import { colors, rgb } from "@/app/theme";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Fail2banGlobalView from "../_shared/Fail2banGlobalView";
 import UfwGlobalView from "../_shared/UfwGlobalView";
+import { Body, Rowline, Headline, Big, Pill, Muted, ErrText, Grid, Cell, Stat, StatLabel, StatValue, TBtn, Select, Input, Table, RebootCard } from "./RcsMaintenanceControlModal.styles";
 
 type Notice = { activeSince: number | null; lastSentAt: number | null; sentCount: number; nextDueAt: number | null };
 type Apt = { at: number; all: number; security: number } | { at: number; error: string } | null;
@@ -311,52 +310,3 @@ export default function RcsMaintenanceControlModal({ onClose }: { onClose: () =>
     />
   );
 }
-
-const TONE: Record<"ok" | "warn" | "critical" | "none", string> = {
-  ok: colors.green,
-  warn: colors.gold,
-  critical: colors.red,
-  none: "var(--t-textFaint)",
-};
-
-const Body = styled.div`display: flex; flex-direction: column; gap: 0.75rem;`;
-const Rowline = styled.div`display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;`;
-const Headline = styled.div`display: flex; align-items: baseline; gap: 0.75rem;`;
-const Big = styled.div`font-size: 1.9rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1;`;
-const Pill = styled.span<{ $tone: keyof typeof TONE }>`
-  font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.2rem 0.6rem; border-radius: 999px; width: fit-content;
-  color: ${(p) => TONE[p.$tone]}; border: 1px solid ${(p) => (p.$tone === "none" ? "var(--t-border)" : TONE[p.$tone])}; background: var(--t-inputBg);
-`;
-const Muted = styled.div`font-size: 0.72rem; color: var(--t-textFaint);`;
-const ErrText = styled.div`font-size: 0.6875rem; color: ${colors.red}; font-family: var(--font-geist-mono), monospace;`;
-const Grid = styled.div`display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.625rem;`;
-const Cell = styled.div`display: flex; flex-direction: column; gap: 0.2rem;`;
-const Stat = styled.div`display: flex; flex-direction: column; gap: 0.1rem; min-width: 4rem;`;
-const StatLabel = styled.span`font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--t-textFaint);`;
-const StatValue = styled.span`font-size: 0.78rem; font-variant-numeric: tabular-nums; color: var(--t-text);`;
-const TBtn = styled.button<{ $active: boolean }>`
-  padding: 0.35rem 0.75rem; font-size: 0.72rem; font-weight: 650; border-radius: 0.4rem; cursor: pointer;
-  background: ${(p) => (p.$active ? `rgba(${rgb.gold}, 0.16)` : "transparent")};
-  color: ${(p) => (p.$active ? colors.gold : "var(--t-textMuted)")};
-  border: 1px solid ${(p) => (p.$active ? `rgba(${rgb.gold}, 0.5)` : "var(--t-border)")};
-  &:hover:not(:disabled) { color: ${colors.gold}; border-color: rgba(${rgb.gold}, 0.5); }
-  &:disabled { opacity: 0.5; cursor: default; }
-`;
-const Select = styled.select`
-  font-size: 0.72rem; padding: 0.3rem 0.5rem; border-radius: 0.4rem;
-  background: var(--t-inputBg); color: var(--t-text); border: 1px solid var(--t-border);
-`;
-const Input = styled.input`
-  font-size: 0.78rem; font-variant-numeric: tabular-nums; padding: 0.3rem 0.5rem; border-radius: 0.4rem;
-  background: var(--t-inputBg); color: var(--t-text); border: 1px solid var(--t-border);
-  &:focus { outline: none; border-color: rgba(${rgb.gold}, 0.5); }
-`;
-const Table = styled.table`
-  width: 100%; border-collapse: collapse; font-size: 12px;
-  th { text-align: left; font-weight: 600; color: var(--t-textGhost); padding: 4px 8px 4px 0; border-bottom: 1px solid rgba(${rgb.cyan},0.18); }
-  td { padding: 4px 8px 4px 0; border-bottom: 1px solid rgba(${rgb.cyan},0.08); font-variant-numeric: tabular-nums; }
-`;
-const RebootCard = styled.div`
-  display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 0.5rem;
-  border: 1px solid var(--t-border); background: var(--t-inputBg);
-`;

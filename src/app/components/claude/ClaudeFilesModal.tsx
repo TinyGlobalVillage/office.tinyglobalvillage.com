@@ -2,10 +2,9 @@
 
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import { useState, useEffect, useCallback } from "react";
-import styled from "styled-components";
 import ClaudeIcon from "./ClaudeIcon";
 import { renderMarkdown } from "@/lib/markdown";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import {
   PanelBackdrop,
   Panel,
@@ -26,6 +25,7 @@ import {
 } from "@/app/styled";
 import NeonX from "../NeonX";
 import { askConfirm } from "../dialogService";
+import { SplitLayout, MainPane, Content, FileName, FileSize, MissingTag, ViewToggle, ViewBtn, RawPre } from "./ClaudeFilesModal.styles";
 
 type FileItem = {
   kind: "root" | "vocab";
@@ -35,80 +35,6 @@ type FileItem = {
   exists: boolean;
   deletable: boolean;
 };
-
-/* ── Local styled ──────────────────────────────────────────────── */
-
-const SplitLayout = styled.div`
-  flex: 1;
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  overflow: hidden;
-`;
-
-const MainPane = styled.div`
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-`;
-
-const Content = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-  scrollbar-width: thin;
-`;
-
-const FileName = styled.span`
-  font-size: 0.75rem;
-  color: var(--t-textMuted);
-  font-family: var(--font-geist-mono), monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-`;
-
-const FileSize = styled.span`
-  font-size: 0.625rem;
-  color: var(--t-textGhost);
-`;
-
-const MissingTag = styled.span`
-  font-size: 0.5625rem;
-  color: var(--t-textFaint);
-`;
-
-const ViewToggle = styled.div`
-  display: flex;
-  border-radius: 0.5rem;
-  overflow: hidden;
-  border: 1px solid var(--t-borderStrong);
-`;
-
-const ViewBtn = styled.button<{ $active?: boolean }>`
-  padding: 0.125rem 0.5rem;
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  border: none;
-  cursor: pointer;
-  transition: all 0.15s;
-  background: ${(p) => (p.$active ? `rgba(${rgb.orange}, 0.2)` : "transparent")};
-  color: ${(p) => (p.$active ? colors.orange : "var(--t-textMuted)")};
-
-  &:disabled {
-    opacity: 0.4;
-  }
-`;
-
-const RawPre = styled.pre`
-  font-size: 0.75rem;
-  color: var(--t-text);
-  opacity: 0.75;
-  font-family: var(--font-geist-mono), monospace;
-  white-space: pre-wrap;
-  word-break: break-word;
-`;
 
 /* ── Component ─────────────────────────────────────────────────── */
 

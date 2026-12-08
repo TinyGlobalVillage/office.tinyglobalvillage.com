@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import styled from "styled-components";
 import ModalRoot from "./ModalRoot";
 import { ModalContainer, Input } from "../styled";
-import { colors, rgb, type GlowColor } from "../theme";
+import { type GlowColor } from "../theme";
 import { useModalLifecycle } from "../lib/drawerKnobs";
 import { pushTileUrl } from "../lib/tileUrl";
 import { useIsStaff } from "../lib/useIsStaff";
@@ -19,6 +18,7 @@ import {
   type OfficeTileAction,
   type OfficeTileGroup,
 } from "./dashboardTiles";
+import { Head, Kbd, List, Row, Dot, Text, Title, Crumb, Sub, Group, Empty, Foot, Count } from "./FindPalette.styles";
 
 /**
  * Find (Gio 2026-11-02): "cmd/ctrl + F to find what's on the office easily,
@@ -339,121 +339,3 @@ function Palette(p: PaletteProps) {
     </ModalRoot>
   );
 }
-
-/* ── styles — theme tokens only ─────────────────────────────────── */
-
-const Head = styled.div`
-  position: relative;
-  padding: 0.875rem 0.875rem 0.5rem;
-  flex-shrink: 0;
-  & > input { padding-right: 4.5rem; font-size: 1rem; }
-`;
-
-const Kbd = styled.kbd`
-  display: inline-block;
-  padding: 0.1rem 0.4rem;
-  border-radius: 0.3rem;
-  border: 1px solid var(--t-border);
-  background: var(--t-inputBg);
-  color: var(--t-textFaint);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.65rem;
-  line-height: 1.2;
-  ${Head} > & {
-    position: absolute;
-    right: 1.5rem;
-    top: 50%;
-    transform: translateY(-15%);
-  }
-`;
-
-const List = styled.div`
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  scroll-padding: 0.5rem;
-`;
-
-const Row = styled.div<{ $active: boolean; $glow: GlowColor }>`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  border: 1px solid ${(p) => (p.$active ? `rgba(${rgb[p.$glow]}, 0.35)` : "transparent")};
-  background: ${(p) => (p.$active ? `rgba(${rgb[p.$glow]}, 0.12)` : "transparent")};
-  transition: background 0.1s, border-color 0.1s;
-`;
-
-const Dot = styled.span<{ $glow: GlowColor }>`
-  flex-shrink: 0;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: ${(p) => colors[p.$glow]};
-  box-shadow: 0 0 8px rgba(${(p) => rgb[p.$glow]}, 0.6);
-`;
-
-const Text = styled.div`
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-`;
-
-const Title = styled.div`
-  font-size: 0.875rem;
-  color: var(--t-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
-const Crumb = styled.span`
-  color: var(--t-textFaint);
-  margin-right: 0.35rem;
-`;
-
-const Sub = styled.div`
-  font-size: 0.7rem;
-  color: var(--t-textMuted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
-const Group = styled.span`
-  flex-shrink: 0;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--t-textGhost);
-`;
-
-const Empty = styled.div`
-  padding: 1.25rem 0.75rem;
-  font-size: 0.8rem;
-  color: var(--t-textMuted);
-`;
-
-const Foot = styled.div`
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 0.875rem;
-  border-top: 1px solid var(--t-border);
-  font-size: 0.65rem;
-  color: var(--t-textFaint);
-  & kbd { margin-right: 0.3rem; }
-`;
-
-const Count = styled.span`
-  margin-left: auto;
-  font-family: var(--font-geist-mono), monospace;
-`;

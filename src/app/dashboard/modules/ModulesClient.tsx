@@ -16,9 +16,8 @@
 // (Module-Course, …) slot in as more tiles here.
 
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
 import dynamic from "next/dynamic";
-import { colors, rgb } from "../../theme";
+import { colors } from "../../theme";
 import TopNav from "../../components/TopNav";
 import { ModulesIcon, EditorIcon, SettingsIcon, PhotosIcon } from "../../components/icons";
 // The same glyphs the member dashboard wears for these features — never emoji.
@@ -28,6 +27,7 @@ import { IconDocEdit } from "@tgv/module-component-library/components/icons/DocE
 import { IconBook } from "@tgv/module-component-library/components/icons/BookIcon";
 import { IconMic } from "@tgv/module-component-library/components/icons/MicIcon";
 import { IconPen } from "@tgv/module-component-library/components/icons/PenIcon";
+import { PageMain, HeaderRow, TitleWrap, PageTitle, PageSubtitle, Grid, Tile, GlyphAa, TileTop, TileSub, TileWrap, TileGear, BackBtn } from "./ModulesClient.styles";
 
 // Stack-efficiency P2: the grid shows one panel at a time, so each panel is its
 // own chunk. Hovering a tile fetches its panel; clicking it then opens at once.
@@ -53,155 +53,6 @@ const HomeScreenEditor = dynamic(viewLoaders.home, { ssr: false });
 const FontLibraryHost = dynamic(viewLoaders.fonts, { ssr: false });
 const PaintLooksPanel = dynamic(viewLoaders.paint, { ssr: false });
 const ModuleDashboardConfigModal = dynamic(() => import("../../components/modules/ModuleDashboardConfigModal"), { ssr: false });
-
-
-/* ── Styled (Villagers tile canon, violet accent) ─────────────────── */
-
-const PageMain = styled.main`
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  padding: 0 0.25rem 4rem;
-  max-width: 80rem;
-  margin: 0 auto;
-  width: 100%;
-
-  @media (min-width: 768px) {
-    padding: 0 1rem 4rem;
-  }
-`;
-
-const HeaderRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1.25rem 0 1rem;
-`;
-
-const TitleWrap = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-`;
-
-const PageTitle = styled.h1`
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: ${colors.violet};
-  text-shadow: 0 0 10px rgba(${rgb.violet}, 0.4);
-
-  [data-theme="light"] & {
-    text-shadow: none;
-  }
-`;
-
-const PageSubtitle = styled.p`
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--t-textFaint);
-  line-height: 1.45;
-`;
-
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.75rem;
-`;
-
-const Tile = styled.button`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1rem;
-  text-align: left;
-  cursor: pointer;
-  background: rgba(${rgb.violet}, 0.04);
-  border: 1px solid rgba(${rgb.violet}, 0.3);
-  border-radius: 0.625rem;
-  color: var(--t-text);
-  transition: all 0.15s;
-
-  &:hover {
-    background: rgba(${rgb.violet}, 0.1);
-    border-color: rgba(${rgb.violet}, 0.55);
-    box-shadow: 0 0 18px rgba(${rgb.violet}, 0.15);
-  }
-`;
-
-/** The Fonts tile's mark — a typographic "Aa", not an emoji. */
-const GlyphAa = styled.span`
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.05em;
-  font-weight: 700;
-  line-height: 1;
-  color: ${colors.violet};
-`;
-
-const TileTop = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: ${colors.violet};
-  letter-spacing: 0.04em;
-`;
-
-const TileSub = styled.div`
-  font-size: 0.75rem;
-  color: var(--t-textFaint);
-  line-height: 1.45;
-`;
-
-const TileWrap = styled.div`
-  position: relative;
-  display: grid;
-`;
-
-const TileGear = styled.button`
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 1;
-  background: rgba(${rgb.violet}, 0.08);
-  border: 1px solid rgba(${rgb.violet}, 0.35);
-  color: ${colors.violet};
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 0.375rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-
-  &:hover {
-    border-color: rgba(${rgb.violet}, 0.7);
-    box-shadow: 0 0 8px rgba(${rgb.violet}, 0.25);
-  }
-`;
-
-const BackBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  background: rgba(${rgb.violet}, 0.08);
-  border: 1px solid rgba(${rgb.violet}, 0.35);
-  color: ${colors.violet};
-  font-size: 0.8rem;
-  font-weight: 700;
-  transition: all 0.15s;
-
-  &:hover {
-    background: rgba(${rgb.violet}, 0.16);
-    border-color: rgba(${rgb.violet}, 0.6);
-  }
-`;
-
 
 /* ── Page ──────────────────────────────────────────────────────── */
 

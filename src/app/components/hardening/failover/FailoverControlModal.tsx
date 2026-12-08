@@ -6,8 +6,7 @@
 // This panel shows the standby live, flips auto-takeover / hold, tunes the timings, the alert address and
 // the drill months, and can ask for a drill now. Runtime: mono utils/scripts/system/failover/.
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -15,6 +14,7 @@ import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import { askConfirm } from "../../dialogService";
 import { CLAMPS, type FailoverSettings, type FailoverSnapshot, type NumericKey, type SyncResult } from "@/lib/failover/config";
+import { Body, Rowline, Spacer, Muted, Warn, Crit, Pill, Problems, Label, Grid, Field, Num, Text, Table, Results } from "./FailoverControlModal.styles";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const secsSince = (iso?: string | null) => (iso ? Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000) : null);
@@ -271,39 +271,3 @@ export default function FailoverControlModal({ onClose }: { onClose: () => void 
     />
   );
 }
-
-const Body = styled.div`display: flex; flex-direction: column; gap: 0.75rem;`;
-const Rowline = styled.div`display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;`;
-const Spacer = styled.div`flex: 1 1 auto;`;
-const Muted = styled.div`font-size: 0.72rem; color: var(--t-textFaint);`;
-const Warn = styled.div`
-  font-size: 0.78rem; color: ${colors.gold};
-  border: 1px solid rgba(${rgb.gold}, 0.4); background: rgba(${rgb.gold}, 0.08);
-  border-radius: 0.5rem; padding: 0.5rem 0.75rem;
-`;
-const Crit = styled(Warn)`color: ${colors.red}; border-color: currentColor; background: transparent;`;
-const Pill = styled.span<{ $tone: "ok" | "warn" | "critical" }>`
-  font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;
-  color: ${(p) => (p.$tone === "ok" ? colors.green : p.$tone === "warn" ? colors.gold : colors.red)};
-  border: 1px solid currentColor;
-`;
-const Problems = styled.ul`margin: 0; padding-left: 1.1rem; font-size: 0.75rem; color: ${colors.gold}; display: flex; flex-direction: column; gap: 0.2rem;`;
-const Label = styled.label`font-size: 0.75rem; font-weight: 650; color: var(--t-textMuted); min-width: 5.5rem;`;
-const Grid = styled.div`display: grid; gap: 0.875rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));`;
-const Field = styled.div`display: flex; flex-direction: column; gap: 0.3rem;`;
-const Num = styled.input`
-  width: 6.5rem; padding: 0.35rem 0.5rem; border-radius: 0.4rem; font-size: 0.8rem;
-  background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border);
-  color-scheme: dark;
-`;
-const Text = styled(Num)`width: 100%; max-width: 18rem;`;
-const Table = styled.table`
-  width: 100%; border-collapse: collapse; font-size: 0.75rem;
-  th { text-align: left; font-weight: 650; color: var(--t-textMuted); padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--t-border); }
-  td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--t-border); color: var(--t-text); }
-  @media (max-width: 520px) { th:nth-child(2), td:nth-child(2) { display: none; } }
-`;
-const Results = styled.ul`
-  list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.72rem; font-family: var(--font-mono, monospace);
-`;
