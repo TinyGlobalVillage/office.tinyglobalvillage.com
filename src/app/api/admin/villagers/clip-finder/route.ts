@@ -6,8 +6,12 @@
 // another's slice. Tables come from @tgv/module-video-editor 0004 (tgv.com migration 0352):
 // video_clipper_pool / _members / _usage / video_clip_runs. Same rules as the module's clipStore.
 //
-//   GET                                   → { budgetUsd, period, members[], totalSpentUsd }
+// The Generate room (2026-12-07) draws on the same pool; its runs are in video_gen_jobs (tgv.com 0362)
+// and its own engine rents a graphics card by the minute, held under a month limit (video_gen_settings).
+//
+//   GET                                   → { budgetUsd, period, members[], totalSpentUsd, generate }
 //   PUT    { budgetUsd, period }          → set the pool
+//   PUT    { cardCapUsd }                 → set the month limit on rented-card time
 //   POST   { username, sharePct, enabled } → add or change a member
 //   DELETE { memberId }                   → take a member off
 import { type NextRequest, NextResponse } from "next/server";
@@ -25,6 +29,29 @@ const periodStart = (period: string) => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 };
 
+/** The Generate room's numbers. Null while its tables aren't on this database. */
+async function generateView(since: string) {
+  try {
+    const monthStart = periodStart("month");
+    const cap = await pgPool.query(`SELECT ours_cap_micros FROM public.video_gen_settings WHERE id = 1`);
+    const card = await pgPool.query(
+      `SELECT COALESCE(sum(GREATEST(cost_micros, held_micros)), 0) AS spent FROM public.video_gen_jobs WHERE engine = 'ours' AND created_at >= $1`,
+      [monthStart],
+    );
+    const by = await pgPool.query(
+      `SELECT member_id, COALESCE(sum(GREATEST(cost_micros, held_micros)), 0) AS spent, count(*) AS runs FROM public.video_gen_jobs WHERE created_at >= $1 GROUP BY member_id`,
+      [since],
+    );
+    return {
+      cardCapUsd: usd((cap.rows[0] as Row | undefined)?.ours_cap_micros ?? 0),
+      cardSpentUsd: usd((card.rows[0] as Row).spent),
+      byMember: new Map((by.rows as Row[]).map((r) => [String(r.member_id), { spentUsd: usd(r.spent), runs: Number(r.runs ?? 0) }])),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function view() {
   const p = await pgPool.query(`SELECT budget_micros, period, updated_at, updated_by FROM public.video_clipper_pool WHERE id = 1`);
   const pool = (p.rows[0] as Row | undefined) ?? { budget_micros: 0, period: "month" };
@@ -39,6 +66,7 @@ async function view() {
       ORDER BY m.created_at`,
     [since],
   );
+  const gen = await generateView(since);
   const budgetUsd = usd(pool.budget_micros);
   const members = (m.rows as Row[]).map((r) => {
     const sharePct = Number(r.share_pct ?? 0);
@@ -54,6 +82,8 @@ async function view() {
       spentUsd,
       leftUsd: Math.max(0, Math.round((sliceUsd - spentUsd) * 100) / 100),
       runs: Number(r.runs ?? 0),
+      generateSpentUsd: gen?.byMember.get(String(r.member_id))?.spentUsd ?? 0,
+      generateRuns: gen?.byMember.get(String(r.member_id))?.runs ?? 0,
     };
   });
   return {
@@ -64,6 +94,7 @@ async function view() {
     members,
     totalSpentUsd: Math.round(members.reduce((a, x) => a + x.spentUsd, 0) * 100) / 100,
     totalSharePct: members.reduce((a, x) => a + x.sharePct, 0),
+    generate: gen ? { cardCapUsd: gen.cardCapUsd, cardSpentUsd: gen.cardSpentUsd } : null,
   };
 }
 
@@ -82,7 +113,21 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
-  const body = (await req.json().catch(() => null)) as { budgetUsd?: unknown; period?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { budgetUsd?: unknown; period?: unknown; cardCapUsd?: unknown } | null;
+  if (body?.cardCapUsd !== undefined) {
+    const cap = Number(body.cardCapUsd);
+    if (!Number.isFinite(cap) || cap < 0 || cap > 10_000) return fail("The card limit must be between $0 and $10,000 a month");
+    try {
+      await pgPool.query(
+        `INSERT INTO public.video_gen_settings (id, ours_cap_micros, updated_by, updated_at) VALUES (1, $1, $2, now())
+         ON CONFLICT (id) DO UPDATE SET ours_cap_micros = EXCLUDED.ours_cap_micros, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+        [Math.round(cap * 1_000_000), gate.username],
+      );
+    } catch {
+      return fail("The Generate tables aren't on this database yet (tgv.com migration 0362)", 500);
+    }
+    return NextResponse.json({ ok: true, ...(await view()) });
+  }
   const budget = Number(body?.budgetUsd);
   if (!Number.isFinite(budget) || budget < 0 || budget > 100_000) return fail("The pool must be between $0 and $100,000");
   const period = body?.period === "all" ? "all" : "month";
