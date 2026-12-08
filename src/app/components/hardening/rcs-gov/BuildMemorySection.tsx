@@ -9,6 +9,7 @@ import Tooltip from "@/app/components/ui/Tooltip";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import { BUILD_MEM_CLAMPS, nextCapGb, type BuildMemConfig, type BuildMemNumericKey, type BuildMemState } from "@/lib/rcs-gov/build-mem";
+import NightlyRoutineSection from "./NightlyRoutineSection";
 import { Bar, Body, Field, Fill, Grid, Label, Mark, Muted, Num, Pill, Rowline, Spacer, Table, Warn } from "./parts";
 
 const gb = (mb?: number | null) => (typeof mb === "number" && mb > 0 ? `${(mb / 1024).toFixed(1)} GB` : "—");
@@ -118,6 +119,7 @@ export default function BuildMemorySection() {
           </tbody>
         </Table>
       )}
+      <NightlyRoutineSection state={state} busy={busy} onSave={(patch) => void save(patch)} />
       <Rowline>
         <Tooltip label={cfg.cleanRetry ? "Clean retry on" : "Clean retry off"}>
           <Lightswitch on={cfg.cleanRetry} disabled={busy} ariaLabel="Rebuild once on a clean cache" onChange={(on) => void save({ cleanRetry: on })} />

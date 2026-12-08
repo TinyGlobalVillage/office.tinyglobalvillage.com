@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { STATE_DIR } from "./state";
-import { BUILD_MEM_DEFAULTS, coerceBuildMem, type BuildMemApp, type BuildMemConfig, type BuildMemState } from "./build-mem";
+import { BUILD_MEM_DEFAULTS, coerceBuildMem, type BuildMemApp, type BuildMemConfig, type BuildMemNightlyRun, type BuildMemState } from "./build-mem";
 
 export * from "./build-mem";
 
@@ -11,8 +11,10 @@ const FILE = () => path.join(STATE_DIR, "build-mem.json");
 
 export function readBuildMem(): BuildMemState {
   try {
-    const j = JSON.parse(fs.readFileSync(FILE(), "utf8")) as { config?: unknown; apps?: Record<string, BuildMemApp> };
-    return { config: coerceBuildMem(j.config), apps: j.apps && typeof j.apps === "object" ? j.apps : {} };
+    const j = JSON.parse(fs.readFileSync(FILE(), "utf8")) as { config?: unknown; apps?: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun };
+    const out: BuildMemState = { config: coerceBuildMem(j.config), apps: j.apps && typeof j.apps === "object" ? j.apps : {} };
+    if (j.nightly && typeof j.nightly === "object") out.nightly = j.nightly;
+    return out;
   } catch {
     return { config: { ...BUILD_MEM_DEFAULTS }, apps: {} };
   }
@@ -20,7 +22,7 @@ export function readBuildMem(): BuildMemState {
 
 export function writeBuildMemConfig(patch: Partial<BuildMemConfig>): BuildMemState {
   const cur = readBuildMem();
-  const next: BuildMemState = { config: coerceBuildMem({ ...cur.config, ...patch }, cur.config), apps: cur.apps };
+  const next: BuildMemState = { ...cur, config: coerceBuildMem({ ...cur.config, ...patch }, cur.config) };
   const tmp = `${FILE()}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(next, null, 1), { mode: 0o664 });
   fs.renameSync(tmp, FILE());

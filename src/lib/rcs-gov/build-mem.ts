@@ -10,6 +10,22 @@ export type BuildMemConfig = {
   ceilingGb: number;
   /** A build that hits its own limit is rebuilt once on a clean cache. */
   cleanRetry: boolean;
+  /** The 5am routine (mono nightly-maint.sh) runs at all. */
+  nightly: boolean;
+  /** The routine restarts the cmux server before the build. */
+  nightlyCmux: boolean;
+  /** Apps built from an empty cache each night (comma-separated). */
+  nightlyApps: string;
+  /** TIM usernames told "starting / done" (comma-separated). */
+  nightlyNotify: string;
+  /** TIM usernames told when it fails or the from-scratch build nears the ceiling. */
+  nightlyAlert: string;
+};
+export type BuildMemNightlyRun = {
+  at: string;
+  ok: boolean;
+  cmux?: { ran: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
+  builds?: { client: string; ok: boolean; peakMb: number; capGb: number; pctOfCeiling: number }[];
 };
 export type BuildMemRun = { t: string; peakMb: number; capGb: number; clean: boolean; killed: boolean; mono: string };
 export type BuildMemApp = {
@@ -23,23 +39,37 @@ export type BuildMemApp = {
   kills?: number;
   lastKillAt?: string;
   history?: BuildMemRun[];
+  /** One reading per from-scratch build (the growth line). */
+  cleanTrend?: { t: string; peakMb: number }[];
+  cleanPctOfCeiling?: number;
 };
-export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp> };
+export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun };
+export type BuildMemTextKey = "nightlyApps" | "nightlyNotify" | "nightlyAlert";
+export type BuildMemBoolKey = "cleanRetry" | "nightly" | "nightlyCmux";
+/** Usernames / app names: letters, digits, _ . @ - , space. Mirrors build-mem.mjs NAMES. */
+export const BUILD_MEM_NAMES = /^[A-Za-z0-9_.@, -]{0,200}$/;
 export type BuildMemNumericKey = "marginPct" | "warnPct" | "ceilingGb";
 
-export const BUILD_MEM_DEFAULTS: BuildMemConfig = { marginPct: 30, warnPct: 80, ceilingGb: 26, cleanRetry: true };
+export const BUILD_MEM_DEFAULTS: BuildMemConfig = {
+  marginPct: 30, warnPct: 80, ceilingGb: 26, cleanRetry: true,
+  nightly: true, nightlyCmux: true, nightlyApps: "tinyglobalvillage.com", nightlyNotify: "marmar", nightlyAlert: "refusionist",
+};
 export const BUILD_MEM_CLAMPS: Record<BuildMemNumericKey, [number, number]> = {
   marginPct: [10, 100],
   warnPct: [50, 95],
   ceilingGb: [8, 28],
 };
-export const BUILD_MEM_TUNABLE = ["marginPct", "warnPct", "ceilingGb", "cleanRetry"] as const;
+export const BUILD_MEM_TUNABLE = ["marginPct", "warnPct", "ceilingGb", "cleanRetry", "nightly", "nightlyCmux", "nightlyApps", "nightlyNotify", "nightlyAlert"] as const;
 
 /** Coerce anything into a valid config; bad fields fall back to `base`. Same rules as build-mem.mjs. */
 export function coerceBuildMem(raw: unknown, base: BuildMemConfig = BUILD_MEM_DEFAULTS): BuildMemConfig {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out: BuildMemConfig = { ...base };
-  if (typeof o.cleanRetry === "boolean") out.cleanRetry = o.cleanRetry;
+  for (const k of ["cleanRetry", "nightly", "nightlyCmux"] as BuildMemBoolKey[]) if (typeof o[k] === "boolean") out[k] = o[k] as boolean;
+  for (const k of ["nightlyApps", "nightlyNotify", "nightlyAlert"] as BuildMemTextKey[]) {
+    const v = o[k];
+    if (typeof v === "string" && BUILD_MEM_NAMES.test(v)) out[k] = v.trim();
+  }
   for (const k of Object.keys(BUILD_MEM_CLAMPS) as BuildMemNumericKey[]) {
     const v = o[k];
     if (typeof v === "number" && Number.isFinite(v)) {
