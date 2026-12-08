@@ -52,7 +52,8 @@ export function coerceBuildMem(raw: unknown, base: BuildMemConfig = BUILD_MEM_DE
 
 /** The limit the next build of an app will run under (mirror of build-mem.mjs capFor; floor = its current limit). */
 export function nextCapGb(cfg: BuildMemConfig, app: BuildMemApp): number | null {
-  if (!app.cleanPeakMb) return app.capGb ?? null;
-  const fromClean = Math.ceil((app.cleanPeakMb * (1 + cfg.marginPct / 100)) / 1024);
-  return Math.min(fromClean, cfg.ceilingGb);
+  const recent = Math.max(app.cleanPeakMb ?? 0, ...(app.history ?? []).slice(-20).filter((h) => !h.killed).map((h) => h.peakMb || 0));
+  if (!recent) return app.capGb ?? null;
+  const fromPeak = Math.ceil((recent * (1 + cfg.marginPct / 100)) / 1024);
+  return Math.max(app.capGb ?? 0, Math.min(fromPeak, cfg.ceilingGb));
 }
