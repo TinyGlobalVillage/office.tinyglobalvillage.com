@@ -11,7 +11,7 @@ export const LEAK_DIR = process.env.TGV_LEAK_AUDIT_DIR || "/srv/refusion-core/da
 
 export type LeakItem = { status: "fail" | "check" | "expected" | "info" | "minor"; title: string; detail: string };
 export type LeakCheck = {
-  id: "two-stranger" | "database-workshop" | "database-live" | "route-sweep" | "findings";
+  id: "two-stranger" | "database-workshop" | "database-live" | "database-lock" | "route-sweep" | "findings";
   label: string;
   status: "pass" | "warn" | "fail" | "error" | "skipped";
   headline: string;

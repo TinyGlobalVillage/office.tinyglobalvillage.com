@@ -19,7 +19,7 @@ const POLL_MS = 20_000;
 const LEVEL: Record<LeakCheck["status"], Level> = { pass: "ok", warn: "warn", fail: "critical", error: "critical", skipped: "off" };
 const SHORT: Record<LeakCheck["id"], string> = {
   "two-stranger": "Two strangers", "database-workshop": "Database (workshop)", "database-live": "Database (live)",
-  "route-sweep": "Route sweep", findings: "Findings",
+  "database-lock": "Database lock", "route-sweep": "Route sweep", findings: "Findings",
 };
 const fmtAt = (iso: string | undefined) => {
   if (!iso) return "";
@@ -68,6 +68,7 @@ export default function LeakGatePanel() {
   const st = data.status;
   const going = !!data.running || data.requested;
   const two = st?.checks.find((c) => c.id === "two-stranger");
+  const lock = st?.checks.find((c) => c.id === "database-lock");
   const shown = st?.checks.find((c) => c.id === open) ?? null;
 
   return (
@@ -102,6 +103,10 @@ export default function LeakGatePanel() {
               sub={`of ${two.numbers.probes ?? 0} attempts`} />
             <Gauge label="Not exercised" value={two.numbers.notExercised ?? 0} max={Math.max(50, two.numbers.notExercised ?? 0)} unit="" warn={1} crit={Infinity}
               sub="requests the test could not send" />
+            {lock && (lock.numbers.total ?? 0) > 0 && (
+              <Gauge label="Locked at database" value={lock.numbers.locked ?? 0} max={lock.numbers.total ?? 1} unit="" warn={Infinity} crit={Infinity}
+                sub={`of ${lock.numbers.total} member and site tables`} />
+            )}
           </BalancedRows>
           <S.Table style={{ marginTop: "0.9rem" }}>
             {(two.coverage ?? []).map((c) => (
