@@ -32,6 +32,7 @@ const KeycloakControlModal = dynamic(() => import("../../components/hardening/ke
 const CockpitModal = dynamic(() => import("../../components/cockpit/CockpitModal"), { ssr: false });
 const FoldingControlModal = dynamic(() => import("../../components/hardening/folding/FoldingControlModal"), { ssr: false });
 const FoldingQuickBar = dynamic(() => import("../../components/hardening/folding/FoldingQuickBar"), { ssr: false });
+const FashionMotionControlModal = dynamic(() => import("../../components/hardening/fashion-motion/FashionMotionControlModal"), { ssr: false });
 const PrivacyControlModal = dynamic(() => import("../../components/hardening/privacy/PrivacyControlModal"), { ssr: false });
 const DemoModeControlModal = dynamic(() => import("../../components/dev-tooling/demo-mode/DemoModeControlModal"), { ssr: false });
 const MediaReducerModal = dynamic(() => import("../../components/media-reducer/MediaReducerModal"), { ssr: false });
@@ -2148,6 +2149,22 @@ function UtilsAdlSurface({
                         </HardeningTileSub>
                       </HardeningTile>
                     );
+                    if (tile.type === "fashion-motion") return (
+                      <HardeningTile key={i} type="button" onClick={() => onOpenHardening("fashion-motion")}>
+                        <HardeningTileTop>
+                          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-2px", marginRight: 8 }}>
+                            <rect x="5" y="5" width="14" height="14" rx="2" />
+                            <rect x="9" y="9" width="6" height="6" />
+                            <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
+                          </svg>
+                          Moving drape GPU
+                        </HardeningTileTop>
+                        <HardeningTileSub>
+                          The Fashion Editor rents a GPU by the hour for moving drape. The switch, the daily
+                          spending cap, time limit, what was spent, and one button that stops every GPU now.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
                     if (tile.type === "privacy") return (
                       <HardeningTile key={i} type="button" onClick={() => onOpenHardening("privacy")}>
                         <HardeningTileTop>
@@ -2384,7 +2401,7 @@ type DefaultsOverlay = Record<string, Record<string, FieldValue>>;
 
 // Runtime list, not just a union: the ?view= deep-link reader has to validate a
 // string off the URL, and a second hand-kept list would drift.
-const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "media-folder", "failover", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
+const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "fashion-motion", "media-folder", "failover", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
 type HardeningKind = (typeof HARDENING_KINDS)[number];
 const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health", "parity", "leak-gate"] as const;
 type CockpitFolded = (typeof COCKPIT_FOLDED)[number];
@@ -2444,6 +2461,7 @@ type TileSpec =
   | { type: "rcs-maintenance" }
   | { type: "pipeline" }
   | { type: "privacy" }
+  | { type: "fashion-motion" }
   | { type: "failover" }
   | { type: "keycloak" }
   | { type: "demo-mode" }
@@ -2497,7 +2515,7 @@ const SECTIONS: Section[] = [
     kind: "actions", actionIds: ["gitrepo", "gitdelrepo"] },
   { id: "hardening", title: "Hardening", accent: "cyan",
     subtitle: "defensive mechanisms installed on RCS — controls + status + audit log",
-    kind: "tiles", tiles: [{ type: "firewall" }, { type: "media-folder" }, { type: "telephony" }, { type: "tenant-apps" }, { type: "commerce-readiness" }, { type: "member-auth" }, { type: "keycloak" }, { type: "office-staff" }, { type: "mesh-vpn" }, { type: "build-guard" }, { type: "deploy-watcher" }, { type: "privacy" }, { type: "tsserver" }, { type: "domain-dns" }, { type: "failover" }] },
+    kind: "tiles", tiles: [{ type: "firewall" }, { type: "media-folder" }, { type: "telephony" }, { type: "tenant-apps" }, { type: "commerce-readiness" }, { type: "member-auth" }, { type: "keycloak" }, { type: "office-staff" }, { type: "mesh-vpn" }, { type: "build-guard" }, { type: "deploy-watcher" }, { type: "privacy" }, { type: "fashion-motion" }, { type: "tsserver" }, { type: "domain-dns" }, { type: "failover" }] },
   { id: "linktools", title: "Link Tools", accent: "cyan",
     subtitle: "shorten URLs and generate scannable QR codes — pair them for printable mini-flyers",
     kind: "tiles", tiles: [{ type: "tinyurl" }, { type: "qrcode" }] },
@@ -3154,6 +3172,9 @@ export default function UtilsPage() {
       )}
       {openHardening === "folding" && (
         <FoldingControlModal onClose={() => setOpenHardening(null)} />
+      )}
+      {openHardening === "fashion-motion" && (
+        <FashionMotionControlModal onClose={() => setOpenHardening(null)} />
       )}
       {openHardening === "privacy" && (
         <PrivacyControlModal onClose={() => setOpenHardening(null)} />
