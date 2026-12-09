@@ -11,6 +11,7 @@ import { Body, Rowline, Spacer, Muted, Warn, Pill, Bar, Fill, Mark, Label, Grid,
 import BuildMemorySection from "./BuildMemorySection";
 import LaneListSection from "./LaneListSection";
 import TestBrowserSection from "./TestBrowserSection";
+import LimitsSection from "./LimitsSection";
 import TuningSection from "./TuningSection";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
@@ -34,8 +35,8 @@ const FIELDS: { key: NumericKey; label: string; unit: string; hint: string }[] =
   { key: "cooldownSec", label: "Cooldown", unit: "s", hint: "Wait between restarts so the freed memory shows first." },
   { key: "devSharePct", label: "Dev server share", unit: "%", hint: "Each dev server may use this share of the slice soft cap before it restarts. A build that needs the room pauses dev servers. New servers only." },
   { key: "floorMB", label: "Floor", unit: "MB", hint: "Guaranteed memory per dev server (its MemoryLow). New servers only." },
-  { key: "sliceHighGB", label: "Slice soft cap", unit: "GB", hint: "MemoryHigh: the kernel reclaims hard above this." },
-  { key: "sliceMaxGB", label: "Slice hard cap", unit: "GB", hint: "MemoryMax: the wall. The OOM killer acts inside the workshop above it." },
+  { key: "sliceHighGB", label: "Slice soft cap", unit: "GB", hint: "Where the workshop starts being slowed down. Never above the hard cap minus 2." },
+  { key: "sliceMaxGB", label: "Slice hard cap", unit: "GB", hint: "The workshop's wall. Never above 30 GB minus the lane sessions' share (Limits section)." },
   { key: "cpuCapThreads", label: "CPU cap", unit: "threads", hint: "Most CPU threads the workshop may use at once (0 = no cap). Production keeps the rest." },
   { key: "cpuAlertPct", label: "CPU alert at", unit: "%", hint: "Raise an alert when the whole box stays at or above this." },
   { key: "cpuAlertMin", label: "CPU alert after", unit: "min", hint: "How long it must stay that high before the alert." },
@@ -44,7 +45,7 @@ const FIELDS: { key: NumericKey; label: string; unit: string; hint: string }[] =
   { key: "teglovMemHighGB", label: "Teglov soft memory", unit: "GB", hint: "MemoryHigh for Teglov's model server. The model needs about 25 GB; lower makes it slow." },
   { key: "teglovMemMaxGB", label: "Teglov hard memory", unit: "GB", hint: "MemoryMax for Teglov's model server: the wall." },
 ];
-// browserCapMin has its own field in the Test browsers section, so it is not in the Thresholds grid.
+// browserCapMin has its own field in the Test browsers section, and the Limits section has its own six, so they are not in the Thresholds grid.
 
 export default function RcsGovControlModal({ onClose }: { onClose: () => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -213,6 +214,14 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
       ),
     },
     {
+      id: "limits",
+      title: "Limits",
+      qmbm: "Each heavy job has its own hard limit, so only the job that went over is stopped, and the reason is written here and shown to the lane on its next command. Lane Claude sessions live in a small home of their own that heavy work cannot slow down. What a lane runs counts as that lane's work. A dev server has its own limit with all its memory counted. The pressure watch stops the largest heavy job when the workshop stands still for too long: never a lane's Claude, and a build only when nothing else is left.",
+      body: !snap || !cfg ? <Muted>Loading…</Muted> : (
+        <LimitsSection config={cfg} status={st ?? null} busy={busy || !snap.installed} onSave={(patch) => void save(patch)} />
+      ),
+    },
+    {
       id: "browsers",
       title: "Test browsers",
       qmbm: "A test browser is one opened by Playwright or Puppeteer for a browser check, by any lane or teammate. Once one has been open for the set number of minutes it is closed. Only the browser closes: the lane and its tools keep running, and the next browser step opens a fresh one. A check that was in the middle of a page has to start again.",
@@ -241,7 +250,7 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
     {
       id: "actions",
       title: "Governor log",
-      qmbm: "What the daemon did, newest first: when the pool went over or back under the trigger, each restart (and why that server), holds when nothing was idle, slice cap changes, and every test browser it closed.",
+      qmbm: "What the daemon did, newest first: when the pool went over or back under the trigger, each restart (and why that server), holds when nothing was idle, slice cap changes, every test browser it closed, and every job stopped by a limit or by the pressure watch.",
       body: (
         <Body>
           {log.length === 0 ? <Muted>Nothing logged yet.</Muted> : (
