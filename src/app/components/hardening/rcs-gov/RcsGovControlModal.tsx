@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { colors } from "@/app/theme";
 import { Body, Rowline, Spacer, Muted, Warn, Pill, Bar, Fill, Mark, Label, Grid, Field, Num, Table, LogList, LogKind } from "./parts";
 import BuildMemorySection from "./BuildMemorySection";
+import LaneListSection from "./LaneListSection";
 import TestBrowserSection from "./TestBrowserSection";
 import TuningSection from "./TuningSection";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
@@ -230,6 +231,12 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
       title: "Build memory",
       qmbm: "Each app's build runs under its own memory limit. The limit follows the last clean build's peak plus the margin, so it grows with the app. A build near its limit warns here before one is ever stopped. A build that does hit its limit is rebuilt once on a clean cache.",
       body: <BuildMemorySection />,
+    },
+    {
+      id: "lane-list",
+      title: "Daily lane list",
+      qmbm: "Every open lane keeps a Claude session (about 200 MB) and a tab in memory. Once a day each person here gets a TIM message from @claude. A close list names only their lanes whose work is pushed, live and idle, with each lane's last LIVE line; one reply closes them: close all, close all but some names, or close some names. A sign-off list names every lane with what to do before signing off. No reply closes nothing, and a lane with work that is not pushed or not committed is never closed. This replaces the old nightly tidy, which closed lanes without asking.",
+      body: <LaneListSection />,
     },
     {
       id: "actions",
