@@ -11,6 +11,7 @@ import HardeningControlModal, { type HCMSection } from "../HardeningControlModal
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Fail2banGlobalView from "../_shared/Fail2banGlobalView";
 import UfwGlobalView from "../_shared/UfwGlobalView";
+import UpdateWindowSection from "./UpdateWindowSection";
 import { Body, Rowline, Headline, Big, Pill, Muted, ErrText, Grid, Cell, Stat, StatLabel, StatValue, TBtn, Select, Input, Table, RebootCard } from "./RcsMaintenanceControlModal.styles";
 
 type Notice = { activeSince: number | null; lastSentAt: number | null; sentCount: number; nextDueAt: number | null };
@@ -174,6 +175,13 @@ export default function RcsMaintenanceControlModal({ onClose }: { onClose: () =>
       ) : (
         <Muted>{err ?? "Loading…"}</Muted>
       ),
+    },
+    {
+      id: "update-window",
+      title: "Update window",
+      qmbm:
+        "Every automatic update on the box runs in one nightly window: package lists download 45 minutes before, security updates install at the set time and restart the services that need the new code, certificates renew 10 minutes after, and snaps refresh within the hour. Before installing, it waits for the 5am routine, a build, a deploy or a backup to finish (up to 90 minutes). The box never reboots by itself; a needed reboot is only shown here.",
+      body: <UpdateWindowSection />,
     },
     {
       id: "notices",
