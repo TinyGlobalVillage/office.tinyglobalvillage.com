@@ -1,14 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import fs from "node:fs";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
-import { sql } from "drizzle-orm";
-
-const exec = promisify(execFile);
-
-const STATE_PATH = "/srv/refusion-core/logs/tgv-office/pm2-drift-state.json";
+import { adoptTenantApp } from "@/lib/tenant-apps/tenant-apps.service";
 
 // POST /api/admin/tenant-apps/adopt  { pm2Name, hostname, slug? }
 //
@@ -38,74 +30,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  type Pm2Proc = { name: string; pm2_env?: { pm_cwd?: string; PORT?: string } };
-  let proc: Pm2Proc | null = null;
-  try {
-    const { stdout } = await exec("pm2", ["jlist"], { timeout: 10_000 });
-    const list = JSON.parse(stdout) as Pm2Proc[];
-    proc = list.find((p) => p?.name === pm2Name) ?? null;
-  } catch (e) {
-    return NextResponse.json({ error: `pm2 jlist: ${String(e)}` }, { status: 500 });
-  }
-  if (!proc) return NextResponse.json({ error: "pm2 process not found" }, { status: 404 });
-
-  const cwd = proc.pm2_env?.pm_cwd;
-  const portStr = proc.pm2_env?.PORT;
-  if (!cwd || !portStr) {
-    return NextResponse.json(
-      { error: "pm2 process missing cwd or PORT — cannot adopt without explicit reassignment" },
-      { status: 422 },
-    );
-  }
-  const port = Number(portStr);
-  if (!Number.isInteger(port) || port < 3101 || port > 3999) {
-    return NextResponse.json(
-      {
-        error: `port ${port} outside tenant range (3101-3999) — stop the app, free the port, then re-run via provisionTenant`,
-      },
-      { status: 422 },
-    );
+  const result = await adoptTenantApp(pm2Name, hostname, slug, auth.username);
+  if ("reason" in result) {
+    const status = result.reason === "not_found" ? 404 : result.reason === "unprocessable" ? 422 : 500;
+    return NextResponse.json({ error: result.error }, { status });
   }
 
-  try {
-    await db.insert(schema.tenantApps).values({
-      slug,
-      hostname,
-      port,
-      cwd,
-      pm2Name,
-      status: "active",
-    });
-    await db.insert(schema.tenantAppsAudit).values({
-      slug,
-      kind: "adopted",
-      actor: auth.username,
-      details: { pm2Name, port, cwd, hostname },
-    });
-  } catch (e) {
-    return NextResponse.json({ error: `DB insert: ${String(e)}` }, { status: 500 });
-  }
-
-  // Scrub from drift state so the cron emits a 'drift_resolved' on the next tick
-  // rather than re-firing.
-  try {
-    if (fs.existsSync(STATE_PATH)) {
-      const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8")) as {
-        drifting: Record<string, string>;
-        lastRunAt: string;
-      };
-      if (s.drifting?.[pm2Name]) {
-        delete s.drifting[pm2Name];
-        fs.writeFileSync(STATE_PATH, JSON.stringify(s, null, 2));
-      }
-    }
-  } catch { /* state file is advisory — silent fail ok */ }
-
-  // Record a synthetic resolved event immediately so the timeline shows it now.
-  await db.execute(
-    sql`INSERT INTO tenant_apps_audit (slug, kind, actor, details)
-        VALUES (${slug}, 'drift_resolved', ${auth.username}, ${JSON.stringify({ pm2Name, via: "adopt" })}::jsonb)`,
-  );
-
-  return NextResponse.json({ ok: true, slug, port });
+  return NextResponse.json({ ok: true, slug, port: result.port });
 }

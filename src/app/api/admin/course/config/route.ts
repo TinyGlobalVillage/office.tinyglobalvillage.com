@@ -12,14 +12,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-admin";
 import { resolveAdminActorId } from "@/lib/admin-actor";
-import { existsSync } from "node:fs";
-import { db, schema } from "@/lib/db-drizzle";
-import {
-  type CourseEnablementConfig,
-  COURSE_CONFIG_PATH,
-  readCourseConfig,
-  writeCourseConfig,
-} from "@/lib/course-config";
+import { readCourseConfig } from "@/lib/course-config";
+import { type CourseConfigPutBody, updateCourseConfig } from "@/lib/course/course.service";
 
 export const runtime = "nodejs";
 
@@ -29,11 +23,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ config: readCourseConfig() });
 }
 
-type PutBody = {
-  globalKillswitch?: boolean;
-  tenant?: { siteId: string; enabled?: boolean; maxCourses?: number | null };
-};
-
 export async function PUT(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
@@ -41,69 +30,12 @@ export async function PUT(req: NextRequest) {
   const actorUserId = await resolveAdminActorId(gate.username);
   if (!actorUserId) return NextResponse.json({ error: "no_actor_for_audit" }, { status: 500 });
 
-  const body = (await req.json().catch(() => null)) as PutBody | null;
+  const body = (await req.json().catch(() => null)) as CourseConfigPutBody | null;
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
 
-  // The SEED fallback (missing file) gives us a registry to mutate so the tenant list persists — but
-  // the AUDIT `before` must reflect ACTUAL disk state, so it's null when no file has ever been written
-  // (don't log the seed as if it were the prior live config).
-  const fileExists = existsSync(COURSE_CONFIG_PATH);
-  const current = readCourseConfig();
-  const next: CourseEnablementConfig = {
-    globalKillswitch: current.globalKillswitch,
-    perTenant: { ...current.perTenant },
-  };
-
-  // Decide the single logical change (the modal saves one control at a time) for an honest audit row.
-  let action: string | null = null;
-  let targetId = "global";
-  let note = "";
-
-  if (typeof body.globalKillswitch === "boolean" && body.globalKillswitch !== current.globalKillswitch) {
-    next.globalKillswitch = body.globalKillswitch;
-    action = body.globalKillswitch ? "course.killswitch_on" : "course.killswitch_off";
-    note = `Global course killswitch ${body.globalKillswitch ? "ENGAGED — all tenants blocked" : "released"}`;
-  } else if (body.tenant && typeof body.tenant.siteId === "string") {
-    const id = body.tenant.siteId;
-    const cur = next.perTenant[id];
-    if (!cur) return NextResponse.json({ error: "unknown_tenant" }, { status: 404 });
-    targetId = id;
-
-    if (typeof body.tenant.enabled === "boolean" && body.tenant.enabled !== cur.enabled) {
-      next.perTenant[id] = { ...cur, enabled: body.tenant.enabled };
-      action = body.tenant.enabled ? "course.tenant_enabled" : "course.tenant_disabled";
-      note = `Course ${body.tenant.enabled ? "enabled" : "disabled"} for ${cur.label ?? id}`;
-    } else if (body.tenant.maxCourses !== undefined) {
-      const cap =
-        body.tenant.maxCourses === null
-          ? null
-          : Math.max(0, Math.floor(Number(body.tenant.maxCourses) || 0));
-      if (cap !== (cur.maxCourses ?? null)) {
-        next.perTenant[id] = { ...cur, maxCourses: cap };
-        action = "course.config_update";
-        note = `Course cap for ${cur.label ?? id} → ${cap === null || cap === 0 ? "unlimited" : cap}`;
-      }
-    }
-  }
-
-  if (!action) {
-    // No recognised/effective change — return current state without writing or auditing.
-    return NextResponse.json({ config: current, changed: false });
-  }
-
-  writeCourseConfig(next);
-
-  await db.insert(schema.adminAuditLog).values({
-    actorUserId,
-    action,
-    targetType: "course_config",
-    targetId,
-    before: fileExists ? (current as unknown as Record<string, unknown>) : null,
-    after: next as unknown as Record<string, unknown>,
-    note: `${note}${fileExists ? "" : " (initial config write)"} — by ${gate.username}`,
-  });
-
-  return NextResponse.json({ config: next, changed: true });
+  const result = await updateCourseConfig(body, actorUserId, gate.username);
+  if ("error" in result) return NextResponse.json({ error: result.error }, { status: 404 });
+  return NextResponse.json(result);
 }

@@ -14,11 +14,15 @@
 // layer-grant idiom: requireAdmin + resolveAdminActorId + audit; raw SQL via
 // db.execute() (memory feedback_drizzle_turbopack_select_fields).
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
 import { resolveAdminActorId } from "@/lib/admin-actor";
-import { readRoster } from "@/lib/member-auth/bridge";
-import { db, schema } from "@/lib/db-drizzle";
+import {
+  countSiteOwners,
+  deleteStaffOwnerRow,
+  getMemberEmail,
+  isRosterStaffEmail,
+  recordStaffOwnerRevoke,
+} from "@/lib/villagers/staff-owner-revoke.service";
 import { logHardeningAction } from "@/lib/audit-log";
 
 export const runtime = "nodejs";
@@ -50,17 +54,11 @@ export async function POST(req: NextRequest) {
 
   // Guard 1: only TGV staff lose rows here. The roster is the authority on who
   // is staff; a customer's owner row is untouchable by this route.
-  const memberRes = await db.execute(sql`
-    SELECT email FROM public.members WHERE id = ${memberId} LIMIT 1`);
-  const memberEmail =
-    ((memberRes as unknown as { rows?: { email: string | null }[] }).rows ?? [])[0]?.email ?? null;
+  const memberEmail = await getMemberEmail(memberId);
   if (!memberEmail) {
     return NextResponse.json({ ok: false, error: "member_not_found" }, { status: 404 });
   }
-  const rosterEmails = new Set(
-    Object.values(readRoster()).map((r) => r.email.toLowerCase()),
-  );
-  if (!rosterEmails.has(memberEmail.toLowerCase())) {
+  if (!isRosterStaffEmail(memberEmail)) {
     return NextResponse.json(
       { ok: false, error: "not_tgv_staff — this revoke only removes TGV staff access" },
       { status: 403 },
@@ -69,11 +67,7 @@ export async function POST(req: NextRequest) {
 
   // Guard 2: never delete the site's last owner. The client's own row must
   // survive; if the staffer IS the only owner, something upstream is wrong.
-  const ownersRes = await db.execute(sql`
-    SELECT count(*)::int AS n FROM public.villager WHERE site_id = ${siteId}`);
-  const owners = Number(
-    ((ownersRes as unknown as { rows?: { n: number }[] }).rows ?? [])[0]?.n ?? 0,
-  );
+  const owners = await countSiteOwners(siteId);
   if (owners <= 1) {
     return NextResponse.json(
       { ok: false, error: "last_owner — removing this row would orphan the site" },
@@ -81,38 +75,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let deleted = 0;
-  let error: string | null = null;
-  try {
-    const del = await db.execute(sql`
-      DELETE FROM public.villager
-       WHERE member_id = ${memberId} AND site_id = ${siteId}`);
-    deleted = Number((del as unknown as { rowCount?: number }).rowCount ?? 0);
-    // Switcher pref row goes with it, so the staffer's dashboard drops the site
-    // instead of showing a ghost. Best-effort.
-    await db.execute(sql`
-      DELETE FROM public.member_site_prefs
-       WHERE member_id = ${memberId} AND site_id = ${siteId}`).catch(() => {});
-  } catch {
-    error = "db_write_failed";
-  }
+  const { deleted, error } = await deleteStaffOwnerRow(memberId, siteId);
 
   // Durable revoke marker (adminAuditLog) — the record a future grant path
   // checks before allowing anything but the consent-gated re-grant.
   if (!error && deleted > 0) {
-    try {
-      await db.insert(schema.adminAuditLog).values({
-        actorUserId: actorId,
-        action: "staff_owner.revoked_from_office",
-        targetType: "member_user",
-        targetId: memberId,
-        before: { siteId, role: "owner", staffEmail: memberEmail },
-        after: {},
-        note: `TGV editing service revoked (site ${siteId}) by ${gate.username}`,
-      });
-    } catch (e) {
-      console.error("[staff-owner-revoke] audit insert failed (non-fatal)", e);
-    }
+    await recordStaffOwnerRevoke(actorId, memberId, siteId, memberEmail, gate);
   }
 
   logHardeningAction({

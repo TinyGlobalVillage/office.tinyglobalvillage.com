@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import {
   ModalBackdrop,
   ModalContainer,
@@ -15,6 +14,7 @@ import {
 import NeonX from "./NeonX";
 import AddmToggle from "@tgv/module-component-library/components/ui/AddmToggle";
 import { askConfirm } from "./dialogService";
+import { Stack, AddmHeader, AddmLabel, AddmCount, AddmBody, FieldRow, FieldLabel, FieldSub, TextInput, NumberInput, MemberList, MemberItem, MemberName, InlineBtn, Empty, Err } from "./SessionSettingsModal.styles";
 
 type Session = {
   id: string;
@@ -42,51 +42,6 @@ export type SessionSettingsModalProps = {
   onSessionChanged: (session: Session | null) => void;
 };
 
-// ── Styled ───────────────────────────────────────────────────────────────────
-
-const Stack = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-`;
-
-const AddmHeader = styled.button<{ $open: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.5rem 0.625rem;
-  background: ${p => p.$open ? `rgba(${rgb.pink}, 0.05)` : "transparent"};
-  border: 1px solid ${p => p.$open ? `rgba(${rgb.pink}, 0.22)` : "var(--t-border)"};
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: left;
-  color: ${p => p.$open ? colors.pink : "var(--t-textFaint)"};
-  font-size: 0.5625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-
-  &:hover {
-    background: rgba(${rgb.pink}, 0.08);
-    border-color: rgba(${rgb.pink}, 0.35);
-    color: ${colors.pink};
-  }
-`;
-
-const AddmLabel = styled.span` flex: 1; `;
-const AddmCount = styled.span`
-  font-size: 0.5625rem;
-  color: rgba(${rgb.pink}, 0.55);
-  font-weight: 600;
-`;
-
-const AddmBody = styled.div<{ $open: boolean }>`
-  display: ${p => p.$open ? "block" : "none"};
-  padding: 0.75rem 0.25rem 0.25rem;
-`;
-
 function AddmSection({ label, count, defaultOpen, children }: {
   label: string;
   count?: number;
@@ -105,110 +60,6 @@ function AddmSection({ label, count, defaultOpen, children }: {
     </div>
   );
 }
-
-const FieldRow = styled.label`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.375rem 0.125rem;
-`;
-
-const FieldLabel = styled.span`
-  font-size: 0.8125rem;
-  color: var(--t-text);
-`;
-
-const FieldSub = styled.span`
-  display: block;
-  font-size: 0.6875rem;
-  color: var(--t-textMuted);
-  margin-top: 0.125rem;
-`;
-
-const TextInput = styled.input`
-  min-width: 0;
-  padding: 0.375rem 0.5rem;
-  border-radius: 6px;
-  border: 1px solid var(--t-border);
-  background: var(--t-inputBg);
-  color: var(--t-text);
-  font-size: 0.8125rem;
-  outline: none;
-
-  &:focus { border-color: rgba(${rgb.pink}, 0.5); }
-`;
-
-const NumberInput = styled(TextInput).attrs({ type: "number" })`
-  width: 5rem;
-  text-align: right;
-`;
-
-const MemberList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-`;
-
-const MemberItem = styled.li`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.3125rem 0.4375rem;
-  border-radius: 6px;
-  border: 1px solid var(--t-border);
-  font-size: 0.8125rem;
-`;
-
-const MemberName = styled.span` flex: 1; `;
-
-const InlineBtn = styled.button<{ $variant?: "danger" | "neutral" | "primary" }>`
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.25rem 0.5625rem;
-  border-radius: 6px;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background 0.15s;
-
-  ${p => p.$variant === "danger" && `
-    background: rgba(${rgb.red}, 0.14);
-    border-color: rgba(${rgb.red}, 0.45);
-    color: #f87171;
-    &:hover { background: rgba(${rgb.red}, 0.26); }
-  `}
-  ${p => p.$variant === "primary" && `
-    background: rgba(${rgb.pink}, 0.14);
-    border-color: rgba(${rgb.pink}, 0.45);
-    color: ${colors.pink};
-    &:hover { background: rgba(${rgb.pink}, 0.26); }
-  `}
-  ${p => (!p.$variant || p.$variant === "neutral") && `
-    background: rgba(255,255,255,0.04);
-    border-color: var(--t-border);
-    color: var(--t-textMuted);
-    &:hover { background: rgba(255,255,255,0.08); }
-  `}
-
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-`;
-
-const Empty = styled.p`
-  font-size: 0.75rem;
-  color: var(--t-textMuted);
-  margin: 0.25rem 0;
-`;
-
-const Err = styled.p`
-  font-size: 0.75rem;
-  color: #f87171;
-  margin: 0.25rem 0;
-`;
 
 // ── Component ────────────────────────────────────────────────────────────────
 

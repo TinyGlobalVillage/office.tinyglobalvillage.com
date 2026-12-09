@@ -6,9 +6,8 @@
 //   - DriftPanel: live offenders from /drift-status with Adopt + Stop&remove actions
 
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { rgb } from "@/app/theme";
 import { askConfirm, askPrompt, showNotice } from "../../dialogService";
+import { Table, HeaderCell, Cell, StatusPill, Btn, Note, Mono } from "./TenantAppsPanels.styles";
 
 export type TenantAppRow = {
   slug: string;
@@ -24,73 +23,6 @@ export type TenantAppRow = {
    *  (plan 21). null = no village claims it — which is worth seeing. */
   village: { id: string; label: string } | null;
 };
-
-const Table = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1.6fr 1.2fr 0.6fr 0.9fr 1.4fr;
-  gap: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-`;
-
-const HeaderCell = styled.div`
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--t-textFaint);
-  padding-bottom: 0.25rem;
-  border-bottom: 1px solid var(--t-border);
-`;
-
-const Cell = styled.div`
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--t-borderFaint);
-`;
-
-const StatusPill = styled.span<{ $tone: "active" | "stopped" | "errored" | "deprovisioning" }>`
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.625rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: ${(p) =>
-    p.$tone === "active" ? `rgba(${rgb.cyan}, 0.12)` :
-    p.$tone === "errored" ? `rgba(${rgb.pink}, 0.12)` :
-    "rgba(0,0,0,0.2)"};
-  color: ${(p) =>
-    p.$tone === "active" ? `rgba(${rgb.cyan}, 1)` :
-    p.$tone === "errored" ? `rgba(${rgb.pink}, 1)` :
-    "var(--t-textFaint)"};
-  border: 1px solid ${(p) =>
-    p.$tone === "active" ? `rgba(${rgb.cyan}, 0.35)` :
-    p.$tone === "errored" ? `rgba(${rgb.pink}, 0.35)` :
-    "var(--t-border)"};
-`;
-
-const Btn = styled.button<{ $tone?: "neutral" | "danger" }>`
-  font-size: 0.6875rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 0.25rem;
-  background: transparent;
-  color: ${(p) => (p.$tone === "danger" ? `rgba(${rgb.pink}, 1)` : "var(--t-text)")};
-  border: 1px solid ${(p) =>
-    p.$tone === "danger" ? `rgba(${rgb.pink}, 0.35)` : "var(--t-border)"};
-  cursor: pointer;
-  margin-right: 0.25rem;
-  &:disabled { opacity: 0.4; cursor: wait; }
-`;
-
-const Note = styled.div`
-  font-size: 0.6875rem;
-  color: var(--t-textFaint);
-  margin-top: 0.4rem;
-`;
-
-const Mono = styled.span`
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
-`;
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: unknown }> {
   const res = await fetch(url, {

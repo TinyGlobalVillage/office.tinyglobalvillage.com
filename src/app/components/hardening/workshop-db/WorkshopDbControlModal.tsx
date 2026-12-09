@@ -5,14 +5,14 @@
 // runs, switches the nightly run on/off, sets its time, edits whose contacts stay
 // unmasked, and asks for a run now. Office never touches either database itself.
 import { useCallback, useEffect, useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Tooltip from "@/app/components/ui/Tooltip";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import type { WorkshopDbConfig, WorkshopDbRun, WorkshopDbStatus } from "@/lib/workshop-db/state";
+import { Body, Rowline, Spacer, Muted, Warn, Pill, Label, TimeInput, Area, Table } from "./WorkshopDbControlModal.styles";
 
 type Snapshot = { config: WorkshopDbConfig; status: WorkshopDbStatus | null; installed: boolean; requested: boolean };
 
@@ -198,34 +198,3 @@ export default function WorkshopDbControlModal({ onClose }: { onClose: () => voi
     />
   );
 }
-
-const Body = styled.div`display: flex; flex-direction: column; gap: 0.75rem;`;
-const Rowline = styled.div`display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;`;
-const Spacer = styled.div`flex: 1 1 auto;`;
-const Muted = styled.div`font-size: 0.72rem; color: var(--t-textFaint);`;
-const Warn = styled.div`
-  font-size: 0.78rem; color: ${colors.gold};
-  border: 1px solid rgba(${rgb.gold}, 0.4); background: rgba(${rgb.gold}, 0.08);
-  border-radius: 0.5rem; padding: 0.5rem 0.75rem;
-`;
-const Pill = styled.span<{ $tone: "ok" | "warn" | "critical" | "none" }>`
-  font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;
-  color: ${(p) => (p.$tone === "ok" ? colors.green : p.$tone === "warn" ? colors.gold : p.$tone === "critical" ? colors.red : "var(--t-textMuted)")};
-  border: 1px solid currentColor;
-`;
-const Label = styled.label`font-size: 0.75rem; font-weight: 650; color: var(--t-textMuted); min-width: 5.5rem;`;
-const TimeInput = styled.input`
-  padding: 0.35rem 0.5rem; border-radius: 0.4rem; font-size: 0.8rem;
-  background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border);
-  color-scheme: dark;
-`;
-const Area = styled.textarea`
-  width: 100%; box-sizing: border-box; padding: 0.5rem; border-radius: 0.4rem; font-size: 0.78rem; font-family: inherit;
-  background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border); resize: vertical;
-`;
-const Table = styled.table`
-  width: 100%; border-collapse: collapse; font-size: 0.75rem;
-  th { text-align: left; font-weight: 650; color: var(--t-textMuted); padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--t-border); }
-  td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--t-border); color: var(--t-text); }
-  @media (max-width: 520px) { th:nth-child(4), td:nth-child(4) { display: none; } }
-`;

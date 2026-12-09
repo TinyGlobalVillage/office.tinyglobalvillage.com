@@ -17,9 +17,8 @@
 // per-FEATURE for everyone, this one is per-MEMBER for one feature. Both audit.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import {
   ModalBackdrop,
   ModalContainer,
@@ -29,6 +28,7 @@ import {
   ModalBody,
 } from "@/app/styled";
 import NeonX from "../NeonX";
+import { Sub, Legend, LegendItem, SearchRow, SearchInput, List, Row, RowLeft, FName, FMeta, Seg, SegBtn, Check, TpgRow, TpgInfo, TpgControls, TpgSelect, TpgBtn, Dim, Note, ErrText } from "./ProfileEnginesModal.styles";
 
 type EngineDef = { key: string; label: string; blurb: string; site: string | null };
 type MemberRow = {
@@ -241,177 +241,3 @@ export default function ProfileEnginesModal({ onClose }: { onClose: () => void }
     </ModalBackdrop>
   );
 }
-
-/* ── styles ─────────────────────────────────────────────────────────────── */
-const Sub = styled.div`
-  font-size: 0.75rem;
-  color: var(--t-textFaint);
-  letter-spacing: 0.04em;
-  margin-top: 0.125rem;
-`;
-const Legend = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.7rem 0.85rem;
-  margin: 0.75rem 0 1rem;
-  border: 1px solid var(--t-border);
-  border-radius: 0.5rem;
-  background: rgba(0, 0, 0, 0.2);
-`;
-const LegendItem = styled.div`
-  font-size: 0.74rem;
-  color: var(--t-textFaint);
-  strong {
-    color: var(--t-text);
-  }
-`;
-const SearchRow = styled.div`
-  display: flex;
-  margin-bottom: 0.6rem;
-`;
-const SearchInput = styled.input`
-  flex: 1 1 auto;
-  padding: 0.45rem 0.7rem;
-  font-size: 0.8rem;
-  color: var(--t-text);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--t-border);
-  border-radius: 0.5rem;
-  &:focus {
-    outline: none;
-    border-color: ${colors.cyan};
-  }
-`;
-const List = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-`;
-const Row = styled.div<{ $on: boolean }>`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid rgba(${(p) => (p.$on ? rgb.cyan : rgb.gold)}, 0.16);
-  border-radius: 0.5rem;
-  background: rgba(${(p) => (p.$on ? rgb.cyan : rgb.gold)}, 0.04);
-`;
-const RowLeft = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-`;
-const FName = styled.div`
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--t-text);
-`;
-const FMeta = styled.div`
-  font-size: 0.68rem;
-  color: var(--t-textFaint);
-  font-family: var(--font-geist-mono), monospace;
-`;
-const Seg = styled.div`
-  display: flex;
-  gap: 0.25rem;
-  flex: 0 0 auto;
-`;
-const SegBtn = styled.button<{ $active: boolean; $color: string }>`
-  padding: 0.25rem 0.7rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-radius: 999px;
-  cursor: pointer;
-  background: ${(p) => (p.$active ? p.$color : "transparent")};
-  color: ${(p) => (p.$active ? "#0a0a0a" : "var(--t-textFaint)")};
-  border: 1px solid ${(p) => (p.$active ? p.$color : "var(--t-border)")};
-  transition: all 0.12s;
-  &:hover:not(:disabled) {
-    border-color: ${(p) => p.$color};
-  }
-`;
-const Check = styled.button<{ $on: boolean }>`
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: 0 0 auto;
-  border-radius: 0.35rem;
-  cursor: pointer;
-  font-size: 0.85rem;
-  line-height: 1;
-  color: #0a0a0a;
-  background: ${(p) => (p.$on ? colors.cyan : "transparent")};
-  border: 1px solid ${(p) => (p.$on ? colors.cyan : "var(--t-border)")};
-  transition: all 0.12s;
-  &:hover:not(:disabled) {
-    border-color: ${colors.cyan};
-  }
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-`;
-const TpgRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 0.75rem;
-`;
-const TpgInfo = styled.div`
-  font-size: 0.72rem;
-  color: var(--t-textFaint);
-`;
-const TpgControls = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-`;
-const TpgSelect = styled.select`
-  padding: 0.25rem 0.5rem;
-  font-size: 0.72rem;
-  color: var(--t-text);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--t-border);
-  border-radius: 0.5rem;
-`;
-const TpgBtn = styled.button`
-  padding: 0.25rem 0.65rem;
-  font-size: 0.85rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  color: var(--t-text);
-  background: transparent;
-  border: 1px solid var(--t-border);
-  &:hover:not(:disabled) {
-    border-color: ${colors.cyan};
-  }
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-`;
-const Dim = styled.div`
-  color: var(--t-textFaint);
-  font-size: 0.78rem;
-`;
-const Note = styled.div`
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: var(--t-textFaint);
-  margin-top: 1rem;
-  code {
-    font-family: var(--font-geist-mono), monospace;
-    font-size: 0.68rem;
-  }
-`;
-const ErrText = styled.div`
-  font-size: 0.75rem;
-  color: ${colors.pink};
-  margin-bottom: 0.6rem;
-`;

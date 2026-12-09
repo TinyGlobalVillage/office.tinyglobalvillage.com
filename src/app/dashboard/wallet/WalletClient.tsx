@@ -10,52 +10,11 @@
 //
 // showReferral is off too — a referral code is a person's, not the company's.
 
-import styled from "styled-components";
-import { colors, rgb } from "../../theme";
+import { colors } from "../../theme";
 import TopNav from "../../components/TopNav";
 import { CashIcon } from "../../components/icons";
 import { WalletPanel } from "@tgv/module-wallet/WalletPanel";
-
-const PageMain = styled.main`
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  padding: 0 0.25rem 4rem;
-  max-width: 80rem;
-  margin: 0 auto;
-  width: 100%;
-
-  @media (min-width: 768px) {
-    padding: 0 1rem 4rem;
-  }
-`;
-
-const HeaderRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin: 1.25rem 0 0.5rem;
-`;
-
-const PageTitle = styled.h1`
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: ${colors.gold};
-  text-shadow: 0 0 10px rgba(${rgb.gold}, 0.4);
-
-  [data-theme="light"] & {
-    text-shadow: none;
-  }
-`;
-
-const PageSubtitle = styled.p`
-  margin: 0 0 1.25rem;
-  font-size: 0.8125rem;
-  color: var(--t-textFaint);
-  line-height: 1.45;
-`;
+import { PageMain, HeaderRow, PageTitle, PageSubtitle } from "./WalletClient.styles";
 
 export default function WalletClient() {
   return (

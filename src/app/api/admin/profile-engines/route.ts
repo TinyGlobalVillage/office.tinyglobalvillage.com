@@ -17,13 +17,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-admin";
 import { pgPool } from "@/lib/pg-pool";
-import { db, schema } from "@/lib/db-drizzle";
 import { resolveAdminActorId } from "@/lib/admin-actor";
 import { PROFILE_ENGINES, engineByKey } from "@tgv/module-dashboard/profile-engines/catalog";
-import {
-  listMemberEngineGrants,
-  setMemberEngineGrant,
-} from "@tgv/module-dashboard/profile-engines/grants";
+import { listMemberEngineGrants } from "@tgv/module-dashboard/profile-engines/grants";
+import { setProfileEngineGrant } from "@/lib/profile-engines/profile-engines.service";
 
 export const runtime = "nodejs";
 
@@ -93,24 +90,8 @@ export async function PUT(req: NextRequest) {
   if (!memberId) return NextResponse.json({ ok: false, error: "memberId required" }, { status: 400 });
   if (!site) return NextResponse.json({ ok: false, error: `unknown engine "${engine}"` }, { status: 400 });
 
-  const res = await setMemberEngineGrant(pgPool, {
-    memberId,
-    engine,
-    site,
-    enabled,
-    actor: gate.username,
-  });
+  const res = await setProfileEngineGrant({ memberId, engine, site, enabled }, actorUserId, gate.username);
   if (!res.ok) return NextResponse.json({ ok: false, error: res.error }, { status: 400 });
-
-  await db.insert(schema.adminAuditLog).values({
-    actorUserId,
-    action: enabled ? "platform.profile_engine_grant" : "platform.profile_engine_revoke",
-    targetType: "profile_engine",
-    targetId: `${engine}:${memberId}`,
-    before: { enabled: !enabled },
-    after: { enabled },
-    note: `Profile engine '${engine}' (${site}) ${enabled ? "granted to" : "revoked from"} member ${memberId} by ${gate.username}`,
-  });
 
   return NextResponse.json({ ok: true, memberId, engine, site, enabled });
 }

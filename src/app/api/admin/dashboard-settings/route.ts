@@ -16,19 +16,11 @@
 // registry tables trip the cross-bundle is(Column) check anyway (memory
 // feedback_drizzle_turbopack_select_fields). Audit writes use schema.adminAuditLog.
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
 import { resolveAdminActorId } from "@/lib/admin-actor";
+import { listDashboardSettings, setDashboardSetting } from "@/lib/dashboard/settings.service";
 
 export const runtime = "nodejs";
-
-type SettingRow = {
-  setting_key: string;
-  value: unknown;
-  updated_at: string | Date | null;
-  updated_by: string | null;
-};
 
 const ALLOWED: Record<string, (v: unknown) => string | null> = {
   undo_depth: (v) =>
@@ -44,12 +36,7 @@ export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
 
-  const res = await db.execute(sql`
-    SELECT setting_key, value, updated_at, updated_by
-    FROM public.dashboard_runtime_settings
-    ORDER BY setting_key ASC
-  `);
-  const settings = (res as unknown as { rows?: SettingRow[] }).rows ?? [];
+  const settings = await listDashboardSettings();
   return NextResponse.json({ ok: true, settings });
 }
 
@@ -84,36 +71,7 @@ export async function PUT(req: NextRequest) {
   if (invalid) {
     return NextResponse.json({ ok: false, error: invalid }, { status: 400 });
   }
-  const valueJson = JSON.stringify(body.value);
-
-  const result = await db.transaction(async (tx) => {
-    const prevRes = await tx.execute(sql`
-      SELECT value FROM public.dashboard_runtime_settings WHERE setting_key = ${settingKey}
-    `);
-    const prevValue =
-      ((prevRes as unknown as { rows?: { value: unknown }[] }).rows ?? [])[0]?.value ?? null;
-
-    await tx.execute(sql`
-      INSERT INTO public.dashboard_runtime_settings (setting_key, value, updated_at, updated_by)
-      VALUES (${settingKey}, ${valueJson}::jsonb, now(), ${gate.username})
-      ON CONFLICT (setting_key) DO UPDATE SET
-        value = EXCLUDED.value,
-        updated_at = now(),
-        updated_by = EXCLUDED.updated_by
-    `);
-
-    await tx.insert(schema.adminAuditLog).values({
-      actorUserId,
-      action: "platform.dashboard_setting_set",
-      targetType: "dashboard_setting",
-      targetId: settingKey,
-      before: { value: prevValue },
-      after: { value: body.value },
-      note: `Dashboard setting '${settingKey}' set ${JSON.stringify(prevValue)} → ${valueJson} by ${gate.username}`,
-    });
-
-    return { ok: true as const, settingKey, value: body.value };
-  });
+  const result = await setDashboardSetting(settingKey, body.value, actorUserId, gate.username);
 
   return NextResponse.json(result);
 }

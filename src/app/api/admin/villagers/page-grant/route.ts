@@ -14,9 +14,13 @@
 // Gated by requireAdmin (villagers-route precedent); raw SQL via db.execute()
 // (memory feedback_drizzle_turbopack_select_fields).
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db } from "@/lib/db-drizzle";
+import {
+  PAGE_GRANT_PERMS as PERMS,
+  listPageGrants,
+  setPageGrant,
+  type PageGrantPerm as Perm,
+} from "@/lib/villagers/editor-grants.service";
 import { logHardeningAction } from "@/lib/audit-log";
 import { resolveAdminActorId } from "@/lib/admin-actor";
 
@@ -26,24 +30,13 @@ export const dynamic = "force-dynamic";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const PERMS = ["edit", "publish"] as const;
-type Perm = (typeof PERMS)[number];
-
 export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
 
-  const res = await db.execute(sql`
-    SELECT member_id::text AS member_id, perm
-    FROM public.editor_page_grants
-    ORDER BY created_at DESC
-  `);
-  const rows =
-    (res as unknown as { rows?: { member_id: string; perm: Perm }[] }).rows ??
-    [];
   return NextResponse.json({
     ok: true,
-    grants: rows.map((r) => ({ memberId: r.member_id, perm: r.perm })),
+    grants: await listPageGrants(),
   });
 }
 
@@ -76,27 +69,7 @@ export async function POST(req: NextRequest) {
   // ON DELETE SET NULL), so an unresolvable operator still writes cleanly.
   const grantedBy = await resolveAdminActorId(gate.username);
 
-  let ok = false;
-  let error: string | null = null;
-  try {
-    if (granted) {
-      await db.execute(sql`
-        INSERT INTO public.editor_page_grants (member_id, perm, granted_by)
-        VALUES (${memberId}, ${perm}, ${grantedBy})
-        ON CONFLICT (member_id, perm) DO NOTHING
-      `);
-    } else {
-      await db.execute(sql`
-        DELETE FROM public.editor_page_grants
-        WHERE member_id = ${memberId} AND perm = ${perm}
-      `);
-    }
-    ok = true;
-  } catch {
-    // Most likely an unknown member (FK) or a pre-0135 schema — clean error,
-    // not a 500 page.
-    error = "db_write_failed";
-  }
+  const { ok, error } = await setPageGrant(memberId, perm, granted, grantedBy);
 
   logHardeningAction({
     action: granted ? "editor.page_grant.grant" : "editor.page_grant.revoke",

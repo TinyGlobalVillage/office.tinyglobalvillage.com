@@ -6,56 +6,18 @@
 // target site), Rerun (a job goes back to intake and the pixel worker is re-spawned) or Reject (the note is
 // what the customer sees). Everything goes through /api/migrate/review, which drives the engine's review CLI.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import HardeningControlModal, { type HCMSection } from "../hardening/HardeningControlModal";
 import { colors, rgb } from "../../theme";
-
-type Halt = { slug?: string; face?: string; y0?: number; y1?: number; reason?: string };
-type PageRef = string | { slug?: string; pass?: boolean; faces?: { desktop?: number; tablet?: number; mobile?: number } };
-type Item = {
-  kind: "quote" | "job";
-  id: string;
-  status?: string;
-  sourceUrl?: string;
-  stagingSite?: string | null;
-  targetSite?: string | null;
-  fidelity?: number | null;
-  halts?: Halt[];
-  pages?: PageRef[] | number;
-  costUsd?: number | null;
-  clientName?: string;
-  createdAt?: string;
-};
+import type { Item } from "./MigrationReviewModal.types";
+import { fmtFidelity, originalUrl, pageLabel, slugOfPage } from "./MigrationReviewModal.helpers";
+import { useReviewQueue } from "./useReviewQueue";
+import { useStagingPreview } from "./useStagingPreview";
 
 const TGV_BASE = process.env.NEXT_PUBLIC_TGV_URL ?? "https://tinyglobalvillage.com";
-
-const slugOfPage = (p: PageRef): string => (typeof p === "string" ? p : p.slug ?? "");
-/** "home · pass · d 96% t 91% m 88%" — the page's verdict and per-device fidelity. */
-function pageLabel(p: PageRef): string {
-  if (typeof p === "string") return p;
-  const pct = (n?: number) => (typeof n === "number" ? `${Math.round(n * 100)}%` : "–");
-  const f = p.faces;
-  const faces = f ? ` · d ${pct(f.desktop)} t ${pct(f.tablet)} m ${pct(f.mobile)}` : "";
-  const verdict = p.pass === undefined ? "" : p.pass ? " · pass" : " · FAIL";
-  return `${p.slug ?? "?"}${verdict}${faces}`;
-}
-const fmtFidelity = (f: number | null | undefined) =>
-  typeof f === "number" ? `${Math.round(f <= 1 ? f * 100 : f)}%` : "—";
-
-/** The original page's URL: the source origin + the page's slug (the slug "/" or "" is the home page). */
-function originalUrl(source: string | undefined, slug: string): string | null {
-  if (!source) return null;
-  try {
-    const u = new URL(source);
-    const clean = slug.replace(/^\/+/, "");
-    return clean && clean !== "home" ? new URL(`/${clean}`, u.origin).toString() : u.toString();
-  } catch {
-    return null;
-  }
-}
 
 const box = {
   border: "1px solid var(--t-border)", borderRadius: 10, padding: "0.75rem",
@@ -71,37 +33,20 @@ const inputStyle = {
 export default function MigrationReviewModal({ onClose }: { onClose: () => void }) {
   useEscapeToClose({ open: true, onClose });
   const [env, setEnv] = useState<"live" | "test">("live");
-  const [items, setItems] = useState<Item[] | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const { items, setItems, err, setErr, load } = useReviewQueue(env);
   const [sel, setSel] = useState<string | null>(null);
   const [slug, setSlug] = useState<string>("");
-  const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [target, setTarget] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const r = await fetch(`/api/migrate/review?env=${env}`, { cache: "no-store" });
-      const j = await r.json().catch(() => null);
-      if (!r.ok || !j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
-      setErr(null);
-      setItems(((j.items ?? j.queue ?? []) as Item[]).filter((x) => x && x.id));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't load the review queue.");
-      setItems([]);
-    }
-  }, [env]);
-  // Load on open and when the environment changes (state is only set after the fetch resolves).
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); }, [load]);
 
   const item = useMemo(() => (items ?? []).find((x) => x.id === sel) ?? null, [items, sel]);
   const pages = useMemo(
     () => (Array.isArray(item?.pages) ? item.pages.map((p) => ({ slug: slugOfPage(p), label: pageLabel(p) })).filter((p) => p.slug) : []),
     [item],
   );
+  const { previewPath, setPreviewPath } = useStagingPreview(item?.stagingSite, slug);
 
   const pick = (it: Item) => {
     setSel(it.id);
@@ -111,19 +56,6 @@ export default function MigrationReviewModal({ onClose }: { onClose: () => void 
     setPreviewPath(null);
     setSlug(Array.isArray(it.pages) && it.pages.length ? slugOfPage(it.pages[0]) : "");
   };
-
-  // Resolve the staging preview path for the chosen page.
-  useEffect(() => {
-    const site = item?.stagingSite;
-    if (!site) return;
-    let alive = true;
-    const q = new URLSearchParams({ preview: site, ...(slug ? { slug } : {}) });
-    fetch(`/api/migrate/review?${q}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => { if (alive) setPreviewPath(typeof j?.path === "string" ? j.path : null); })
-      .catch(() => { if (alive) setPreviewPath(null); });
-    return () => { alive = false; };
-  }, [item?.stagingSite, slug]);
 
   const decide = async (action: "approve" | "rerun" | "reject") => {
     if (!item) return;

@@ -13,9 +13,8 @@
 // precedent); raw SQL via db.execute() (memory
 // feedback_drizzle_turbopack_select_fields).
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db } from "@/lib/db-drizzle";
+import { listLayerGrantMemberIds, setLayerGrant } from "@/lib/villagers/editor-grants.service";
 import { logHardeningAction } from "@/lib/audit-log";
 import { resolveAdminActorId } from "@/lib/admin-actor";
 
@@ -29,16 +28,9 @@ export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
 
-  const res = await db.execute(sql`
-    SELECT member_id::text AS member_id
-    FROM public.editor_layer_grants
-    ORDER BY created_at DESC
-  `);
-  const rows =
-    (res as unknown as { rows?: { member_id: string }[] }).rows ?? [];
   return NextResponse.json({
     ok: true,
-    memberIds: rows.map((r) => r.member_id),
+    memberIds: await listLayerGrantMemberIds(),
   });
 }
 
@@ -62,26 +54,7 @@ export async function POST(req: NextRequest) {
   // ON DELETE SET NULL), so an unresolvable operator still writes cleanly.
   const grantedBy = await resolveAdminActorId(gate.username);
 
-  let ok = false;
-  let error: string | null = null;
-  try {
-    if (granted) {
-      await db.execute(sql`
-        INSERT INTO public.editor_layer_grants (member_id, granted_by)
-        VALUES (${memberId}, ${grantedBy})
-        ON CONFLICT (member_id) DO NOTHING
-      `);
-    } else {
-      await db.execute(sql`
-        DELETE FROM public.editor_layer_grants
-        WHERE member_id = ${memberId}
-      `);
-    }
-    ok = true;
-  } catch {
-    // Most likely an unknown member (FK) — surface a clean error, not a 500 page.
-    error = "db_write_failed";
-  }
+  const { ok, error } = await setLayerGrant(memberId, granted, grantedBy);
 
   logHardeningAction({
     action: granted ? "editor.layer_grant.grant" : "editor.layer_grant.revoke",

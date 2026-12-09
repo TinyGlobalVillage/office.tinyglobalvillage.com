@@ -12,10 +12,9 @@
 // /api/user/admin/villager-features (internal-secret seam) so the plan resolver lives only on HQ.
 
 import { useEffect, useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import FeatureSwitchRow from "@tgv/module-dashboard/components/FeatureSwitchRow";
-import { colors, rgb } from "@/app/theme";
+import { colors } from "@/app/theme";
 import {
   ModalBackdrop,
   ModalContainer,
@@ -25,6 +24,7 @@ import {
   ModalBody,
 } from "@/app/styled";
 import NeonX from "../NeonX";
+import { Stack, SiteLine, Note, Group, GroupHead, ErrText } from "./FeatureOverridesModal.styles";
 
 type Feature = { key: string; label: string; group: string; optIn?: boolean };
 type Override = { key: string; mode: "allow" | "deny"; note: string | null };
@@ -179,35 +179,3 @@ export default function FeatureOverridesModal({
     </ModalBackdrop>
   );
 }
-
-const Stack = styled.div`
-  display: grid;
-  gap: 10px;
-`;
-const SiteLine = styled.div`
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: ${colors.gold};
-`;
-const Note = styled.p`
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--t-textFaint);
-`;
-const Group = styled.div`
-  display: grid;
-  gap: 6px;
-`;
-const GroupHead = styled.div`
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--t-textFaint);
-  margin-top: 4px;
-`;
-const ErrText = styled.div`
-  font-size: 0.78rem;
-  color: rgba(${rgb.red}, 0.9);
-`;

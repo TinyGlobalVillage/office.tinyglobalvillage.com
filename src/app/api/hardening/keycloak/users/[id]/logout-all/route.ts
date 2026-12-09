@@ -9,11 +9,10 @@
 // this is the audited admin lever.
 
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
 import { logHardeningAction } from "@/lib/audit-log";
-import { db } from "@/lib/db-drizzle";
 import { kcAdmin } from "@/lib/keycloak/admin";
+import { logoutAllSessionsEverywhere } from "@/lib/keycloak/sessions";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,20 +36,7 @@ export async function POST(
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  const kcOk = await kcAdmin.logoutAllSessions(id);
-
-  // Local revoke — raw SQL (registry tables via Drizzle select crash under
-  // Turbopack; raw execute is the house idiom for them).
-  let localRevoked = 0;
-  try {
-    const res = await db.execute(
-      sql`DELETE FROM member_sessions WHERE user_id IN
-          (SELECT id FROM members WHERE keycloak_sub = ${id})`,
-    );
-    localRevoked = res.rowCount ?? 0;
-  } catch {
-    localRevoked = -1; // signalled to the UI as "local revoke failed"
-  }
+  const { kcOk, localRevoked } = await logoutAllSessionsEverywhere(kcAdmin, id);
 
   logHardeningAction({
     action: "keycloak.user.logout-all",

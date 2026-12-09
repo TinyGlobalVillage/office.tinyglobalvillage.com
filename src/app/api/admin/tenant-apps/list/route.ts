@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
-import { desc, eq } from "drizzle-orm";
+import { listTenantApps } from "@/lib/tenant-apps/tenant-apps.service";
 
 // GET /api/admin/tenant-apps/list
 //
@@ -17,34 +16,5 @@ export async function GET(req: NextRequest) {
   const auth = await requireAdmin(req);
   if (auth instanceof NextResponse) return auth;
 
-  const rows = await db
-    .select({
-      slug: schema.tenantApps.slug,
-      hostname: schema.tenantApps.hostname,
-      port: schema.tenantApps.port,
-      cwd: schema.tenantApps.cwd,
-      pm2Name: schema.tenantApps.pm2Name,
-      status: schema.tenantApps.status,
-      createdAt: schema.tenantApps.createdAt,
-      updatedAt: schema.tenantApps.updatedAt,
-      lastDriftCheckAt: schema.tenantApps.lastDriftCheckAt,
-      villageId: schema.villagerSites.id,
-      villageName: schema.villagerSites.clientName,
-      villageDomain: schema.villagerSites.domain,
-    })
-    .from(schema.tenantApps)
-    .leftJoin(
-      schema.villagerSites,
-      eq(schema.villagerSites.tenantAppSlug, schema.tenantApps.slug),
-    )
-    .orderBy(desc(schema.tenantApps.createdAt));
-
-  return NextResponse.json({
-    rows: rows.map(({ villageId, villageName, villageDomain, ...app }) => ({
-      ...app,
-      village: villageId
-        ? { id: villageId, label: villageName || villageDomain || villageId }
-        : null,
-    })),
-  });
+  return NextResponse.json({ rows: await listTenantApps() });
 }

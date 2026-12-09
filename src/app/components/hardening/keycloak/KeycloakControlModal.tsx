@@ -9,7 +9,6 @@
 // office-admin-svc); the only Office-side state is the runtime config
 // (kill-switch + enrollment-email return target).
 
-import { useCallback, useEffect, useState } from "react";
 import HardeningControlModal, {
   type HCMSection,
 } from "../HardeningControlModal";
@@ -21,27 +20,15 @@ import {
   ClientsPanel,
   MembersPanel,
   OfficeConfigPanel,
-  type KcStatusView,
 } from "./KeycloakPanels";
+import { useKeycloakStatus } from "./useKeycloakStatus";
 
 export type KeycloakControlModalProps = {
   onClose: () => void;
 };
 
 export default function KeycloakControlModal({ onClose }: KeycloakControlModalProps) {
-  const [status, setStatus] = useState<KcStatusView | null>(null);
-
-  const refreshStatus = useCallback(async () => {
-    try {
-      const res = await fetch("/api/hardening/keycloak/status", {
-        credentials: "same-origin", cache: "no-store",
-      });
-      if (!res.ok) return;
-      setStatus(await res.json());
-    } catch { /* swallow — modal renders with prior or null status */ }
-  }, []);
-
-  useEffect(() => { refreshStatus(); }, [refreshStatus]);
+  const { status, refreshStatus } = useKeycloakStatus();
 
   const sections: HCMSection[] = [
     {

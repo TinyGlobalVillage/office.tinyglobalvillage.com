@@ -2,31 +2,14 @@
 
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import { useState, useEffect, useCallback } from "react";
-import styled from "styled-components";
 import ClaudeIcon from "./ClaudeIcon";
 import { renderMarkdown } from "@/lib/markdown";
 import { colors, rgb } from "@/app/theme";
-import {
-  PanelBackdrop,
-  Panel,
-  PanelHeader,
-  PanelIconBtn,
-  PanelActionBtn,
-  PanelError,
-  PanelEditor,
-  PanelMarkdown,
-  PanelEmptyState,
-  PanelSidebar,
-  PanelSidebarItem,
-  PanelTitle,
-  PanelTag,
-  PanelToolbar,
-  Input,
-  Spacer,
-} from "@/app/styled";
+import { PanelBackdrop, Panel, PanelHeader, PanelIconBtn, PanelActionBtn, PanelError, PanelEditor, PanelMarkdown, PanelEmptyState, PanelSidebar, PanelSidebarItem, PanelTitle, PanelTag, PanelToolbar, Spacer } from "@/app/styled";
 import NeonX from "../NeonX";
 import { askConfirm } from "../dialogService";
 import UploadDropzone from "../UploadDropzone";
+import { SplitLayout, MainPane, Content, FileName, FileSize, CreateWrap, CreateTitle, CreateHint, CreateInput, BtnRow } from "./ClaudeVocabModal.styles";
 
 type FileItem = {
   kind: "root" | "vocab";
@@ -52,77 +35,6 @@ description: <one-line description used as the index hook — be specific>
 **Canonical implementation (refusionist):** \`<path>\`
 
 **Related:**
-`;
-
-/* ── Local styled ──────────────────────────────────────────────── */
-
-const SplitLayout = styled.div`
-  flex: 1;
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  overflow: hidden;
-`;
-
-const MainPane = styled.div`
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-`;
-
-const Content = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-  scrollbar-width: thin;
-`;
-
-const FileName = styled.span`
-  font-size: 0.75rem;
-  color: var(--t-textMuted);
-  font-family: var(--font-geist-mono), monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-`;
-
-const FileSize = styled.span`
-  font-size: 0.625rem;
-  color: var(--t-textGhost);
-`;
-
-const CreateWrap = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 2rem;
-`;
-
-const CreateTitle = styled.h3`
-  font-size: 0.875rem;
-  font-weight: 700;
-  margin: 0;
-  color: ${colors.orange};
-`;
-
-const CreateHint = styled.p`
-  font-size: 0.75rem;
-  color: var(--t-textFaint);
-  max-width: 28rem;
-  text-align: center;
-  margin: 0;
-`;
-
-const CreateInput = styled(Input).attrs({ $accent: "orange" as const })`
-  max-width: 16rem;
-  text-align: center;
-`;
-
-const BtnRow = styled.div`
-  display: flex;
-  gap: 0.5rem;
 `;
 
 /* ── Component ─────────────────────────────────────────────────── */

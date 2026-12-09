@@ -12,9 +12,8 @@
 // Office-owned shared config file the tenant dispatchers read.
 
 import { useState } from "react";
-import styled from "styled-components";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
-import { colors, rgb } from "../../theme";
+import { colors } from "../../theme";
 import HardeningControlModal, { type HCMSection } from "../hardening/HardeningControlModal";
 import AuditLogTimeline from "../hardening/_shared/AuditLogTimeline";
 import {
@@ -39,6 +38,7 @@ import {
   KillswitchSection,
   useSuiteControl,
 } from "./_suite/SuiteControlKit";
+import { StatusTag, CapRow, NumInput, SaveBtn } from "./CourseControlModal.styles";
 
 /* ── Contract (mirror of lib/course-config + api/usage) ──────────────────────── */
 
@@ -85,46 +85,6 @@ const AUDIT_KINDS = [
   "course.assessment_changed",
   "course.enrollment_changed",
 ];
-
-/* ── Course-specific styled (the shared ones come from SuiteControlKit) ───────── */
-
-const StatusTag = styled.span<{ $s: string }>`
-  font-size: 0.6rem;
-  font-weight: 700;
-  padding: 0.05rem 0.35rem;
-  border-radius: 4px;
-  color: ${(p) => (p.$s === "published" ? colors.green : p.$s === "draft" ? colors.gold : "var(--t-textFaint)")};
-  background: ${(p) =>
-    p.$s === "published" ? `rgba(${rgb.green}, 0.1)` : p.$s === "draft" ? `rgba(${rgb.gold}, 0.1)` : "transparent"};
-`;
-const CapRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-`;
-const NumInput = styled.input`
-  width: 5rem;
-  padding: 0.25rem 0.4rem;
-  font-size: 0.8rem;
-  border-radius: 0.35rem;
-  border: 1px solid rgba(${rgb.gold}, 0.3);
-  background: rgba(0, 0, 0, 0.15);
-  color: var(--t-text);
-`;
-const SaveBtn = styled.button`
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.25rem 0.6rem;
-  border-radius: 0.35rem;
-  border: 1px solid rgba(${rgb.gold}, 0.45);
-  background: rgba(${rgb.gold}, 0.12);
-  color: ${colors.gold};
-  cursor: pointer;
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-`;
 
 /* ── Component ────────────────────────────────────────────────────────────────── */
 

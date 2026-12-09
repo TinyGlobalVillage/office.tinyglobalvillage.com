@@ -15,13 +15,11 @@
  * no SVG), per-user rate limit, size re-check after read, audit-logged writes.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import { existsSync, readdirSync, statSync } from "fs";
 import path from "path";
-import { sql } from "drizzle-orm";
 import { requireAuth } from "@/lib/api-auth";
-import { db } from "@/lib/db-drizzle";
 import { logHardeningAction } from "@/lib/audit-log";
+import { dirBytes, getReducerTenant, writeBucketFile } from "@/lib/media-reducer/media-reducer.service";
+import { randomHex, sanitizeBucket, slugify } from "@/lib/media-reducer/media-reducer.helpers";
 
 export const runtime = "nodejs";
 
@@ -58,34 +56,6 @@ function checkRate(key: string): { ok: boolean; retryAfter: number } {
   return { ok: true, retryAfter: 0 };
 }
 
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
-}
-
-function randomHex(n = 8): string {
-  return Math.random().toString(36).slice(2, 2 + n);
-}
-
-function sanitizeBucket(p: string): string {
-  return p.replace(/[^a-z0-9._-]/gi, "-").replace(/-+/g, "-").slice(0, 60);
-}
-
-function dirBytes(dir: string): number {
-  if (!existsSync(dir)) return 0;
-  let total = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) total += dirBytes(p);
-    else if (entry.isFile()) total += statSync(p).size;
-  }
-  return total;
-}
-
 export async function POST(req: NextRequest) {
   const token = await requireAuth(req);
   if (!token?.username) {
@@ -116,12 +86,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No tenant selected" }, { status: 400 });
   }
 
-  const res = await db.execute(sql`
-    select id, domain, coalesce(client_name, domain) as label, storage_gb
-      from villager_sites where id = ${siteId} limit 1`);
-  const tenant = res.rows[0] as
-    | { id: string; domain: string | null; label: string; storage_gb: number | null }
-    | undefined;
+  const tenant = await getReducerTenant(siteId);
   if (!tenant) {
     return NextResponse.json({ error: "Unknown tenant" }, { status: 404 });
   }
@@ -165,8 +130,7 @@ export async function POST(req: NextRequest) {
 
   const baseName = origName.replace(/\.[^.]+$/, "");
   const filename = `${slugify(baseName)}-${randomHex()}.${ext}`;
-  if (!existsSync(bucketDir)) await mkdir(bucketDir, { recursive: true });
-  await writeFile(path.join(bucketDir, filename), buf);
+  await writeBucketFile(bucketDir, filename, buf);
 
   logHardeningAction({
     action: "media-reducer.upload",

@@ -25,45 +25,23 @@
 // Raw SQL via db.execute(): this table isn't in Office's drizzle schema, and @tgv registry tables
 // trip the cross-bundle is(Column) check anyway (memory feedback_drizzle_turbopack_select_fields).
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
 import { resolveAdminActorId } from "@/lib/admin-actor";
+import {
+  type Mode,
+  MODES,
+  readLayoutState,
+  setLayoutMode,
+  clearLayoutCanon,
+} from "@/lib/dashboard/layout.service";
 
 export const runtime = "nodejs";
-
-const MODES = ["overwritten", "custom"] as const;
-type Mode = (typeof MODES)[number];
-
-function rowsOf(r: unknown): any[] {
-  return Array.isArray(r) ? r : ((r as { rows?: any[] })?.rows ?? []);
-}
-
-async function readState() {
-  const res = await db.execute(sql`
-    SELECT mode, (layout IS NOT NULL) AS has_layout, updated_by, updated_at
-    FROM public.dashboard_layout_canon
-    WHERE id = 1
-    LIMIT 1`);
-  const row = rowsOf(res)[0];
-  const counted = await db.execute(sql`SELECT count(*)::int AS n FROM public.member_dashboard_layout`);
-  return {
-    // No row yet (the DDL hasn't run) reads as the built-in default rather than as an error: the
-    // fleet is already rendering the registry canon in that state, so saying anything else here
-    // would misreport what people are actually looking at.
-    mode: (row?.mode === "custom" ? "custom" : "overwritten") as Mode,
-    hasLayout: Boolean(row?.has_layout),
-    updatedBy: row?.updated_by ?? null,
-    updatedAt: row?.updated_at ?? null,
-    personalLayouts: Number(rowsOf(counted)[0]?.n ?? 0),
-  };
-}
 
 export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
   try {
-    return NextResponse.json({ ok: true, ...(await readState()) });
+    return NextResponse.json({ ok: true, ...(await readLayoutState()) });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: String(e?.message ?? e) }, { status: 500 });
   }
@@ -92,33 +70,8 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    const result = await db.transaction(async (tx) => {
-      const prev = rowsOf(await tx.execute(sql`SELECT mode FROM public.dashboard_layout_canon WHERE id = 1`))[0]?.mode ?? null;
-
-      await tx.execute(sql`
-        INSERT INTO public.dashboard_layout_canon (id, mode, updated_at, updated_by)
-        VALUES (1, ${mode}, now(), ${gate.username})
-        ON CONFLICT (id) DO UPDATE SET
-          mode = EXCLUDED.mode,
-          updated_at = now(),
-          updated_by = EXCLUDED.updated_by`);
-
-      await tx.insert(schema.adminAuditLog).values({
-        actorUserId,
-        action: "platform.dashboard_layout_mode_set",
-        targetType: "dashboard_layout",
-        targetId: "canon",
-        before: { mode: prev },
-        after: { mode },
-        note:
-          mode === "overwritten"
-            ? `Dashboard layout set to OVERWRITTEN by ${gate.username} — every dashboard renders the canon; personal layouts are ignored, not deleted.`
-            : `Dashboard layout set to CUSTOM by ${gate.username} — members with a saved layout get their own arrangement back.`,
-      });
-
-      return { mode, previous: prev };
-    });
-    return NextResponse.json({ ok: true, ...result, ...(await readState()) });
+    const result = await setLayoutMode(mode, actorUserId, gate.username);
+    return NextResponse.json({ ok: true, ...result, ...(await readLayoutState()) });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: String(e?.message ?? e) }, { status: 500 });
   }
@@ -132,19 +85,8 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Admin actor not registered in users table" }, { status: 403 });
   }
   try {
-    await db.transaction(async (tx) => {
-      await tx.execute(sql`UPDATE public.dashboard_layout_canon SET layout = NULL, updated_at = now(), updated_by = ${gate.username} WHERE id = 1`);
-      await tx.insert(schema.adminAuditLog).values({
-        actorUserId,
-        action: "platform.dashboard_layout_canon_cleared",
-        targetType: "dashboard_layout",
-        targetId: "canon",
-        before: { hasLayout: true },
-        after: { hasLayout: false },
-        note: `Published dashboard layout cleared by ${gate.username} — the fleet falls back to the layout built from the feature registry.`,
-      });
-    });
-    return NextResponse.json({ ok: true, ...(await readState()) });
+    await clearLayoutCanon(actorUserId, gate.username);
+    return NextResponse.json({ ok: true, ...(await readLayoutState()) });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: String(e?.message ?? e) }, { status: 500 });
   }

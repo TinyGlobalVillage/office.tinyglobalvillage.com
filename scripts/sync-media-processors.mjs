@@ -64,6 +64,15 @@ try {
     }
   }
 
+  // 5. The background worker (blur / virtual background off the page's thread): bundled by the
+  //    video-calls package build. Always re-copied — a rebuilt bundle can keep its size.
+  const bgWorker = join(appRoot, "..", "..", "packages", "@tgv", "module-connect", "module-video-calls", "dist", "bg-worker.bundle.js");
+  if (existsSync(bgWorker)) {
+    copyFileSync(bgWorker, join(destRoot, "bg-worker.js"));
+  } else {
+    console.warn("[media-processors] bg-worker bundle missing — backgrounds run on the page until the package is built.");
+  }
+
   if (synced > 0) console.log(`[media-processors] synced ${synced} asset(s) → public/media-processors/`);
 } catch (err) {
   console.warn(`[media-processors] sync skipped: ${err?.message ?? err}`);

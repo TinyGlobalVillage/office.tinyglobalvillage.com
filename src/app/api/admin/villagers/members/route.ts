@@ -4,9 +4,8 @@
 // not Office's drizzle schema; raw db.execute avoids the cross-bundle is(Column) crash). Operator-
 // only (requireAdmin). Returns a small id/email/name/role projection for the picker.
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db } from "@/lib/db-drizzle";
+import { searchMembers } from "@/lib/villagers/search.service";
 
 export const runtime = "nodejs";
 
@@ -18,12 +17,5 @@ export async function GET(req: NextRequest) {
   if (q.length < 2) return NextResponse.json({ members: [] });
   const like = `%${q}%`;
 
-  const res = await db.execute(sql`
-    select id, email, name, role
-      from members
-     where email ilike ${like} or coalesce(name, '') ilike ${like}
-     order by coalesce(last_login_at, created_at) desc nulls last
-     limit 25
-  `);
-  return NextResponse.json({ members: res.rows });
+  return NextResponse.json({ members: await searchMembers(like) });
 }

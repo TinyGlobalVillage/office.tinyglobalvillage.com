@@ -22,40 +22,13 @@ import { DRAWER_DATA_ATTR } from "../lib/drawerStack";
 import { useKnobVisibility } from "../lib/drawerKnobs";
 import { DrawerChatsIcon } from "./icons";
 import { defaultDrawerTabY } from "../lib/drawerTabSlots";
+import { useMyAccent } from "./useMyAccent";
 
 // The tone files (message tones, ringtones) are served by the Village site, not by Office.
 configureTones({ base: process.env.NEXT_PUBLIC_TGV_TONES_BASE ?? "https://tinyglobalvillage.com/sounds/tones" });
 
 const DRAWER_ID = "chat";
 const TAB_STORAGE_KEY = "tgv-drawer-tab-chat-y";
-
-// The signed-in person's neon colour (Profile → Appearance). The messenger and its side tab wear
-// it, and re-read it the moment the picker saves a new one.
-function useMyAccent(): string | null {
-  const [accent, setAccent] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const [me, prof] = await Promise.all([
-          fetch("/api/users/me").then((r) => (r.ok ? r.json() : null)),
-          fetch("/api/users/profile").then((r) => (r.ok ? r.json() : null)),
-        ]);
-        const mine = (prof?.profiles as { username: string; accentColor?: string }[] | undefined)?.find((p) => p.username === me?.username);
-        if (alive && mine?.accentColor) setAccent(mine.accentColor);
-      } catch {
-        /* keeps the last colour */
-      }
-    };
-    void load();
-    window.addEventListener("tgv-profile-change", load);
-    return () => {
-      alive = false;
-      window.removeEventListener("tgv-profile-change", load);
-    };
-  }, []);
-  return accent;
-}
 
 const toRgb = (hex: string): string | null => {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);

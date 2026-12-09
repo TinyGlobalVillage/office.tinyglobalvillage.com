@@ -4,14 +4,13 @@
 // switches folding on/off (off = the box is free at once and stays off across reboots), and sets the
 // team number points are credited to (a reward team, once one is verified to pay).
 import { useState } from "react";
-import styled from "styled-components";
-import { colors, rgb } from "@/app/theme";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Tooltip from "@/app/components/ui/Tooltip";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import { fmtPpd, useFolding } from "./useFolding";
+import { Body, Card, Rowline, Muted, Warn, Pill, Bar, Fill, Label, Num } from "./FoldingControlModal.styles";
 
 export default function FoldingControlModal({ onClose }: { onClose: () => void }) {
   const { snap, error, busy, act } = useFolding(15000);
@@ -116,29 +115,3 @@ export default function FoldingControlModal({ onClose }: { onClose: () => void }
     />
   );
 }
-
-const Body = styled.div`display: flex; flex-direction: column; gap: 0.75rem;`;
-const Card = styled.div`
-  display: flex; flex-direction: column; gap: 0.45rem;
-  border: 1px solid var(--t-border); border-radius: 0.5rem; padding: 0.65rem 0.8rem;
-`;
-const Rowline = styled.div`display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap;`;
-const Muted = styled.div`font-size: 0.72rem; color: var(--t-textFaint);`;
-const Warn = styled.div`
-  font-size: 0.78rem; color: ${colors.gold};
-  border: 1px solid rgba(${rgb.gold}, 0.4); background: rgba(${rgb.gold}, 0.08);
-  border-radius: 0.5rem; padding: 0.5rem 0.75rem;
-`;
-const Pill = styled.span<{ $tone: "ok" | "idle" | "critical" }>`
-  font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;
-  color: ${(p) => (p.$tone === "ok" ? colors.green : p.$tone === "critical" ? colors.red : "var(--t-textMuted)")};
-  border: 1px solid currentColor;
-`;
-const Bar = styled.div`position: relative; height: 0.6rem; border-radius: 999px; overflow: hidden; background: var(--t-border);`;
-const Fill = styled.div`height: 100%; border-radius: 999px; background: ${colors.green}; transition: width 0.4s ease;`;
-const Label = styled.label`font-size: 0.75rem; font-weight: 650; color: var(--t-textMuted); min-width: 5.5rem;`;
-const Num = styled.input`
-  width: 8rem; padding: 0.35rem 0.5rem; border-radius: 0.4rem; font-size: 0.8rem;
-  background: var(--t-inputBg, transparent); color: var(--t-text); border: 1px solid var(--t-border);
-  color-scheme: dark;
-`;

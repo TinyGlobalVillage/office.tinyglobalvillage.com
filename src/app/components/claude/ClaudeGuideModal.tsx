@@ -1,7 +1,7 @@
 "use client";
 
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import styled from "styled-components";
 import ClaudeIcon from "./ClaudeIcon";
 import { renderMarkdown } from "@/lib/markdown";
@@ -21,6 +21,7 @@ import {
   Spacer,
 } from "@/app/styled";
 import NeonX from "../NeonX";
+import { useClaudeGuide } from "./useClaudeGuide";
 
 /* ── Local styled ──────────────────────────────────────────────── */
 
@@ -34,25 +35,8 @@ const Body = styled.div`
 /* ── Component ─────────────────────────────────────────────────── */
 
 export default function ClaudeGuideModal({ onClose }: { onClose: () => void }) {
-  const [content, setContent] = useState<string>("");
-  const [draft, setDraft] = useState<string>("");
-  const [editing, setEditing] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { content, draft, setDraft, editing, setEditing, loading, saving, error, save } = useClaudeGuide();
   const [fullscreen, setFullscreen] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/claude/guide")
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d?.error ?? `HTTP ${r.status}`);
-        setContent(d.content);
-        setDraft(d.content);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "Load failed"))
-      .finally(() => setLoading(false));
-  }, []);
 
   useEscapeToClose({
     open: true,
@@ -62,26 +46,6 @@ export default function ClaudeGuideModal({ onClose }: { onClose: () => void }) {
       onClose();
     },
   });
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/claude/guide", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: draft }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
-      setContent(draft);
-      setEditing(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <>

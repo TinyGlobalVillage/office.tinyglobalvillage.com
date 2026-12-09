@@ -3,19 +3,10 @@
 import { usePaneUrl } from "@/app/lib/tileUrl";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
 import { useState } from "react";
-import styled from "styled-components";
 import LibraryIcon from "./LibraryIcon";
-import { colors, rgb, glowRgba } from "../theme";
+import { colors } from "../theme";
 import { useModalLifecycle } from "../lib/drawerKnobs";
-import {
-  ModalBackdrop,
-  ModalContainer,
-  ModalHeader,
-  ModalHeaderLeft,
-  ModalSubtitle,
-  ModalBody,
-  DrawerTitle,
-} from "../styled";
+import { ModalBackdrop, ModalHeader, ModalHeaderLeft, ModalSubtitle, ModalBody, DrawerTitle } from "../styled";
 import NeonX from "./NeonX";
 import Tooltip from "./ui/Tooltip";
 import SkillLibraryModal from "./SkillLibraryModal";
@@ -23,56 +14,7 @@ import PlaybookLibraryModal from "./PlaybookLibraryModal";
 import UtilsLibraryModal from "./UtilsLibraryModal";
 import GlossaryModal from "./library/glossary/GlossaryModal";
 import { livingLibraryUrl } from "./modules/livingLibraryUrl";
-
-const FsContainer = styled(ModalContainer)<{ $fs: boolean }>`
-  ${(p) => p.$fs && `
-    max-width: 100vw;
-    max-height: 100vh;
-    width: 100vw;
-    height: 100vh;
-    border-radius: 0;
-  `}
-`;
-
-const CtrlBtn = styled.button<{ $active?: boolean }>`
-  width: 2.125rem;
-  height: 2.125rem;
-  border-radius: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.0625rem;
-  font-weight: 800;
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
-  background: ${(p) => (p.$active ? glowRgba("violet", 0.28) : glowRgba("violet", 0.14))};
-  border: 1px solid ${(p) => glowRgba("violet", p.$active ? 0.6 : 0.45)};
-  color: ${colors.violet};
-  text-shadow: 0 0 6px rgba(${rgb.violet}, 0.7);
-  transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
-
-  &:hover { background: ${glowRgba("violet", 0.28)}; box-shadow: 0 0 10px ${glowRgba("violet", 0.5)}; }
-  &:active { transform: translateY(1px); }
-
-  [data-theme="light"] & { text-shadow: none; }
-
-  svg { width: 14px; height: 14px; }
-
-  @media (max-width: 768px) {
-    width: 2.75rem;
-    height: 2.75rem;
-    font-size: 1.1875rem;
-    border-radius: 0.625rem;
-  }
-`;
-
-const HeaderRight = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-`;
+import { FsContainer, CtrlBtn, HeaderRight, Grid, Card, CardHeader, CardTitle, StatusBadge, CardBody } from "./LibraryModal.styles";
 
 const SECTIONS = [
   { title: "Component Library", body: "The living library — every component the fleet's editor picker offers, edited live in the real editor. Opens on tinyglobalvillage.com in a new tab; Save keeps a staff draft, Publish ships to the fleet.", status: "live" },
@@ -83,69 +25,6 @@ const SECTIONS = [
   { title: "Glossary", body: "Named TGV concepts — what a term means and where the real thing lives. Explainers, not building blocks: things you compose live in the Sandbox.", status: "live" },
   { title: "Knowledge Library", body: "Long-form references — Human Design corpus, registrar protocols, infra docs.", status: "live" },
 ];
-
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-  max-height: 70vh;
-  overflow-y: auto;
-
-  @media (min-width: 768px) {
-    grid-template-columns: 1fr 1fr;
-  }
-`;
-
-const Card = styled.div`
-  border-radius: 0.75rem;
-  padding: 1rem;
-  background: ${glowRgba("violet", 0.04)};
-  border: 1px solid ${glowRgba("violet", 0.12)};
-  transition: background 0.15s;
-
-  [data-theme="light"] & {
-    background: ${glowRgba("violet", 0.03)};
-    border-color: ${glowRgba("violet", 0.08)};
-  }
-`;
-
-const CardHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-`;
-
-const CardTitle = styled.h3`
-  font-size: 0.875rem;
-  font-weight: 700;
-  margin: 0;
-  color: ${colors.violet};
-`;
-
-const StatusBadge = styled.span<{ $status: string }>`
-  font-size: 0.5625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
-  color: ${(p) =>
-    p.$status === "live" ? colors.green
-    : p.$status === "in progress" ? colors.gold
-    : "var(--t-textFaint)"};
-  background: ${(p) =>
-    p.$status === "live" ? glowRgba("green", 0.1)
-    : p.$status === "in progress" ? glowRgba("gold", 0.1)
-    : "var(--t-inputBg)"};
-`;
-
-const CardBody = styled.p`
-  font-size: 0.75rem;
-  color: var(--t-textMuted);
-  line-height: 1.5;
-  margin: 0;
-`;
 
 export default function LibraryModal({
   onClose,

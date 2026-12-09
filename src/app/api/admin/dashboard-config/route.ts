@@ -15,33 +15,22 @@
 // registry tables trip the cross-bundle is(Column) check anyway (memory
 // feedback_drizzle_turbopack_select_fields). Audit writes use schema.adminAuditLog.
 import { type NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/api-admin";
-import { db, schema } from "@/lib/db-drizzle";
 import { resolveAdminActorId } from "@/lib/admin-actor";
+import {
+  type FlagState,
+  STATES,
+  listFeatureFlags,
+  setFeatureFlag,
+} from "@/lib/dashboard/feature-flags.service";
 
 export const runtime = "nodejs";
-
-type FlagRow = {
-  feature_key: string;
-  state: "off" | "admin" | "on";
-  updated_at: string | Date | null;
-  updated_by: string | null;
-};
-
-const STATES = ["off", "admin", "on"] as const;
-type FlagState = (typeof STATES)[number];
 
 export async function GET(req: NextRequest) {
   const gate = await requireAdmin(req);
   if (gate instanceof NextResponse) return gate;
 
-  const res = await db.execute(sql`
-    SELECT feature_key, state, updated_at, updated_by
-    FROM public.platform_feature_flags
-    ORDER BY feature_key ASC
-  `);
-  const flags = (res as unknown as { rows?: FlagRow[] }).rows ?? [];
+  const flags = await listFeatureFlags();
   return NextResponse.json({ ok: true, flags });
 }
 
@@ -76,34 +65,7 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  const result = await db.transaction(async (tx) => {
-    const prevRes = await tx.execute(sql`
-      SELECT state FROM public.platform_feature_flags WHERE feature_key = ${featureKey}
-    `);
-    const prevState =
-      ((prevRes as unknown as { rows?: { state: string }[] }).rows ?? [])[0]?.state ?? null;
-
-    await tx.execute(sql`
-      INSERT INTO public.platform_feature_flags (feature_key, state, updated_at, updated_by)
-      VALUES (${featureKey}, ${state}, now(), ${gate.username})
-      ON CONFLICT (feature_key) DO UPDATE SET
-        state = EXCLUDED.state,
-        updated_at = now(),
-        updated_by = EXCLUDED.updated_by
-    `);
-
-    await tx.insert(schema.adminAuditLog).values({
-      actorUserId,
-      action: "platform.feature_flag_set",
-      targetType: "feature_flag",
-      targetId: featureKey,
-      before: { state: prevState },
-      after: { state },
-      note: `Dashboard feature '${featureKey}' set ${prevState ?? "(none)"} → ${state} by ${gate.username}`,
-    });
-
-    return { ok: true as const, featureKey, state };
-  });
+  const result = await setFeatureFlag(featureKey, state, actorUserId, gate.username);
 
   return NextResponse.json(result);
 }
