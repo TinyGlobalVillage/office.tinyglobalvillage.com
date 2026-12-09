@@ -15,6 +15,8 @@ export type WatcherConfig = {
   requestTtlMin: number;
   targets: string[];
   follow: Record<string, string[]>;
+  /** Targets the watcher builds only when a deploy asks, never because main moved (deploy-watch.README §Rules). */
+  onRequestOnly: string[];
   /** The self-closing "go direct" route (direct-route-rcs.sh reads this block). */
   directRoute: DirectRouteConfig;
   /** Pipeline alerts (pipeline-alerts.ts, Office's sampler tick). */
@@ -57,6 +59,7 @@ export const WATCHER_DEFAULTS: WatcherConfig = {
   // No followers since the one-build demo (2026-11-21): the demo runs tgv.com's build as a deploy-map rider.
   // Rollback for one release: { "tinyglobalvillage.com": ["demo-hq"] } (demo-parity-deploy.README.md).
   follow: {},
+  onRequestOnly: [],
   directRoute: { hardCapMin: 120, closeWhenIdle: true, closeOnIpChange: true, idleGraceSec: 60, unusedMin: 15, silentMin: 15 },
   alerts: {
     enabled: true, frontDesk: true, email: true, recipients: ["admin@tinyglobalvillage.com"],
@@ -89,6 +92,9 @@ export function sanitizeWatcherConfig(c: Partial<WatcherConfig> | null | undefin
     requestTtlMin: clamp(c?.requestTtlMin, d.requestTtlMin, 5, 240),
     targets,
     follow,
+    onRequestOnly: Array.isArray(c?.onRequestOnly)
+      ? [...new Set(c!.onRequestOnly.filter((t) => typeof t === "string" && SITE_RE.test(t) && (targets.includes(t) || Object.values(follow).some((f) => f.includes(t)))))]
+      : [...d.onRequestOnly],
     directRoute: sanitizeDirectRoute(c?.directRoute),
     alerts: sanitizeAlerts(c?.alerts),
     updatedBy: c?.updatedBy,

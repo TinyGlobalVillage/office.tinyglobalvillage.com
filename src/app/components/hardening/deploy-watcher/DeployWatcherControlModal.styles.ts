@@ -31,3 +31,4 @@ export const Save = styled.button`
   border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
   &:disabled { opacity: 0.4; cursor: default; }
 `;
+export const OnAsk = styled.span`display: inline-flex; align-items: center; gap: 8px; margin-left: auto;`;

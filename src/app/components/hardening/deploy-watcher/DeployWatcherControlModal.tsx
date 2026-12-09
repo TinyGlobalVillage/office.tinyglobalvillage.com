@@ -9,14 +9,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
+import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import ConfirmModal from "../../frontdesk/ConfirmModal";
-import { Body, Rowline, Grid, Field, Label, Num, Pill, Muted, Mono, ErrText, Toggle, TBtn, Save } from "./DeployWatcherControlModal.styles";
+import { Body, Rowline, Grid, Field, Label, Num, Pill, Muted, Mono, ErrText, Toggle, TBtn, Save, OnAsk } from "./DeployWatcherControlModal.styles";
 
 type Config = {
   enabled: boolean; pollSec: number; debounceSec: number; maxBuildsPerHour: number; smokeTimeoutSec: number; requestTtlMin: number;
-  targets: string[]; follow: Record<string, string[]>; updatedBy?: string; updatedAt?: string;
+  targets: string[]; follow: Record<string, string[]>; onRequestOnly: string[]; updatedBy?: string; updatedAt?: string;
 };
 type Health = { online: boolean; host: string | null; at: string | null; enabled: boolean | null; pollSec: number | null };
 type Release = { client: string; follows: string | null; state: string | null; phase: string | null };
@@ -64,6 +65,9 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
     return s < 90 ? `${s}s ago` : s < 5400 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`;
   };
   const enabled = cfg?.enabled ?? true;
+  const onRequest = cfg?.onRequestOnly ?? [];
+  const setOnRequest = (client: string, on: boolean) =>
+    save({ onRequestOnly: on ? [...new Set([...onRequest, client])] : onRequest.filter((c) => c !== client) });
   const dirty = !!cfg && !!draft && NUMS.some((n) => cfg[n.k] !== draft[n.k]);
 
   const sections: HCMSection[] = [
@@ -119,7 +123,7 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
     {
       id: "targets",
       title: "Targets",
-      qmbm: "The apps the watcher builds. A follower rebuilds whenever its target does and is deployed on its own tile. The demo has none since the one-build demo: it runs tgv.com's own build.",
+      qmbm: "The apps the watcher builds. A follower rebuilds whenever its target does and is deployed on its own tile. The demo has none since the one-build demo: it runs tgv.com's own build. \"Build only when a deploy asks\": the watcher stops building that app each time main moves and builds it, at the newest main, the moment a deploy is waiting on it. Use it for an app whose builds mostly never go live; a deploy of that app then waits for its build (about a minute or two) instead of finding one ready.",
       body: (
         <Body>
           {releases.map((r) => (
@@ -128,8 +132,17 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
               {r.follows && <Muted>follows {r.follows}</Muted>}
               <Pill $on={r.state !== "failed" && r.state !== "blocked"}>{r.state ?? "idle"}</Pill>
               {r.phase && <Muted>{r.phase}</Muted>}
+              <OnAsk>
+                <Lightswitch
+                  on={onRequest.includes(r.client)} disabled={busy || !cfg}
+                  ariaLabel={`Build ${r.client} only when a deploy asks`}
+                  onChange={(on) => setOnRequest(r.client, on)}
+                />
+                <Muted>Build only when a deploy asks</Muted>
+              </OnAsk>
             </Rowline>
           ))}
+          {err && <ErrText>{err}</ErrText>}
           <Muted>Targets are edited in data/workshop/deploy-watch.json for now.</Muted>
         </Body>
       ),

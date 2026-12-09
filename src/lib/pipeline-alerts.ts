@@ -132,7 +132,9 @@ function conditions(p: Pipeline, a: PipelineAlertConfig): Condition[] {
   // emails coming in like this when my mac is offline"). Told once, no repeats.
   const pending = p.clients.filter((c) =>
     c.request?.status === "waiting" || c.state === "queued" || c.state === "building" || c.state === "debouncing"
-    || (!!c.mainMono && c.mainMono !== c.stagedMono && c.mainMono !== c.liveMono));
+    // main ahead of what is staged is work waiting only for a target the watcher pre-builds:
+    // one built on request (config onRequestOnly) sits behind main until a deploy asks.
+    || (!p.config.onRequestOnly.includes(c.client) && !!c.mainMono && c.mainMono !== c.stagedMono && c.mainMono !== c.liveMono));
   if (p.config.enabled && !p.health.online && pending.length) {
     const what = pending.map((c) => `${c.client}${c.request?.status === "waiting" ? " (deploy asked)" : ""}`).join(", ");
     out.push({
