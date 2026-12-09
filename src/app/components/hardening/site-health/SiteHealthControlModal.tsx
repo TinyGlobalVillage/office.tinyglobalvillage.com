@@ -11,6 +11,8 @@ import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import type { SiteCounts, SiteHealthConfig, SiteHealthSite, SiteHealthState } from "@/lib/site-health/site-health";
 import { SITE_HEALTH_NAMES } from "@/lib/site-health/site-health";
+import ShipNumbersSection from "./ShipNumbersSection";
+import OutageWriteupsSection from "./OutageWriteupsSection";
 import { Body, Rowline, Spacer, Muted, Warn, Pill, Label, Grid, Field, Num, Text, ScrollX, DataTable, Figure, Card, CardTitle, Bars, BarSlot, BarAll, BarBad, Axis, Bad, Good } from "./SiteHealthControlModal.styles";
 
 const n = (v: number) => v.toLocaleString("en-US");
@@ -278,6 +280,18 @@ export default function SiteHealthControlModal({ onClose }: { onClose: () => voi
           )}
         </Body>
       ),
+    },
+    {
+      id: "writeups",
+      title: "Outage write-ups",
+      qmbm: "After every break users could see, half a page in plain words: what happened, when and for how long, who was affected, why, the one fix, who does it, and whether the fix is done. No blame: the question is what let it happen. A spike in error pages opens a blank one by itself, with the counts and failing paths filled in, and the TIM note names it.",
+      body: <OutageWriteupsSection />,
+    },
+    {
+      id: "shipping",
+      title: "How changes went",
+      qmbm: "Five numbers per app for the last 7 days. Went live: deploys that finished well. Main to live: from the moment a change reached main to the moment it was live. Failed: builds or deploys that stopped with an error, with the most common cause. Back live after a failure: how long until the next good deploy. Builds that never went live: built and staged, then never used. The same lines go out in the Monday note.",
+      body: <ShipNumbersSection />,
     },
     {
       id: "settings",

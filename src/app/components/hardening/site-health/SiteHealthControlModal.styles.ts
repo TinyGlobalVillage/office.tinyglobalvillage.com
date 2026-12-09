@@ -38,3 +38,14 @@ export const BarBad = styled.div`
 export const Axis = styled.div`display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--t-textFaint);`;
 export const Bad = styled.span`color: ${colors.red}; font-weight: 700;`;
 export const Good = styled.span`color: ${colors.green}; font-weight: 700;`;
+
+// Outage write-ups: the editor's fields (the long-text one is the Workshop DB panel's) and a clickable list row.
+export { Area } from "../workshop-db/WorkshopDbControlModal.styles";
+export const Wide = styled(Num)`width: 100%; box-sizing: border-box;`;
+export const RowButton = styled.button`
+  all: unset; cursor: pointer; display: block; width: 100%; font-weight: 650; color: var(--t-text); overflow-wrap: anywhere;
+  &:hover, &:focus-visible { text-decoration: underline; }
+`;
+export const Editor = styled.div`
+  border: 1px solid var(--t-border); border-radius: 0.6rem; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;
+`;
