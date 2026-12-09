@@ -39,6 +39,7 @@ const MeetCaptionsControlModal = dynamic(() => import("../../components/hardenin
 const CallFeaturesControlModal = dynamic(() => import("../../components/hardening/call-features/CallFeaturesControlModal"), { ssr: false });
 const MediaFolderControlModal = dynamic(() => import("../../components/hardening/media-folder/MediaFolderControlModal"), { ssr: false });
 const FailoverControlModal = dynamic(() => import("../../components/hardening/failover/FailoverControlModal"), { ssr: false });
+const SiteHealthControlModal = dynamic(() => import("../../components/hardening/site-health/SiteHealthControlModal"), { ssr: false });
 import AutomationsTab from "../../components/automations/AutomationsTab";
 import type { ShortLink } from "@tgv/module-page-editor/editor/component-library/marketing/link-tools";
 // Heavy feature packages — lazy-loaded so they don't sit in the Utils page's first-load JS.
@@ -1585,6 +1586,20 @@ function UtilsAdlSurface({
                         </HardeningTileSub>
                       </HardeningTile>
                     );
+                    if (tile.type === "site-health") return (
+                      <HardeningTile key={i} type="button" onClick={() => onOpenHardening("site-health")}>
+                        <HardeningTileTop>
+                          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-2px", marginRight: 8 }}>
+                            <path d="M3 12h4l2-6 4 12 2-6h6" />
+                          </svg>
+                          Site health
+                        </HardeningTileTop>
+                        <HardeningTileSub>
+                          How many requests worked on each site, error pages and slow pages, from the web
+                          server&apos;s own log. Success target, spike alert in TIM, Monday summary.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
                     if (tile.type === "failover") return (
                       <HardeningTile key={i} type="button" onClick={() => onOpenHardening("failover")}>
                         <HardeningTileTop>
@@ -1870,7 +1885,7 @@ type DefaultsOverlay = Record<string, Record<string, FieldValue>>;
 
 // Runtime list, not just a union: the ?view= deep-link reader has to validate a
 // string off the URL, and a second hand-kept list would drift.
-const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "fashion-motion", "media-folder", "failover", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
+const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "fashion-motion", "media-folder", "failover", "site-health", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
 type HardeningKind = (typeof HARDENING_KINDS)[number];
 const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health", "parity", "leak-gate"] as const;
 type CockpitFolded = (typeof COCKPIT_FOLDED)[number];
@@ -1932,6 +1947,7 @@ type TileSpec =
   | { type: "privacy" }
   | { type: "fashion-motion" }
   | { type: "failover" }
+  | { type: "site-health" }
   | { type: "keycloak" }
   | { type: "demo-mode" }
   | { type: "tinyurl" }
@@ -1984,7 +2000,7 @@ const SECTIONS: Section[] = [
     kind: "actions", actionIds: ["gitrepo", "gitdelrepo"] },
   { id: "hardening", title: "Hardening", accent: "cyan",
     subtitle: "defensive mechanisms installed on RCS — controls + status + audit log",
-    kind: "tiles", tiles: [{ type: "firewall" }, { type: "media-folder" }, { type: "telephony" }, { type: "tenant-apps" }, { type: "commerce-readiness" }, { type: "member-auth" }, { type: "keycloak" }, { type: "office-staff" }, { type: "mesh-vpn" }, { type: "build-guard" }, { type: "deploy-watcher" }, { type: "privacy" }, { type: "fashion-motion" }, { type: "tsserver" }, { type: "domain-dns" }, { type: "failover" }] },
+    kind: "tiles", tiles: [{ type: "firewall" }, { type: "media-folder" }, { type: "telephony" }, { type: "tenant-apps" }, { type: "commerce-readiness" }, { type: "member-auth" }, { type: "keycloak" }, { type: "office-staff" }, { type: "mesh-vpn" }, { type: "build-guard" }, { type: "deploy-watcher" }, { type: "privacy" }, { type: "fashion-motion" }, { type: "tsserver" }, { type: "domain-dns" }, { type: "failover" }, { type: "site-health" }] },
   { id: "linktools", title: "Link Tools", accent: "cyan",
     subtitle: "shorten URLs and generate scannable QR codes — pair them for printable mini-flyers",
     kind: "tiles", tiles: [{ type: "tinyurl" }, { type: "qrcode" }] },
@@ -2271,6 +2287,10 @@ export default function UtilsPage() {
 
       {openHardening === "failover" && (
         <FailoverControlModal onClose={() => setOpenHardening(null)} />
+      )}
+
+      {openHardening === "site-health" && (
+        <SiteHealthControlModal onClose={() => setOpenHardening(null)} />
       )}
 
       {openHardening === "media-folder" && (
