@@ -20,7 +20,11 @@ export type BuildMemConfig = {
   nightlyNotify: string;
   /** TIM usernames told when it fails or the from-scratch build nears the ceiling. */
   nightlyAlert: string;
+  /** The cmux server is restarted when it holds more than this (checked every 5 minutes). 0 = no cap. */
+  cmuxCapGb: number;
 };
+/** One automatic cmux restart at the memory cap (mono nightly-maint.sh cmux-cap). */
+export type BuildMemCmuxCapRun = { at: string; capMb: number; ran?: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
 export type BuildMemNightlyRun = {
   at: string;
   ok: boolean;
@@ -43,7 +47,7 @@ export type BuildMemApp = {
   cleanTrend?: { t: string; peakMb: number }[];
   cleanPctOfCeiling?: number;
 };
-export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun };
+export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history: BuildMemCmuxCapRun[] } };
 export type BuildMemTextKey = "nightlyApps" | "nightlyNotify" | "nightlyAlert";
 export type BuildMemBoolKey = "cleanRetry" | "nightly" | "nightlyCmux";
 /** Usernames / app names: letters, digits, _ . @ - , space. Mirrors build-mem.mjs NAMES. */
@@ -53,13 +57,16 @@ export type BuildMemNumericKey = "marginPct" | "warnPct" | "ceilingGb";
 export const BUILD_MEM_DEFAULTS: BuildMemConfig = {
   marginPct: 30, warnPct: 80, ceilingGb: 26, cleanRetry: true,
   nightly: true, nightlyCmux: true, nightlyApps: "tinyglobalvillage.com", nightlyNotify: "marmar", nightlyAlert: "refusionist",
+  cmuxCapGb: 8,
 };
+/** cmuxCapGb is 0 (no cap) or inside this range. Mirrors build-mem.mjs CLAMPS.cmuxCapGb. */
+export const CMUX_CAP_RANGE: [number, number] = [2, 32];
 export const BUILD_MEM_CLAMPS: Record<BuildMemNumericKey, [number, number]> = {
   marginPct: [10, 100],
   warnPct: [50, 95],
   ceilingGb: [8, 28],
 };
-export const BUILD_MEM_TUNABLE = ["marginPct", "warnPct", "ceilingGb", "cleanRetry", "nightly", "nightlyCmux", "nightlyApps", "nightlyNotify", "nightlyAlert"] as const;
+export const BUILD_MEM_TUNABLE = ["marginPct", "warnPct", "ceilingGb", "cleanRetry", "nightly", "nightlyCmux", "nightlyApps", "nightlyNotify", "nightlyAlert", "cmuxCapGb"] as const;
 
 /** Coerce anything into a valid config; bad fields fall back to `base`. Same rules as build-mem.mjs. */
 export function coerceBuildMem(raw: unknown, base: BuildMemConfig = BUILD_MEM_DEFAULTS): BuildMemConfig {
@@ -76,6 +83,9 @@ export function coerceBuildMem(raw: unknown, base: BuildMemConfig = BUILD_MEM_DE
       const [lo, hi] = BUILD_MEM_CLAMPS[k];
       out[k] = Math.round(Math.min(hi, Math.max(lo, v)));
     }
+  }
+  if (typeof o.cmuxCapGb === "number" && Number.isFinite(o.cmuxCapGb)) {
+    out.cmuxCapGb = o.cmuxCapGb === 0 ? 0 : Math.round(Math.min(CMUX_CAP_RANGE[1], Math.max(CMUX_CAP_RANGE[0], o.cmuxCapGb)));
   }
   return out;
 }
