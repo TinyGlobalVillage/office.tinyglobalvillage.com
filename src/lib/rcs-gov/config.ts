@@ -25,8 +25,22 @@ export type RcsGovConfig = {
   teglovBuildThreads: number;
   teglovMemHighGB: number;
   teglovMemMaxGB: number;
+  /** Test browser cap (Gio 2026-12-09): close any Playwright/Puppeteer browser open this long. Its own switch. */
+  browserCap: boolean;
+  browserCapMin: number;
 };
-export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric">;
+export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap">;
+
+export type RcsGovBrowser = {
+  pid: number;
+  name: string;
+  user: string | null;
+  lane: string | null;
+  scope: string | null;
+  ageMin: number;
+  mb: number;
+  closing?: boolean | null;
+};
 
 export type RcsGovServer = {
   unit: string;
@@ -57,6 +71,18 @@ export type RcsGovStatus = {
   } | null;
   servers?: RcsGovServer[];
   cpu?: { boxPct: number; capThreads: number; lentToTeglov?: number; highSince: number | null; alerted: boolean } | null;
+  browsers?: {
+    error?: string;
+    enabled?: boolean;
+    capMin?: number;
+    running?: number;
+    mb?: number;
+    oldestMin?: number | null;
+    lastSweepAt?: number;
+    closed24h?: number;
+    lastClosedAt?: number | null;
+    list?: RcsGovBrowser[];
+  } | null;
   teglov?: { running: boolean; busy?: boolean; threads?: number | null; capThreads?: number; build?: boolean; memMb?: number; memHighGB?: number } | null;
 };
 export type RcsGovLogLine = {
@@ -92,6 +118,8 @@ export const DEFAULTS: RcsGovConfig = {
   teglovBuildThreads: 3,
   teglovMemHighGB: 27,
   teglovMemMaxGB: 31,
+  browserCap: true,
+  browserCapMin: 60,
 };
 
 // CLAMPS — mirror rcs-gov.py's CLAMPS (box: 62 GB, prod floor 24 GB). Keep the two in step.
@@ -111,14 +139,16 @@ export const CLAMPS: Record<NumericKey, [number, number]> = {
   teglovBuildThreads: [1, 8],
   teglovMemHighGB: [8, 32],
   teglovMemMaxGB: [10, 34],
+  browserCapMin: [10, 720],
 };
-export const TUNABLE = ["enabled", "metric", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
+export const TUNABLE = ["enabled", "metric", "browserCap", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
 
 /** Coerce anything into a valid config; bad fields fall back to `base`. Same rules as the daemon. */
 export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfig {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out: RcsGovConfig = { ...base };
   if (typeof o.enabled === "boolean") out.enabled = o.enabled;
+  if (typeof o.browserCap === "boolean") out.browserCap = o.browserCap;
   if (o.metric === "workingSet" || o.metric === "current") out.metric = o.metric;
   for (const k of Object.keys(CLAMPS) as NumericKey[]) {
     const v = o[k];

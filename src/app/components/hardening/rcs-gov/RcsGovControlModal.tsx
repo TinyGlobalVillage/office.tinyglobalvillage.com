@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { colors } from "@/app/theme";
 import { Body, Rowline, Spacer, Muted, Warn, Pill, Bar, Fill, Mark, Label, Grid, Field, Num, Table, LogList, LogKind } from "./parts";
 import BuildMemorySection from "./BuildMemorySection";
+import TestBrowserSection from "./TestBrowserSection";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -41,6 +42,7 @@ const FIELDS: { key: NumericKey; label: string; unit: string; hint: string }[] =
   { key: "teglovMemHighGB", label: "Teglov soft memory", unit: "GB", hint: "MemoryHigh for Teglov's model server. The model needs about 25 GB; lower makes it slow." },
   { key: "teglovMemMaxGB", label: "Teglov hard memory", unit: "GB", hint: "MemoryMax for Teglov's model server: the wall." },
 ];
+// browserCapMin has its own field in the Test browsers section, so it is not in the Thresholds grid.
 
 export default function RcsGovControlModal({ onClose }: { onClose: () => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -209,6 +211,14 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
       ),
     },
     {
+      id: "browsers",
+      title: "Test browsers",
+      qmbm: "A test browser is one opened by Playwright or Puppeteer for a browser check, by any lane or teammate. Once one has been open for the set number of minutes it is closed. Only the browser closes: the lane and its tools keep running, and the next browser step opens a fresh one. A check that was in the middle of a page has to start again.",
+      body: !snap || !cfg ? <Muted>Loading…</Muted> : (
+        <TestBrowserSection config={cfg} status={st?.browsers ?? null} busy={busy || !snap.installed} onSave={(patch) => void save(patch)} />
+      ),
+    },
+    {
       id: "build-mem",
       title: "Build memory",
       qmbm: "Each app's build runs under its own memory limit. The limit follows the last clean build's peak plus the margin, so it grows with the app. A build near its limit warns here before one is ever stopped. A build that does hit its limit is rebuilt once on a clean cache.",
@@ -217,7 +227,7 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
     {
       id: "actions",
       title: "Governor log",
-      qmbm: "What the daemon did, newest first: when the pool went over or back under the trigger, each restart (and why that server), holds when nothing was idle, and slice cap changes.",
+      qmbm: "What the daemon did, newest first: when the pool went over or back under the trigger, each restart (and why that server), holds when nothing was idle, slice cap changes, and every test browser it closed.",
       body: (
         <Body>
           {log.length === 0 ? <Muted>Nothing logged yet.</Muted> : (

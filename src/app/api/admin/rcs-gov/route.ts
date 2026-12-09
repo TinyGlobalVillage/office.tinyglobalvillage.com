@@ -1,5 +1,5 @@
 // GET   /api/admin/rcs-gov — Dev Server Pool: config + live status of the rcs-gov daemon
-// PATCH /api/admin/rcs-gov — merge a config update (switch, thresholds, slice caps), clamped
+// PATCH /api/admin/rcs-gov — merge a config update (switch, thresholds, slice caps, test browser cap), clamped
 //
 // The governor itself is a root systemd daemon (mono utils/scripts/build-pipeline/rcs-gov.py);
 // this route only reads its status and edits its config file. See src/lib/rcs-gov/state.ts.
@@ -41,7 +41,12 @@ export async function PATCH(req: NextRequest) {
   const changed = TUNABLE.filter((f) => before[f] !== next[f]);
   if (changed.length) {
     logHardeningAction({
-      action: "enabled" in patch && before.enabled !== next.enabled ? `rcs-gov.switch.${next.enabled ? "on" : "off"}` : "rcs-gov.config.update",
+      action:
+        "enabled" in patch && before.enabled !== next.enabled
+          ? `rcs-gov.switch.${next.enabled ? "on" : "off"}`
+          : "browserCap" in patch && before.browserCap !== next.browserCap
+            ? `rcs-gov.browser-cap.${next.browserCap ? "on" : "off"}`
+            : "rcs-gov.config.update",
       target: null,
       user: gate.username,
       success: true,

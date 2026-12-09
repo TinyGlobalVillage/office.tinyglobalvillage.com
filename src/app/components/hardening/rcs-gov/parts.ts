@@ -52,5 +52,5 @@ export const LogList = styled.ul`
 `;
 export const LogKind = styled.span<{ $k: string }>`
   font-weight: 700; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.04em; min-width: 4rem;
-  color: ${(p) => (p.$k === "restart" || p.$k === "stop" ? colors.gold : p.$k === "error" ? colors.red : p.$k === "calm" ? colors.green : "var(--t-textMuted)")};
+  color: ${(p) => (p.$k === "restart" || p.$k === "stop" || p.$k.startsWith("browser-") ? colors.gold : p.$k === "error" ? colors.red : p.$k === "calm" ? colors.green : "var(--t-textMuted)")};
 `;
