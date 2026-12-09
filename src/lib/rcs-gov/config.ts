@@ -28,8 +28,28 @@ export type RcsGovConfig = {
   /** Test browser cap (Gio 2026-12-09): close any Playwright/Puppeteer browser open this long. Its own switch. */
   browserCap: boolean;
   browserCapMin: number;
+  /** Limits that stop one job (Gio 2026-12-09; mono utils/scripts/build-pipeline/workshop-limits.README.md). */
+  /** All the lanes' Claude sessions together (tgv-lanes.slice), hard. Comes out of the 30 GB budget. */
+  lanesMaxGB: number;
+  /** One lane's Claude session home, hard. Applies to sessions started after a change. */
+  sessionMaxMB: number;
+  /** Everything one lane runs (its work scope), hard. Applies when the lane's work scope is next created. */
+  laneWorkMaxGB: number;
+  /** One dev server, all its memory counted, hard. Applies to dev servers started after a change. */
+  devMaxGB: number;
+  /** Pressure watch: stop the largest heavy job when the workshop stands still. Its own switch. */
+  pressureWatch: boolean;
+  pressurePct: number;
+  pressureSec: number;
 };
-export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap">;
+export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap" | "pressureWatch">;
+
+/** Gio 2026-12-08: "do not raise budget". Lanes + workshop together never pass these (GB: slow-down line / hard). */
+export const BUDGET_HIGH_GB = 28;
+export const BUDGET_MAX_GB = 30;
+
+export type RcsGovLaneSession = { unit: string; lane: string; user: string | null; layout: "old" | "new"; mb: number };
+export type RcsGovStop = { t: number; kind: "limit-stop" | "pressure-stop"; what: string; lane: string | null; mb: number | null; reason: string };
 
 export type RcsGovBrowser = {
   pid: number;
@@ -83,6 +103,27 @@ export type RcsGovStatus = {
     lastClosedAt?: number | null;
     list?: RcsGovBrowser[];
   } | null;
+  lanes?: {
+    installed: boolean;
+    currentMb: number | null;
+    maxMb: number | null;
+    newLayout: number;
+    oldLayout: number;
+    movedThisTick?: number;
+    sessions: RcsGovLaneSession[];
+  } | null;
+  limits?: {
+    budgetHighGB: number;
+    budgetMaxGB: number;
+    appliedHighGB: number;
+    appliedMaxGB: number;
+    /** True while sessions on the old layout still live inside the workshop: it keeps the lanes' unused share. */
+    transition: boolean;
+    work: { unit: string; lane: string; mb: number; maxMb: number | null }[];
+    stops24h: number;
+    lastStops: RcsGovStop[];
+  } | null;
+  pressure?: { error?: string; enabled?: boolean; pct?: number; sec?: number; full10?: number | null; some10?: number | null; since?: number | null; lastStopAt?: number | null } | null;
   teglov?: { running: boolean; busy?: boolean; threads?: number | null; capThreads?: number; build?: boolean; memMb?: number; memHighGB?: number } | null;
 };
 export type RcsGovLogLine = {
@@ -120,6 +161,13 @@ export const DEFAULTS: RcsGovConfig = {
   teglovMemMaxGB: 31,
   browserCap: true,
   browserCapMin: 60,
+  lanesMaxGB: 6,
+  sessionMaxMB: 2048,
+  laneWorkMaxGB: 12,
+  devMaxGB: 8,
+  pressureWatch: true,
+  pressurePct: 20,
+  pressureSec: 30,
 };
 
 // CLAMPS — mirror rcs-gov.py's CLAMPS (box: 62 GB, prod floor 24 GB). Keep the two in step.
@@ -140,8 +188,14 @@ export const CLAMPS: Record<NumericKey, [number, number]> = {
   teglovMemHighGB: [8, 32],
   teglovMemMaxGB: [10, 34],
   browserCapMin: [10, 720],
+  lanesMaxGB: [2, 10],
+  sessionMaxMB: [1024, 6144],
+  laneWorkMaxGB: [2, 24],
+  devMaxGB: [4, 16],
+  pressurePct: [5, 90],
+  pressureSec: [15, 300],
 };
-export const TUNABLE = ["enabled", "metric", "browserCap", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
+export const TUNABLE = ["enabled", "metric", "browserCap", "pressureWatch", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
 
 /** Coerce anything into a valid config; bad fields fall back to `base`. Same rules as the daemon. */
 export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfig {
@@ -149,6 +203,7 @@ export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfi
   const out: RcsGovConfig = { ...base };
   if (typeof o.enabled === "boolean") out.enabled = o.enabled;
   if (typeof o.browserCap === "boolean") out.browserCap = o.browserCap;
+  if (typeof o.pressureWatch === "boolean") out.pressureWatch = o.pressureWatch;
   if (o.metric === "workingSet" || o.metric === "current") out.metric = o.metric;
   for (const k of Object.keys(CLAMPS) as NumericKey[]) {
     const v = o[k];
@@ -159,7 +214,12 @@ export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfi
   }
   if (out.teglovMemMaxGB < out.teglovMemHighGB + 2) out.teglovMemMaxGB = Math.min(CLAMPS.teglovMemMaxGB[1], out.teglovMemHighGB + 2);
   if (out.teglovBuildThreads > out.teglovIdleThreads) out.teglovBuildThreads = out.teglovIdleThreads;
-  if (out.sliceMaxGB < out.sliceHighGB + 2) out.sliceMaxGB = Math.min(CLAMPS.sliceMaxGB[1], out.sliceHighGB + 2);
+  // The budget: the workshop's wall is what is left of 30 GB after the lanes' share; its slow-down line sits 2 GB under.
+  const wall = BUDGET_MAX_GB - out.lanesMaxGB;
+  out.sliceHighGB = Math.min(out.sliceHighGB, wall - 2);
+  out.sliceMaxGB = Math.min(Math.max(out.sliceMaxGB, out.sliceHighGB + 2), wall);
+  out.laneWorkMaxGB = Math.min(out.laneWorkMaxGB, out.sliceMaxGB);
+  out.devMaxGB = Math.min(out.devMaxGB, out.sliceMaxGB);
   if (out.triggerGB > out.sliceHighGB - 2) out.triggerGB = Math.max(CLAMPS.triggerGB[0], out.sliceHighGB - 2);
   return out;
 }

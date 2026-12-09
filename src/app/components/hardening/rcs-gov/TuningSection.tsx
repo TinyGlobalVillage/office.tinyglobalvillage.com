@@ -25,7 +25,7 @@ const Line = styled.div`font-size: 0.8rem; color: var(--t-text);`;
 
 const KNOBS: { key: TuneKnob; label: string; unit: string; hint: string; save: string }[] = [
   { key: "cores", label: "Workshop cores", unit: "cores", hint: "How many of the box's cores all builds, dev servers and lanes may use together. Fewer makes workshop jobs slower, never the live sites.", save: "Save cores" },
-  { key: "memoryGb", label: "Workshop memory", unit: "GB", hint: "Where the workshop starts being slowed down. Its hard stop sits 2 GB above.", save: "Save memory" },
+  { key: "memoryGb", label: "Workshop memory", unit: "GB", hint: "Where the workshop starts being slowed down. Its hard stop sits 2 GB above. The most it can be is 30 GB minus the lane sessions' share minus 2: the 30 GB budget is not raised, and lane sessions get their share first (Limits section).", save: "Save memory" },
   { key: "liveFloorGb", label: "Live floor", unit: "GB", hint: "Memory the live sites, database and phone system keep when the box is squeezed. It only covers what they really use.", save: "Save live floor" },
 ];
 const NAME: Record<TuneKnob, string> = { cores: "Workshop cores", memoryGb: "Workshop memory (GB)", liveFloorGb: "Live floor (GB)" };

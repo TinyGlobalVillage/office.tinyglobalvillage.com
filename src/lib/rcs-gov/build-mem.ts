@@ -47,7 +47,8 @@ export type BuildMemApp = {
   cleanTrend?: { t: string; peakMb: number }[];
   cleanPctOfCeiling?: number;
 };
-export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history: BuildMemCmuxCapRun[] } };
+/** ceilingBoundGb: the most the ceiling may be — 1 GB under the workshop's hard wall (rcs-gov sliceMaxGB). Read-only, never stored. */
+export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history: BuildMemCmuxCapRun[] }; ceilingBoundGb?: number };
 export type BuildMemTextKey = "nightlyApps" | "nightlyNotify" | "nightlyAlert";
 export type BuildMemBoolKey = "cleanRetry" | "nightly" | "nightlyCmux";
 /** Usernames / app names: letters, digits, _ . @ - , space. Mirrors build-mem.mjs NAMES. */
@@ -55,7 +56,7 @@ export const BUILD_MEM_NAMES = /^[A-Za-z0-9_.@, -]{0,200}$/;
 export type BuildMemNumericKey = "marginPct" | "warnPct" | "ceilingGb";
 
 export const BUILD_MEM_DEFAULTS: BuildMemConfig = {
-  marginPct: 30, warnPct: 80, ceilingGb: 26, cleanRetry: true,
+  marginPct: 30, warnPct: 80, ceilingGb: 23, cleanRetry: true,
   nightly: true, nightlyCmux: true, nightlyApps: "tinyglobalvillage.com", nightlyNotify: "marmar", nightlyAlert: "refusionist",
   cmuxCapGb: 8,
 };
