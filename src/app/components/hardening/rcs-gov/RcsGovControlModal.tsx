@@ -10,6 +10,7 @@ import { colors } from "@/app/theme";
 import { Body, Rowline, Spacer, Muted, Warn, Pill, Bar, Fill, Mark, Label, Grid, Field, Num, Table, LogList, LogKind } from "./parts";
 import BuildMemorySection from "./BuildMemorySection";
 import TestBrowserSection from "./TestBrowserSection";
+import TuningSection from "./TuningSection";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -217,6 +218,12 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
       body: !snap || !cfg ? <Muted>Loading…</Muted> : (
         <TestBrowserSection config={cfg} status={st?.browsers ?? null} busy={busy || !snap.installed} onSave={(patch) => void save(patch)} />
       ),
+    },
+    {
+      id: "tuning",
+      title: "Tuning",
+      qmbm: "Every hour the box stores how often the workshop hit its limits and how long the live side had to wait. Once a week a scan turns that into one suggestion per number, or none. Nothing changes by itself: Approve applies the suggestion, Manual silences it until the next scan, and the sliders set a number directly inside fixed bounds. The live floor is memory the live sites, database and phone system keep when the box is squeezed.",
+      body: <TuningSection />,
     },
     {
       id: "build-mem",
