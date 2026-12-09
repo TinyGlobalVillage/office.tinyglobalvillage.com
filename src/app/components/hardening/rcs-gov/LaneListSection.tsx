@@ -13,6 +13,8 @@ import { LANE_LIST_IDLE_RANGE, LANE_LIST_MAX_RECIPIENTS, LANE_LIST_TZ, recipient
 import { Body, Field, Grid, Label, Muted, Num, Pill, Rowline, Spacer, Warn } from "./parts";
 
 const Text = styled(Num)`width: 9rem; text-align: left;`;
+const Time = styled(Num)`width: 8.5rem;`;
+const Zone = styled(Num)`width: 100%; max-width: 16rem; text-align: left;`;
 const Card = styled.div`
   display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem;
   border: 1px solid var(--t-border); border-radius: 0.6rem;
@@ -119,7 +121,7 @@ export default function LaneListSection() {
               </Field>
               <Field>
                 <Label htmlFor={`ll-at-${i}`}>Time of day</Label>
-                <Num id={`ll-at-${i}`} type="time" value={r.at} onChange={(e) => edit(i, { at: e.target.value.slice(0, 5) })} />
+                <Time id={`ll-at-${i}`} type="time" value={r.at} onChange={(e) => edit(i, { at: e.target.value.slice(0, 5) })} />
                 <Muted>In {zone}.</Muted>
               </Field>
               {r.mode === "close" && (
@@ -158,7 +160,7 @@ export default function LaneListSection() {
       <Grid>
         <Field>
           <Label htmlFor="ll-tz">Time zone</Label>
-          <Text id="ll-tz" type="text" value={zone} maxLength={60} onChange={(e) => setTz(e.target.value.trim())} />
+          <Zone id="ll-tz" type="text" value={zone} maxLength={60} onChange={(e) => setTz(e.target.value.trim())} />
           <Muted>The times above are in this zone, e.g. America/Los_Angeles.</Muted>
         </Field>
       </Grid>
