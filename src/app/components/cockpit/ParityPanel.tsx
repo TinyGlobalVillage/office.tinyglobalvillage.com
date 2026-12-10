@@ -3,6 +3,7 @@
 // done on the browser, the desktop app and the mobile app match it with pixel perfection".) The cockpit view of the
 // parity orchestrator (utils/scripts/parity/): drift gauges, the open tasks with the same buttons the alert carries
 // (Fix now starts the owning lane, Snooze 1 hour / 1 day / 1 week), pixel scores per screen, launch holds, and runs.
+// On top sits the screen map (ParityMap): every screen on eight kinds of device, four checks per cell.
 // Warn, never block: the web always deploys. Data: GET /api/parity; buttons: POST /api/parity.
 import { useMemo, useState } from "react";
 import BalancedRows from "@tgv/module-component-library/components/ui/BalancedRows";
@@ -12,11 +13,12 @@ import type { ParityTask } from "@/lib/parity";
 import { Annunciator, Gauge, type Level } from "./instruments";
 import * as S from "./CodeHealthPanel.styles";
 import * as P from "./ParityPanel.styles";
+import ParityMap from "./ParityMap";
 import { useParity } from "./useParity";
 
 const DRIFT = 95;
 const URGENT = 80;
-const PLATFORM_LABEL = { mobile: "Phone app", desktop: "Desktop app" } as const;
+const PLATFORM_LABEL = { web: "Website", mobile: "Phone app", desktop: "Desktop app" } as const;
 const fmtAt = (iso: string | number | undefined) => {
   if (iso === undefined) return "";
   const d = new Date(typeof iso === "number" ? iso * 1000 : iso);
@@ -51,6 +53,7 @@ export default function ParityPanel() {
 
   return (
     <S.Wrap>
+      <ParityMap post={post} busy={!!busy} />
       <S.Card>
         <S.CardTitle>Now · web is the reference · warn, never block</S.CardTitle>
         <BalancedRows itemWidth={192} gap={10}>

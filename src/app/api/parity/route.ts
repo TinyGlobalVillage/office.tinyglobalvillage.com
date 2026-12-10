@@ -1,11 +1,13 @@
 // GET  /api/parity — staff. The Parity panel's data: the orchestrator's ledger (tasks, scores, alerts, matrix),
 //                    its recent runs, and HQ's launch holds (migration 0349, over the internal-secret seam).
+//                    (The screen map itself: GET /api/parity/map; a cell's picture: GET /api/parity/shot.)
 // POST /api/parity — admin. { op: fix|snooze|resolve|reopen, ids: string[], dur?: 1h|1d|1w } → a request file the
-//                    daemon applies; { op: hold|ready|unready|release, key, platform?, note? } → HQ's launch holds.
+//                    daemon applies; { op: approve|unapprove, ids: ["column:row"] } / { op: shoot, ids: [row] } →
+//                    the screen map's own requests; { op: hold|ready|unready|release, key, platform?, note? } → HQ's launch holds.
 import { type NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/api-staff";
 import { requireAdmin } from "@/lib/api-admin";
-import { readLedger, readRuns, requestAction, type ParityAction } from "@/lib/parity";
+import { readLedger, readRuns, requestAction, requestMapAction, type MapAction, type ParityAction } from "@/lib/parity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,10 +34,12 @@ export async function GET(req: NextRequest) {
   const gate = await requireStaff(req);
   if (gate instanceof NextResponse) return gate;
   const [ledger, runs, holds] = await Promise.all([readLedger(), readRuns(), hq("GET")]);
+  delete (ledger as Record<string, unknown>).mapDirty;
   return NextResponse.json({ ok: true, ledger, runs, holds: holds.ok ? holds.holds : [], holdsError: holds.ok ? null : holds.error });
 }
 
 const TASK_OPS = new Set<ParityAction>(["fix", "snooze", "resolve", "reopen"]);
+const MAP_OPS = new Set<MapAction>(["approve", "unapprove", "shoot"]);
 const PLATFORMS = new Set(["web", "mobile", "desktop"]);
 
 export async function POST(req: NextRequest) {
@@ -46,6 +50,11 @@ export async function POST(req: NextRequest) {
   if (TASK_OPS.has(op as ParityAction)) {
     const ids = Array.isArray(b?.ids) ? (b!.ids as unknown[]).map(String) : [];
     const ok = await requestAction(op as ParityAction, ids, typeof b?.dur === "string" ? b.dur : undefined, gate.username);
+    return NextResponse.json({ ok }, { status: ok ? 200 : 400 });
+  }
+  if (MAP_OPS.has(op as MapAction)) {
+    const ids = Array.isArray(b?.ids) ? (b!.ids as unknown[]).map(String) : [];
+    const ok = await requestMapAction(op as MapAction, ids, gate.username);
     return NextResponse.json({ ok }, { status: ok ? 200 : 400 });
   }
   const key = typeof b?.key === "string" ? b.key.slice(0, 80) : "";

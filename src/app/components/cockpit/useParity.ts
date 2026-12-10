@@ -37,7 +37,7 @@ export function useParity() {
     try {
       const r = await fetch("/api/parity", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
-      setNote(r.ok && j.ok !== false ? `${label} — sent${body.op === "fix" || body.op === "snooze" ? "; the orchestrator applies it within 20 s" : ""}` : `${label} failed: ${j.error ?? r.status}`);
+      setNote(r.ok && j.ok !== false ? `${label} — sent${["fix", "snooze", "approve", "unapprove", "shoot"].includes(String(body.op)) ? "; the orchestrator applies it within 20 s" : ""}` : `${label} failed: ${j.error ?? r.status}`);
     } finally {
       setBusy(null);
       setTimeout(() => void load(), 1500);
