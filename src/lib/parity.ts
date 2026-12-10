@@ -70,11 +70,16 @@ const SAFE = /^[A-Za-z0-9_.-]{1,90}(@[A-Za-z0-9_.-]{1,40})?$/;
 /** The picture of one cell: the latest shot, or the approved one. null when the names are not plain or it is not there. */
 export async function readShot(column: string, row: string, which: "shot" | "approved"): Promise<Buffer | null> {
   if (!/^[a-z0-9-]{1,40}$/.test(column) || !SAFE.test(row) || row.includes("..")) return null;
-  try {
-    return await fs.readFile(path.join(PARITY_DIR, which === "approved" ? "baselines" : "shots", column, `${row}.png`));
-  } catch {
-    return null;
+  const dir = path.join(PARITY_DIR, which === "approved" ? "baselines" : "shots", column);
+  // A rig may name a desktop window by its bare key ("landing" for the row "window-landing").
+  for (const name of [row, row.replace(/^window-/, "")]) {
+    try {
+      return await fs.readFile(path.join(dir, `${name}.png`));
+    } catch {
+      /* try the next name */
+    }
   }
+  return null;
 }
 
 /** Approve / un-approve a cell's picture ("column:row"), or shoot rows now. Same request seam as the task buttons. */
