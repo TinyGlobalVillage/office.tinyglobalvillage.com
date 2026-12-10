@@ -133,7 +133,7 @@ export default function ParityMap({ post, busy }: { post: Post; busy: boolean })
               <M.GroupHead>{group} · {rows.length}</M.GroupHead>
               {rows.map((r) => (
                 <Fragment key={r.id}>
-                  <M.RowHead>{r.label}{r.needs?.length ? <small>{r.needs[0]}</small> : null}</M.RowHead>
+                  <M.RowHead>{r.label}{r.drawn === "once" ? <small>drawn once</small> : null}{r.needs?.length ? <small>{r.needs[0]}</small> : null}</M.RowHead>
                   {map.columns.map((c) => {
                     const x = r.cells[c.id] ?? { state: "na" as CellState };
                     const id = `${c.id}:${r.id}`;
@@ -164,7 +164,7 @@ export default function ParityMap({ post, busy }: { post: Post; busy: boolean })
       <S.Faint>Checked {fmtAt(map.at)} · screen list from the code map {fmtAt(map.screensAt)}{error ? ` · last refresh failed: ${error}` : ""}</S.Faint>
 
       {row && col && cell && (
-        <CellDetail row={row} col={col} cell={cell} looks={map.looks} busy={busy} stamp={map.at}
+        <CellDetail row={row} col={col} cell={cell} looks={map.looks} sameBar={map.same ?? 95} busy={busy} stamp={map.at}
           onClose={() => setAddress({ cell: null })}
           act={async (op, ids, label) => { await post({ op, ids }, label); setTimeout(() => void reload(), 4000); }} />
       )}
@@ -183,8 +183,8 @@ export default function ParityMap({ post, busy }: { post: Post; busy: boolean })
   );
 }
 
-function CellDetail({ row, col, cell, looks, busy, stamp, onClose, act }: {
-  row: MapRow; col: MapColumn; cell: MapCell; looks: number; busy: boolean; stamp: string; onClose: () => void;
+function CellDetail({ row, col, cell, looks, sameBar, busy, stamp, onClose, act }: {
+  row: MapRow; col: MapColumn; cell: MapCell; looks: number; sameBar: number; busy: boolean; stamp: string; onClose: () => void;
   act: (op: "approve" | "unapprove" | "shoot", ids: string[], label: string) => Promise<void>;
 }) {
   const parts = cell.devices ? Object.entries(cell.devices) : [["", cell] as [string, MapCell]];
@@ -223,7 +223,7 @@ function CellDetail({ row, col, cell, looks, busy, stamp, onClose, act }: {
           {c.checks ? (
             <M.Checks>
               <M.Check $s={c.checks.parts.s}>
-                <b>1 · {CHECK_NAME.parts}</b><em>{c.checks.parts.s === "none" ? "not checked" : c.checks.parts.s}</em>
+                <b>1 · {CHECK_NAME.parts}</b><em>{c.checks.parts.s === "none" ? "not checked" : c.checks.parts.s === "look" ? "changed" : c.checks.parts.s}</em>
                 <p>{c.checks.parts.why ?? (c.checks.parts.against ? `Held to ${c.checks.parts.against}` : "Held to its own approved list")}{c.checks.parts.of ? ` · ${c.checks.parts.of} parts` : ""}</p>
                 {!!c.checks.parts.missing?.length && <ul>{c.checks.parts.missing.map((m, i) => <li key={i}>{m.kind}: “{m.text}” is missing</li>)}</ul>}
               </M.Check>
@@ -241,6 +241,12 @@ function CellDetail({ row, col, cell, looks, busy, stamp, onClose, act }: {
                 <b>4 · {CHECK_NAME.fresh}</b><em>{c.checks.fresh.s === "none" ? "not checked" : c.checks.fresh.s}</em>
                 <p>{c.checks.fresh.why ?? `Shot ${fmtAt(c.at)}${c.checks.fresh.commit ? ` from ${c.checks.fresh.commit}` : ""}.`}</p>
               </M.Check>
+              {c.checks.same && (
+                <M.Check $s={c.checks.same.s}>
+                  <b>5 · Looks the same</b><em>{c.checks.same.s === "none" ? "not checked" : c.checks.same.s}</em>
+                  <p>{c.checks.same.why ?? `${c.checks.same.pct}% the same as ${c.checks.same.against} (drawn once; bar ${sameBar}%)`}</p>
+                </M.Check>
+              )}
             </M.Checks>
           ) : (
             <S.Faint>{c.note ?? "No shot from this device's rig yet."}{col.rig !== "parity" ? ` Its rig belongs to the ${col.rig} lane.` : ""}</S.Faint>

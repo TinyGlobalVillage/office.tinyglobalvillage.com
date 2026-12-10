@@ -70,12 +70,12 @@ export const DetailHead = styled.div`
   small { display: block; font-size: 0.7rem; font-weight: 400; color: var(--t-textMuted); overflow-wrap: anywhere; }
 `;
 export const Checks = styled.div`display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));`;
-export const Check = styled.div<{ $s: "pass" | "fail" | "none" }>`
+export const Check = styled.div<{ $s: "pass" | "fail" | "none" | "look" }>`
   padding: 0.55rem 0.7rem; border-radius: 0.55rem; background: var(--t-inputBg);
-  border-top: 3px solid ${(p) => (p.$s === "pass" ? colors.green : p.$s === "fail" ? colors.red : "var(--t-borderStrong)")};
+  border-top: 3px solid ${(p) => (p.$s === "pass" ? colors.green : p.$s === "fail" ? colors.red : p.$s === "look" ? DOT.warn : "var(--t-borderStrong)")};
   b { display: block; font-size: 0.78rem; color: var(--t-text); }
   em { font-style: normal; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-    color: ${(p) => (p.$s === "pass" ? colors.green : p.$s === "fail" ? colors.red : "var(--t-textFaint)")}; }
+    color: ${(p) => (p.$s === "pass" ? colors.green : p.$s === "fail" ? colors.red : p.$s === "look" ? DOT.warn : "var(--t-textFaint)")}; }
   p { margin: 0.25rem 0 0; font-size: 0.72rem; color: var(--t-textMuted); overflow-wrap: anywhere; }
   ul { margin: 0.3rem 0 0; padding-left: 1rem; font-size: 0.72rem; color: var(--t-text); overflow-wrap: anywhere; }
 `;

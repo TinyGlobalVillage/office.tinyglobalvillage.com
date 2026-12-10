@@ -31,7 +31,7 @@ export type MapAction = "approve" | "unapprove" | "shoot";
 
 // ── The screen map (Gio 2026-12-09): every screen a row, eight kinds of device the columns, four checks per cell.
 // Written by utils/scripts/parity/checks.mjs as map.json; pictures under shots/<column>/ and baselines/<column>/.
-export type CheckState = "pass" | "fail" | "none";
+export type CheckState = "pass" | "fail" | "none" | "look";
 export type CellState = "ok" | "warn" | "bad" | "stale" | "none" | "na";
 export type MapFinding = { kind: string; what?: string; text: string; by?: string };
 export type MapCell = {
@@ -42,13 +42,16 @@ export type MapCell = {
     fits: { s: CheckState; why?: string; n?: number; findings?: MapFinding[] };
     looks: { s: CheckState; why?: string; pct?: number; worst?: string; accepted?: boolean; was?: number };
     fresh: { s: CheckState; why?: string; commit?: string | null };
+    /** Draw once: the phone app's pane laid over the phone browser's. Only on rows drawn once. */
+    same?: { s: CheckState; why?: string; pct?: number; worst?: string; against?: string };
   };
   devices?: Record<string, MapCell>;
 };
 export type MapColumn = { id: string; label: string; sub: string; size: string; rig: string; engine: string; reference: string | null; platform: ParityPlatform; lane: string | null; devices?: string[]; holdsInstall?: boolean };
-export type MapRow = { id: string; kind: string; label: string; group: string; parent?: string; needs?: string[]; path?: string; component?: string; cells: Record<string, MapCell> };
+export type MapRow = { id: string; kind: string; label: string; group: string; parent?: string; needs?: string[]; drawn?: "once" | "separately"; path?: string; component?: string; cells: Record<string, MapCell> };
 export type ScreenMap = {
-  at: string; screensAt: string | null; codeMapAt: string | null; looks: number;
+  at: string; screensAt: string | null; codeMapAt: string | null; looks: number; same?: number;
+  drawnOnce?: { build: string | null; rows: string[]; listed: string[] } | null;
   columns: MapColumn[]; rows: MapRow[];
   summary: Record<string, Record<CellState, number>>;
   coverage: { mapped: number; total: number; unmapped: number; pct: number; byKind: Record<string, number> };
