@@ -8,12 +8,20 @@ import { colors } from "@/app/theme";
 import Tooltip from "@/app/components/ui/Tooltip";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
-import { BUILD_MEM_NAMES, CMUX_CAP_RANGE, type BuildMemConfig, type BuildMemState, type BuildMemTextKey } from "@/lib/rcs-gov/build-mem";
+import { BUILD_MEM_NAMES, CMUX_CAP_RANGE, CMUX_CEILING_RANGE, CMUX_IDLE_RANGE, type BuildMemConfig, type BuildMemState, type BuildMemTextKey } from "@/lib/rcs-gov/build-mem";
 import { Bar, Body, Field, Fill, Grid, Label, Mark, Muted, Num, Pill, Rowline, Spacer } from "./parts";
 
 const Wide = styled(Num)`width: 100%; max-width: 22rem; text-align: left;`;
 const gb = (mb?: number) => (mb ? `${(mb / 1024).toFixed(1)} GB` : "—");
 const when = (t?: string) => (t ? new Date(t).toLocaleString() : "never");
+/** Epoch seconds → "14:05" today, or the date and the time on another day. */
+const clock = (sec?: number) => {
+  if (!sec) return "";
+  const d = new Date(sec * 1000);
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString()} ${time}`;
+};
+const REASON: Record<string, string> = { cap: "cap", "5am": "postponed 5am restart" };
 
 const TEXT: { key: BuildMemTextKey; label: string; hint: string }[] = [
   { key: "nightlyNotify", label: "Tell in TIM", hint: "Usernames told when it starts and when it is done, so they don't build meanwhile." },
@@ -29,8 +37,18 @@ export default function NightlyRoutineSection({ state, busy, onSave }: { state: 
   const cap = capForm ?? String(cfg.cmuxCapGb);
   const capNum = Number(cap);
   const capValid = cap.trim() !== "" && Number.isInteger(capNum) && (capNum === 0 || (capNum >= CMUX_CAP_RANGE[0] && capNum <= CMUX_CAP_RANGE[1]));
-  const dirty = TEXT.some((f) => cur[f.key] !== cfg[f.key]) || capNum !== cfg.cmuxCapGb;
-  const valid = TEXT.every((f) => BUILD_MEM_NAMES.test(cur[f.key])) && capValid;
+  const [ceilForm, setCeilForm] = useState<string | null>(null);
+  const [idleForm, setIdleForm] = useState<string | null>(null);
+  const ceil = ceilForm ?? String(cfg.cmuxCeilingGb);
+  const ceilNum = Number(ceil);
+  const ceilUnderCap = capValid && capNum > 0 && ceilNum < capNum;
+  const ceilValid = ceil.trim() !== "" && Number.isInteger(ceilNum) && ceilNum >= CMUX_CEILING_RANGE[0] && ceilNum <= CMUX_CEILING_RANGE[1] && !ceilUnderCap;
+  const idle = idleForm ?? String(cfg.cmuxIdleMin);
+  const idleNum = Number(idle);
+  const idleValid = idle.trim() !== "" && Number.isInteger(idleNum) && idleNum >= CMUX_IDLE_RANGE[0] && idleNum <= CMUX_IDLE_RANGE[1];
+  const dirty = TEXT.some((f) => cur[f.key] !== cfg[f.key]) || capNum !== cfg.cmuxCapGb || ceilNum !== cfg.cmuxCeilingGb || idleNum !== cfg.cmuxIdleMin;
+  const valid = TEXT.every((f) => BUILD_MEM_NAMES.test(cur[f.key])) && capValid && ceilValid && idleValid;
+  const wait = state.cmuxWait?.reason ? state.cmuxWait : null;
   const capRuns = (state.cmuxCap?.history ?? []).slice(-5).reverse();
   const run = state.nightly;
   const trends = Object.entries(state.apps).filter(([, a]) => (a.cleanTrend ?? []).length > 0);
@@ -49,6 +67,9 @@ export default function NightlyRoutineSection({ state, busy, onSave }: { state: 
           cmux: {gb(run.cmux.beforeMb)} → {gb(run.cmux.afterMb)}, running tabs {run.cmux.runningBefore ?? "—"} → {run.cmux.runningAfter ?? "—"}, away {run.cmux.downSec ?? "—"}s
           {run.cmux.note ? ` · ${run.cmux.note}` : ""}
         </Muted>
+      )}
+      {run?.cmux?.postponed && (
+        <Muted>cmux: {run.cmux.note ?? "postponed, work was going on"}. It restarts at the first quiet moment.</Muted>
       )}
       {(run?.builds ?? []).map((b) => (
         <Muted key={b.client} style={b.ok ? undefined : { color: colors.red }}>
@@ -80,7 +101,7 @@ export default function NightlyRoutineSection({ state, busy, onSave }: { state: 
         <Tooltip label={cfg.nightlyCmux ? "cmux restart on" : "cmux restart off"}>
           <Lightswitch on={cfg.nightlyCmux} disabled={busy || !cfg.nightly} ariaLabel="Restart cmux in the 5am routine" onChange={(on) => onSave({ nightlyCmux: on })} />
         </Tooltip>
-        <Muted>{cfg.nightlyCmux ? "Restarts cmux first (tabs away about 90 seconds)" : "Leaves cmux running"}</Muted>
+        <Muted>{cfg.nightlyCmux ? "Restarts cmux first, if nobody is working (tabs away about 90 seconds)" : "Leaves cmux running"}</Muted>
       </Rowline>
       <Grid>
         {TEXT.map((f) => (
@@ -93,24 +114,51 @@ export default function NightlyRoutineSection({ state, busy, onSave }: { state: 
       </Grid>
       <Rowline>
         <strong>cmux memory cap</strong>
-        <Pill $tone={cfg.cmuxCapGb === 0 ? "warn" : capRuns[0] && capRuns[0].ok === false ? "critical" : "ok"}>
-          {cfg.cmuxCapGb === 0 ? "No cap" : `Restarts at ${cfg.cmuxCapGb} GB`}
+        <Pill $tone={cfg.cmuxCapGb === 0 || wait ? "warn" : capRuns[0] && capRuns[0].ok === false ? "critical" : "ok"}>
+          {wait ? "Restart waiting" : cfg.cmuxCapGb === 0 ? "No cap" : `Cap ${cfg.cmuxCapGb} GB`}
         </Pill>
-        <Muted>Checked every 5 minutes. Over the cap, cmux gets the same restart as at 5am, at most once an hour. Tabs and their programs stay.</Muted>
+        <Muted>Checked every 5 minutes.</Muted>
       </Rowline>
+      <Muted>
+        Past the cap, cmux is restarted at the first quiet moment, never in the middle of work, and at most once an hour.
+        Past the ceiling while people are still working, {cfg.nightlyAlert ? `the alert list (${cfg.nightlyAlert}) gets` : "the alert list gets"} a chat note and it keeps waiting.
+        Tabs are away about 90 seconds and nothing in them is lost.
+      </Muted>
+      {wait && (
+        <Muted style={{ color: colors.gold }}>
+          {wait.reason === "5am" ? "The 5am restart was postponed. It is waiting for a quiet moment" : "A restart is waiting for a quiet moment"}
+          {wait.since ? ` since ${clock(wait.since)}` : ""}.
+          {wait.why ? ` Why: ${wait.why}.` : ""}
+          {wait.mb ? ` cmux holds ${(wait.mb / 1024).toFixed(1)} GB.` : ""}
+          {wait.alertedAt ? ` A chat note went out at ${clock(wait.alertedAt)}.` : ""}
+          {wait.checkedAt ? ` Last checked ${clock(wait.checkedAt)}.` : ""}
+        </Muted>
+      )}
       <Grid>
         <Field>
           <Label htmlFor="bm-cmuxCapGb">Cap (GB)</Label>
           <Num id="bm-cmuxCapGb" type="number" min={0} max={CMUX_CAP_RANGE[1]} step={1} value={cap} onChange={(e) => setCapForm(e.target.value)} />
           <Muted>{CMUX_CAP_RANGE[0]} to {CMUX_CAP_RANGE[1]} GB, or 0 for no cap.</Muted>
         </Field>
+        <Field>
+          <Label htmlFor="bm-cmuxCeilingGb">Ceiling (GB)</Label>
+          <Num id="bm-cmuxCeilingGb" type="number" min={CMUX_CEILING_RANGE[0]} max={CMUX_CEILING_RANGE[1]} step={1} value={ceil} onChange={(e) => setCeilForm(e.target.value)} />
+          <Muted style={ceilUnderCap ? { color: colors.red } : undefined}>
+            {ceilUnderCap ? "The ceiling cannot be under the cap." : `${CMUX_CEILING_RANGE[0]} to ${CMUX_CEILING_RANGE[1]} GB, never under the cap. Past it, a chat note goes out.`}
+          </Muted>
+        </Field>
+        <Field>
+          <Label htmlFor="bm-cmuxIdleMin">Quiet time (minutes)</Label>
+          <Num id="bm-cmuxIdleMin" type="number" min={CMUX_IDLE_RANGE[0]} max={CMUX_IDLE_RANGE[1]} step={1} value={idle} onChange={(e) => setIdleForm(e.target.value)} />
+          <Muted>{CMUX_IDLE_RANGE[0]} to {CMUX_IDLE_RANGE[1]}. The box is quiet when no Claude session has worked for this long, no tab is in use and nothing is building.</Muted>
+        </Field>
       </Grid>
       {capRuns.length === 0 ? (
-        <Muted>No restart at the cap yet.</Muted>
+        <Muted>No automatic restart yet.</Muted>
       ) : (
         capRuns.map((r) => (
           <Muted key={r.at} style={r.ok === false ? { color: colors.red } : undefined}>
-            {when(r.at)}: {gb(r.beforeMb)} → {gb(r.afterMb)}, running tabs {r.runningBefore ?? "—"} → {r.runningAfter ?? "—"}, away {r.downSec ?? "—"}s
+            {when(r.at)}{r.reason && REASON[r.reason] ? ` (${REASON[r.reason]})` : ""}: {gb(r.beforeMb)} → {gb(r.afterMb)}, running tabs {r.runningBefore ?? "—"} → {r.runningAfter ?? "—"}, away {r.downSec ?? "—"}s
             {r.ok === false ? ` · had a problem${r.note ? `: ${r.note}` : ""}` : ""}
           </Muted>
         ))
@@ -118,10 +166,10 @@ export default function NightlyRoutineSection({ state, busy, onSave }: { state: 
       <Rowline>
         <Spacer />
         <Tooltip label="Reset">
-          <NeonButton disabled={busy || !dirty} onClick={() => { setForm(null); setCapForm(null); }}>Reset</NeonButton>
+          <NeonButton disabled={busy || !dirty} onClick={() => { setForm(null); setCapForm(null); setCeilForm(null); setIdleForm(null); }}>Reset</NeonButton>
         </Tooltip>
         <Tooltip label="Save 5am routine">
-          <NeonButton strong disabled={busy || !dirty || !valid} onClick={() => { onSave({ ...cur, cmuxCapGb: capNum }); setForm(null); setCapForm(null); }}>Save</NeonButton>
+          <NeonButton strong disabled={busy || !dirty || !valid} onClick={() => { onSave({ ...cur, cmuxCapGb: capNum, cmuxCeilingGb: ceilNum, cmuxIdleMin: idleNum }); setForm(null); setCapForm(null); setCeilForm(null); setIdleForm(null); }}>Save</NeonButton>
         </Tooltip>
       </Rowline>
     </Body>

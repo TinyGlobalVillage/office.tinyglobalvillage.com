@@ -1,5 +1,5 @@
 // GET   /api/admin/rcs-gov/build-mem — every app's build memory limit, last peak, clean-build peak
-// PATCH /api/admin/rcs-gov/build-mem — margin, warn line, ceiling, clean retry, the 5am routine's switches + who it tells, the cmux memory cap (clamped)
+// PATCH /api/admin/rcs-gov/build-mem — margin, warn line, ceiling, clean retry, the 5am routine's switches + who it tells, the cmux memory cap, its ceiling and the quiet time (clamped)
 //
 // The numbers come from mono utils/scripts/build-pipeline/build-mem.mjs, which records every build;
 // this route reads them and edits the settings. See src/lib/rcs-gov/build-mem-state.ts.

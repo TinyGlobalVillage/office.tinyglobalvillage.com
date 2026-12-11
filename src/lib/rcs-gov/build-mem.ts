@@ -20,15 +20,21 @@ export type BuildMemConfig = {
   nightlyNotify: string;
   /** TIM usernames told when it fails or the from-scratch build nears the ceiling. */
   nightlyAlert: string;
-  /** The cmux server is restarted when it holds more than this (checked every 5 minutes). 0 = no cap. */
+  /** Past this the cmux server is restarted at the next quiet moment, never mid-work (checked every 5 minutes). 0 = no cap. */
   cmuxCapGb: number;
+  /** Still waiting for a quiet moment and past this: one TIM note to nightlyAlert, and it keeps waiting. Never under the cap. */
+  cmuxCeilingGb: number;
+  /** "Quiet" = no Claude session wrote anything for this many minutes (plus no moving tab, no build or deploy). */
+  cmuxIdleMin: number;
 };
+/** A cmux restart that is waiting for a quiet moment (mono nightly-maint.sh). Absent when nothing waits. Times are epoch seconds. */
+export type BuildMemCmuxWait = { reason?: "cap" | "5am"; why?: string; mb?: number; since?: number; checkedAt?: number; alertedAt?: number };
 /** One automatic cmux restart at the memory cap (mono nightly-maint.sh cmux-cap). */
-export type BuildMemCmuxCapRun = { at: string; capMb: number; ran?: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
+export type BuildMemCmuxCapRun = { at: string; capMb: number; reason?: "cap" | "5am"; ran?: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
 export type BuildMemNightlyRun = {
   at: string;
   ok: boolean;
-  cmux?: { ran: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
+  cmux?: { ran: boolean; postponed?: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
   builds?: { client: string; ok: boolean; peakMb: number; capGb: number; pctOfCeiling: number }[];
 };
 export type BuildMemRun = { t: string; peakMb: number; capGb: number; clean: boolean; killed: boolean; mono: string };
@@ -48,7 +54,7 @@ export type BuildMemApp = {
   cleanPctOfCeiling?: number;
 };
 /** ceilingBoundGb: the most the ceiling may be — 1 GB under the workshop's hard wall (rcs-gov sliceMaxGB). Read-only, never stored. */
-export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history: BuildMemCmuxCapRun[] }; ceilingBoundGb?: number };
+export type BuildMemState = { config: BuildMemConfig; apps: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history: BuildMemCmuxCapRun[] }; cmuxWait?: BuildMemCmuxWait; ceilingBoundGb?: number };
 export type BuildMemTextKey = "nightlyApps" | "nightlyNotify" | "nightlyAlert";
 export type BuildMemBoolKey = "cleanRetry" | "nightly" | "nightlyCmux";
 /** Usernames / app names: letters, digits, _ . @ - , space. Mirrors build-mem.mjs NAMES. */
@@ -58,16 +64,20 @@ export type BuildMemNumericKey = "marginPct" | "warnPct" | "ceilingGb";
 export const BUILD_MEM_DEFAULTS: BuildMemConfig = {
   marginPct: 30, warnPct: 80, ceilingGb: 23, cleanRetry: true,
   nightly: true, nightlyCmux: true, nightlyApps: "tinyglobalvillage.com", nightlyNotify: "marmar", nightlyAlert: "refusionist",
-  cmuxCapGb: 8,
+  cmuxCapGb: 16, cmuxCeilingGb: 20, cmuxIdleMin: 10,
 };
 /** cmuxCapGb is 0 (no cap) or inside this range. Mirrors build-mem.mjs CLAMPS.cmuxCapGb. */
 export const CMUX_CAP_RANGE: [number, number] = [2, 32];
+/** Mirrors build-mem.mjs CLAMPS.cmuxCeilingGb. The ceiling is also never under the cap. */
+export const CMUX_CEILING_RANGE: [number, number] = [4, 40];
+/** Minutes. Mirrors build-mem.mjs CLAMPS.cmuxIdleMin. */
+export const CMUX_IDLE_RANGE: [number, number] = [2, 120];
 export const BUILD_MEM_CLAMPS: Record<BuildMemNumericKey, [number, number]> = {
   marginPct: [10, 100],
   warnPct: [50, 95],
   ceilingGb: [8, 28],
 };
-export const BUILD_MEM_TUNABLE = ["marginPct", "warnPct", "ceilingGb", "cleanRetry", "nightly", "nightlyCmux", "nightlyApps", "nightlyNotify", "nightlyAlert", "cmuxCapGb"] as const;
+export const BUILD_MEM_TUNABLE = ["marginPct", "warnPct", "ceilingGb", "cleanRetry", "nightly", "nightlyCmux", "nightlyApps", "nightlyNotify", "nightlyAlert", "cmuxCapGb", "cmuxCeilingGb", "cmuxIdleMin"] as const;
 
 /** Coerce anything into a valid config; bad fields fall back to `base`. Same rules as build-mem.mjs. */
 export function coerceBuildMem(raw: unknown, base: BuildMemConfig = BUILD_MEM_DEFAULTS): BuildMemConfig {
@@ -87,6 +97,13 @@ export function coerceBuildMem(raw: unknown, base: BuildMemConfig = BUILD_MEM_DE
   }
   if (typeof o.cmuxCapGb === "number" && Number.isFinite(o.cmuxCapGb)) {
     out.cmuxCapGb = o.cmuxCapGb === 0 ? 0 : Math.round(Math.min(CMUX_CAP_RANGE[1], Math.max(CMUX_CAP_RANGE[0], o.cmuxCapGb)));
+  }
+  if (typeof o.cmuxCeilingGb === "number" && Number.isFinite(o.cmuxCeilingGb)) {
+    out.cmuxCeilingGb = Math.round(Math.min(CMUX_CEILING_RANGE[1], Math.max(CMUX_CEILING_RANGE[0], o.cmuxCeilingGb)));
+  }
+  if (out.cmuxCapGb && out.cmuxCeilingGb < out.cmuxCapGb) out.cmuxCeilingGb = out.cmuxCapGb; // the ceiling is never under the cap
+  if (typeof o.cmuxIdleMin === "number" && Number.isFinite(o.cmuxIdleMin)) {
+    out.cmuxIdleMin = Math.round(Math.min(CMUX_IDLE_RANGE[1], Math.max(CMUX_IDLE_RANGE[0], o.cmuxIdleMin)));
   }
   return out;
 }

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { STATE_DIR, readConfig } from "./state";
-import { BUILD_MEM_DEFAULTS, coerceBuildMem, type BuildMemApp, type BuildMemConfig, type BuildMemCmuxCapRun, type BuildMemNightlyRun, type BuildMemState } from "./build-mem";
+import { BUILD_MEM_DEFAULTS, coerceBuildMem, type BuildMemApp, type BuildMemConfig, type BuildMemCmuxCapRun, type BuildMemCmuxWait, type BuildMemNightlyRun, type BuildMemState } from "./build-mem";
 
 export * from "./build-mem";
 
@@ -11,13 +11,15 @@ const FILE = () => path.join(STATE_DIR, "build-mem.json");
 
 export function readBuildMem(): BuildMemState {
   try {
-    const j = JSON.parse(fs.readFileSync(FILE(), "utf8")) as { config?: unknown; apps?: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history?: BuildMemCmuxCapRun[] } };
+    const j = JSON.parse(fs.readFileSync(FILE(), "utf8")) as { config?: unknown; apps?: Record<string, BuildMemApp>; nightly?: BuildMemNightlyRun; cmuxCap?: { history?: BuildMemCmuxCapRun[] }; cmuxWait?: BuildMemCmuxWait };
     const out: BuildMemState = { config: coerceBuildMem(j.config), apps: j.apps && typeof j.apps === "object" ? j.apps : {} };
     // The ceiling follows the workshop's hard wall (same rule as build-mem.mjs ceilingBoundGb): never above wall − 1.
     out.ceilingBoundGb = readConfig().sliceMaxGB - 1;
     if (out.config.ceilingGb > out.ceilingBoundGb) out.config.ceilingGb = out.ceilingBoundGb;
     if (j.nightly && typeof j.nightly === "object") out.nightly = j.nightly;
     if (j.cmuxCap && Array.isArray(j.cmuxCap.history)) out.cmuxCap = { history: j.cmuxCap.history };
+    // A restart that waits for a quiet moment (nightly-maint.sh). Kept on write too, or saving a setting would drop it.
+    if (j.cmuxWait && typeof j.cmuxWait === "object" && !Array.isArray(j.cmuxWait)) out.cmuxWait = j.cmuxWait;
     return out;
   } catch {
     return { config: { ...BUILD_MEM_DEFAULTS }, apps: {} };
