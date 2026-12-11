@@ -1421,7 +1421,7 @@ function UtilsAdlSurface({
                           Deploy Watcher
                         </HardeningTileTop>
                         <HardeningTileSub>
-                          Builds on the Mac whenever main moves and stages the result on RCS. It never
+                          Builds on RCS2 whenever main moves and stages the result. It never
                           promotes: Deploy and Rollback live on the Deploy page. Pause it or tune its timing.
                         </HardeningTileSub>
                       </HardeningTile>
@@ -2125,10 +2125,12 @@ export default function UtilsPage() {
       : openTranscriber === "create" ? "transcriber" : openTranscriber === "browse" ? "transcriptions"
       : openMediaReducer ? "media-reducer" : null);
   // Don't write until the arrival ?view= has been read, or the first render (nothing open yet)
-  // would strip a shared link before it opens.
-  const urlRead = useRef(false);
+  // would strip a shared link before it opens. This is state, not a ref: it has to turn true in
+  // the SAME render that opens the view. As a ref it was already true when React ran the effects
+  // a second time on mount (strict mode) with nothing open yet, and that run stripped the link.
+  const [urlRead, setUrlRead] = useState(false);
   useEffect(() => {
-    if (typeof window === "undefined" || !urlRead.current) return;
+    if (typeof window === "undefined" || !urlRead) return;
     const params = new URLSearchParams(window.location.search);
     const inUrl = params.get("view");
     if (inUrl === currentView) return;
@@ -2139,7 +2141,7 @@ export default function UtilsPage() {
     const cockpitFamily = (v: string | null) => v === "cockpit" || COCKPIT_FOLDED.includes(v as CockpitFolded);
     if (inUrl && currentView && cockpitFamily(inUrl) && cockpitFamily(currentView)) window.history.replaceState({}, "", next);
     else window.history.pushState({}, "", next);
-  }, [currentView]);
+  }, [currentView, urlRead]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2147,7 +2149,7 @@ export default function UtilsPage() {
       const view = new URLSearchParams(window.location.search).get("view");
       if (view) openUtilsView(view);
       else closeAllViews();
-      urlRead.current = true;
+      setUrlRead(true);
     };
     consume();
     window.addEventListener("popstate", consume);
