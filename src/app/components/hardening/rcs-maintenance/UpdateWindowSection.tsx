@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { UpdateRun, UpdateWindowStatus } from "@/lib/rcs-maintenance/update-window";
-import { Body, Rowline, Pill, Muted, ErrText, Grid, Stat, StatLabel, StatValue, TBtn, Input, Table } from "./RcsMaintenanceControlModal.styles";
+import { Body, Rowline, Pill, Muted, ErrText, Grid, Stat, StatLabel, StatValue, TBtn, Input, Table, TableScroll } from "./RcsMaintenanceControlModal.styles";
 
 const when = (t: number | null | undefined) => (t ? new Date(t).toLocaleString() : "—");
 const NEXT_LABEL: Array<[string, string]> = [
@@ -92,22 +92,24 @@ export default function UpdateWindowSection() {
         <Muted>No update has run inside the window yet.</Muted>
       )}
       {st.reboot.needed && st.reboot.pkgs.length > 0 && <Muted>A reboot is waiting on: {st.reboot.pkgs.join(", ")}. It only happens on Gio&apos;s &quot;reboot&quot; cue.</Muted>}
+      <TableScroll>
       <Table>
-        <thead><tr><th>Night</th><th>Packages</th><th>Restarted</th><th>Left for reboot</th><th>Start</th><th /></tr></thead>
+        <thead><tr><th /><th>Night</th><th>Packages</th><th>Restarted</th><th>Left for reboot</th><th>Start</th></tr></thead>
         <tbody>
           {st.runs.map((r, i) => (
             <tr key={r.startedAt}>
+              <td><TBtn $active={open === i} onClick={() => setOpen(open === i ? null : i)}>{open === i ? "Hide" : "Details"}</TBtn></td>
               <td>{when(r.startedAt)}</td>
               <td>{r.packages.length}</td>
               <td>{r.restarted.length}</td>
               <td>{r.deferred.length}</td>
               <td>{waited(r)}</td>
-              <td><TBtn $active={open === i} onClick={() => setOpen(open === i ? null : i)}>{open === i ? "Hide" : "Details"}</TBtn></td>
             </tr>
           ))}
           {st.runs.length === 0 && <tr><td colSpan={6}>Nothing recorded yet.</td></tr>}
         </tbody>
       </Table>
+      </TableScroll>
       {open !== null && st.runs[open] && (
         <Body>
           <Muted>Restarted: {st.runs[open].restarted.join(", ") || "nothing"}</Muted>

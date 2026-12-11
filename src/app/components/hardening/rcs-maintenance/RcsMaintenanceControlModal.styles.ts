@@ -41,8 +41,11 @@ export const Input = styled.input`
   background: var(--t-inputBg); color: var(--t-text); border: 1px solid var(--t-border);
   &:focus { outline: none; border-color: rgba(${rgb.gold}, 0.5); }
 `;
+/** Wraps a table so a narrow screen scrolls it sideways instead of cutting off its last column. */
+export const TableScroll = styled.div`overflow-x: auto; max-width: 100%;`;
 export const Table = styled.table`
   width: 100%; border-collapse: collapse; font-size: 12px;
+  th, td { white-space: nowrap; }
   th { text-align: left; font-weight: 600; color: var(--t-textGhost); padding: 4px 8px 4px 0; border-bottom: 1px solid rgba(${rgb.cyan},0.18); }
   td { padding: 4px 8px 4px 0; border-bottom: 1px solid rgba(${rgb.cyan},0.08); font-variant-numeric: tabular-nums; }
 `;
