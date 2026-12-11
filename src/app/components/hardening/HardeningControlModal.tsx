@@ -72,6 +72,7 @@ export type HardeningControlModalProps = {
 };
 
 import { useState } from "react";
+import Tooltip from "@/app/components/ui/Tooltip";
 import { Sub, Stack, SectionWrap, SectionHeader, SectionTitle, QmbmBubble, QmbmCard } from "./HardeningControlModal.styles";
 
 function Section({ section }: { section: HCMSection }) {
@@ -81,14 +82,15 @@ function Section({ section }: { section: HCMSection }) {
       <SectionHeader>
         <SectionTitle>{section.title}</SectionTitle>
         {section.qmbm && (
-          <QmbmBubble
-            type="button"
-            onClick={() => setOpen(o => !o)}
-            aria-label={`Explain ${section.title}`}
-            title={`Explain ${section.title}`}
-          >
-            ?
-          </QmbmBubble>
+          <Tooltip label="Explain this">
+            <QmbmBubble
+              type="button"
+              onClick={() => setOpen(o => !o)}
+              aria-label={`Explain ${section.title}`}
+            >
+              ?
+            </QmbmBubble>
+          </Tooltip>
         )}
       </SectionHeader>
       {open && section.qmbm && <QmbmCard>{section.qmbm}</QmbmCard>}
@@ -134,14 +136,15 @@ export default function HardeningControlModal(props: HardeningControlModalProps)
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <ModalTitle>{props.title}</ModalTitle>
                 {props.qmbm && (
-                  <QmbmBubble
-                    type="button"
-                    onClick={() => setQmbmOpen(o => !o)}
-                    aria-label={`Explain ${props.title}`}
-                    title={`Explain ${props.title}`}
-                  >
-                    ?
-                  </QmbmBubble>
+                  <Tooltip label="Explain this">
+                    <QmbmBubble
+                      type="button"
+                      onClick={() => setQmbmOpen(o => !o)}
+                      aria-label={`Explain ${props.title}`}
+                    >
+                      ?
+                    </QmbmBubble>
+                  </Tooltip>
                 )}
               </div>
               {props.subtitle && <Sub>{props.subtitle}</Sub>}
