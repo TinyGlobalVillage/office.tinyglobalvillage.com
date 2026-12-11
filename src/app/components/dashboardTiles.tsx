@@ -145,7 +145,7 @@ export const OFFICE_CHILDREN: OfficeChildDef[] = [
   { key: "UtilsCommerceReadiness", title: "Commerce Readiness", subtitle: "in Utils · fleet-wide store audit", parent: "Utils", detail: "commerce-readiness" },
   { key: "UtilsBuildGuard", title: "Build Guard", subtitle: "in Utils · parallel-build safety", parent: "Utils", detail: "build-guard" },
   { key: "UtilsDemoMode", title: "Demo Mode", subtitle: "in Utils · package previews on demo-N", parent: "Utils", detail: "demo-mode" },
-  { key: "UtilsDeployWatcher", title: "Deploy Watcher", subtitle: "in Utils · staged builds on the Mac", parent: "Utils", detail: "deploy-watcher" },
+  { key: "UtilsDeployWatcher", title: "Deploy Watcher", subtitle: "in Utils · staged builds on RCS2", parent: "Utils", detail: "deploy-watcher" },
   { key: "UtilsDomainConsole", title: "Domain Console", subtitle: "in Utils · registrar platform", parent: "Utils", detail: "domain-console" },
   { key: "UtilsDomainDns", title: "Domain DNS", subtitle: "in Utils · Cloudflare zone hardening", parent: "Utils", detail: "domain-dns" },
   { key: "UtilsEsign", title: "E-Sign", subtitle: "in Utils · send documents for signature", parent: "Utils", detail: "esign" },

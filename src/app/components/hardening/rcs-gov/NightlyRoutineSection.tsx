@@ -52,7 +52,7 @@ export default function NightlyRoutineSection({ state, busy, onSave }: { state: 
       )}
       {(run?.builds ?? []).map((b) => (
         <Muted key={b.client} style={b.ok ? undefined : { color: colors.red }}>
-          {b.client}: {b.ok ? "built" : "failed"} · from scratch {gb(b.peakMb)} = {b.pctOfCeiling}% of the {cfg.ceilingGb} GB ceiling
+          {b.client}: {b.ok ? "built" : "failed"} · from scratch {gb(b.peakMb)}{run?.at ? ` on ${new Date(run.at).toLocaleDateString()}` : ""} = {Math.round((b.peakMb / (cfg.ceilingGb * 1024)) * 100)}% of the {cfg.ceilingGb} GB ceiling
         </Muted>
       ))}
       {trends.map(([name, a]) => {

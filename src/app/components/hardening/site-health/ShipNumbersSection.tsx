@@ -21,6 +21,8 @@ function Row({ a }: { a: ShipApp }) {
   );
 }
 
+const span = (days: number) => (days === 1 ? "last day" : `last ${days} days`);
+
 export default function ShipNumbersSection() {
   const [data, setData] = useState<ShipNumbers | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,10 +48,10 @@ export default function ShipNumbersSection() {
   return (
     <Body>
       {error && <Warn>{error}</Warn>}
-      {data.apps.length === 0 ? <Muted>No builds or deploys in the last {data.days} days.</Muted> : (
+      {data.apps.length === 0 ? <Muted>No builds or deploys in the {span(data.days)}.</Muted> : (
         <ScrollX>
           <DataTable>
-            <thead><tr><th>App · last {data.days} days</th><th>Went live</th><th>Main to live</th><th>Failed</th><th>Back live after a failure</th><th>Builds that never went live</th></tr></thead>
+            <thead><tr><th>App · {span(data.days)}</th><th>Went live</th><th>Main to live</th><th>Failed</th><th>Back live after a failure</th><th>Builds that never went live</th></tr></thead>
             <tbody>{data.apps.map((a) => <Row key={a.app} a={a} />)}</tbody>
           </DataTable>
         </ScrollX>

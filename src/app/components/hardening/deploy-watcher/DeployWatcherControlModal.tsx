@@ -1,9 +1,9 @@
 "use client";
 
 // DeployWatcherControlModal — System Hardening surface for the deploy watcher
-// (deploy-watcher, 2026-10-28). The watcher is a launchd agent on the Mac: when
-// main moves for a target it builds on the Mac and STAGES the build on RCS
-// (.next.incoming). Nothing goes live until someone presses Deploy on the
+// (deploy-watcher, 2026-10-28). The watcher is a service on RCS2
+// (tgv-deploy-watch.service): when main moves for a target it builds in the
+// workshop and STAGES the build (.next.incoming). Nothing goes live until someone presses Deploy on the
 // Deploy page (or says "deploy"). This modal pauses it and tunes its timing.
 // Reads/writes /api/hardening/deploy-watcher.
 
@@ -74,12 +74,12 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
     {
       id: "watcher",
       title: "Watcher",
-      qmbm: "A launchd agent on the Mac. When main moves for a target it waits out the quiet period, builds on the Mac and stages the build on RCS. It never promotes — Deploy on the Deploy page (or saying \"deploy\") does. Pausing it stops new builds; anything already staged stays deployable.",
+      qmbm: "A service on RCS2. When main moves for a target it waits out the quiet period, builds in the workshop and stages the build. It never promotes — Deploy on the Deploy page (or saying \"deploy\") does. Pausing it stops new builds; anything already staged stays deployable.",
       body: (
         <Body>
           <Rowline>
             <Pill $on={enabled}>{enabled ? "ENABLED — stages builds when main moves" : "PAUSED — no new builds"}</Pill>
-            <Pill $on={!!health?.online}>{health?.online ? `Online · ${health.host ?? "mac"}` : "Offline"}</Pill>
+            <Pill $on={!!health?.online}>{health?.online ? `Online · ${health.host ?? "RCS2"}` : "Offline"}</Pill>
             <Muted>Last poll {ago(health?.at)}</Muted>
           </Rowline>
           <Toggle>
@@ -87,7 +87,7 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
             <TBtn $active={!enabled} disabled={busy} onClick={() => setAskPause(true)}>Paused</TBtn>
           </Toggle>
           {!health?.online && (
-            <Muted>Offline usually means the Mac is asleep or the agent is not installed (deploy-watch-install.sh). Promote and rollback still work — they run here on RCS.</Muted>
+            <Muted>Offline means the watcher service on RCS2 is not running (tgv-deploy-watch.service). Promote and rollback still work.</Muted>
           )}
           <Muted>Last changed by {cfg?.updatedBy ?? "—"}{cfg?.updatedAt ? ` · ${ago(cfg.updatedAt)}` : ""}.</Muted>
         </Body>
@@ -143,7 +143,7 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
             </Rowline>
           ))}
           {err && <ErrText>{err}</ErrText>}
-          <Muted>Targets are edited in data/workshop/deploy-watch.json for now.</Muted>
+          <Muted>The switch on each row is saved from this panel.</Muted>
         </Body>
       ),
     },
@@ -153,7 +153,7 @@ export default function DeployWatcherControlModal({ onClose }: { onClose: () => 
     <>
       <HardeningControlModal
         title="Deploy Watcher"
-        subtitle="builds on the Mac when main moves · stages, never promotes"
+        subtitle="builds on RCS2 when main moves · stages, never promotes"
         sections={sections}
         auditLogView={<AuditLogTimeline endpoint="/api/hardening/deploy-watcher/audit-log" kinds={["config", "promote", "rollback", "rebuild"]} />}
         onClose={onClose}

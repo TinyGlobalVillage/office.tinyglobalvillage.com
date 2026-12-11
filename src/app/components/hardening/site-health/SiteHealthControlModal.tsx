@@ -24,7 +24,9 @@ const ago = (t?: number | null) => {
 };
 const hourLabel = (t: number) => new Date(t * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
 const dayLabel = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const worked = (v: number | null, target: number) => (v == null ? "No requests yet" : `${v.toFixed(1)} of 1,000 worked; target ${target}`);
+/** A per-1,000 figure: whole numbers plain ("1,000"), one decimal only when there is one ("997.1"). */
+const fig = (v: number) => (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1));
+const worked = (v: number | null, target: number) => (v == null ? "No requests yet" : `${fig(v)} of 1,000 worked; target ${fig(target)}`);
 
 function ErrorBars({ items, label }: { items: { t: number; requests: number; errors: number }[]; label: (t: number) => string }) {
   const maxR = Math.max(1, ...items.map((i) => i.requests));
@@ -200,7 +202,7 @@ export default function SiteHealthControlModal({ onClose }: { onClose: () => voi
                   <Figure $ok={s.success.week == null ? null : s.success.week >= t}>{worked(s.success.week, t)}</Figure>
                   <Rowline>
                     <Pill $tone={s.success.week == null ? "warn" : s.success.week >= t ? "ok" : "critical"}>{s.success.week == null ? "No data" : s.success.week >= t ? "Target held" : "Target missed"}</Pill>
-                    {s.success.worstDay && <Muted>Worst day: {dayLabel(s.success.worstDay.t)} at {s.success.worstDay.per1000.toFixed(1)}</Muted>}
+                    {s.success.worstDay && <Muted>Worst day: {dayLabel(s.success.worstDay.t)} at {fig(s.success.worstDay.per1000)}</Muted>}
                   </Rowline>
                 </Card>
               );
@@ -273,7 +275,7 @@ export default function SiteHealthControlModal({ onClose }: { onClose: () => voi
               <ScrollX>
                 <DataTable>
                   <thead><tr><th>When</th><th>Site</th><th>Error pages</th><th>Requests</th></tr></thead>
-                  <tbody>{state.alerts.slice(0, 8).map((a) => <tr key={`${a.t}${a.site}`}><td>{new Date(a.t * 1000).toLocaleString()}</td><td>{a.site === "*" ? "all sites together" : a.site}</td><td>{n(a.e5)}</td><td>{n(a.r)}</td></tr>)}</tbody>
+                  <tbody>{state.alerts.slice(0, 8).map((a) => <tr key={`${a.t}${a.site}`}><td>{new Date(a.t * 1000).toLocaleString()}</td><td>{a.site === "*" ? "all sites together" : a.site === "(other)" ? "other hosts" : a.site}</td><td>{n(a.e5)}</td><td>{n(a.r)}</td></tr>)}</tbody>
                 </DataTable>
               </ScrollX>
             </>

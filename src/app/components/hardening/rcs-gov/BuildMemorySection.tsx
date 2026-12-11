@@ -18,7 +18,7 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString() : "never");
 const FIELDS: { key: BuildMemNumericKey; label: string; unit: string; hint: string }[] = [
   { key: "marginPct", label: "Margin", unit: "%", hint: "The limit is the last clean build's peak plus this much." },
   { key: "warnPct", label: "Warn at", unit: "%", hint: "A build that peaks at this share of its limit is flagged here and in its deploy log." },
-  { key: "ceilingGb", label: "Ceiling", unit: "GB", hint: "No build limit rises above this. It always stays 1 GB under the workshop's hard wall, whatever is entered: 23 GB while lane sessions keep 6 GB. A from-scratch tinyglobalvillage.com build is about 18 GB today, 78% of 23." },
+  { key: "ceilingGb", label: "Ceiling", unit: "GB", hint: "No build limit rises above this. It always stays 1 GB under the workshop's hard wall, whatever is entered. The newest from-scratch build against it is in the 5am routine below." },
 ];
 
 export default function BuildMemorySection() {

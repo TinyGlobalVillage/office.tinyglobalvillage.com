@@ -112,7 +112,7 @@ export default function TuningSection() {
 
       {f && (
         <Card>
-          <Line><strong>Last {Math.max(1, Math.round(f.hours / 24))} days, measured.</strong></Line>
+          <Line><strong>{Math.round(f.hours / 24) <= 1 ? "Last day" : `Last ${Math.round(f.hours / 24)} days`}, measured.</strong></Line>
           <Line>Workshop: hit its core limit in {f.workshop.capHitPct}% of time slices, stalled on memory {f.workshop.memWaitPct}% of the time, peaked at {f.workshop.peakUsedGb} GB in use, {f.workshop.kills} jobs stopped for memory.</Line>
           <Line>Live side: waited {f.live.cpuWaitPct}% for a core and {f.live.memWaitPct}% for memory, and needed {f.live.peakNeedGb} GB at its highest.</Line>
           <Line>Box: never had less than {f.boxLowestFreeGb ?? "—"} GB free.</Line>
