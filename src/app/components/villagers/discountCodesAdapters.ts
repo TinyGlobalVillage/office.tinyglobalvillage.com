@@ -1,7 +1,9 @@
 // Office's adapters for the shared Codes panels: each proxies to HQ through Office's
 // /api/admin/villagers/* routes (Office holds no Stripe keys).
 import type { PlatformReferralAdapter } from "@tgv/module-component-library/components/discounts/PlatformReferralCodesPanel";
-import type { InviteCodesAdapter, SiteInvite } from "@tgv/module-storefront/components/StorefrontContainer";
+import type {
+  InviteCodesAdapter, SiteInvite, InviteCodeGroup, InviteSuggestion,
+} from "@tgv/module-storefront/components/StorefrontContainer";
 import type { PlatformDiscountAdapter } from "@tgv/module-component-library/components/discounts/PlatformDiscountCodesPanel";
 
 async function jsonOrThrow(r: Response, fallback: string) {
@@ -134,4 +136,22 @@ export const inviteAdapter: InviteCodesAdapter = {
   create: (input, send) => invitePost({ op: "create", input, send }),
   send: async (id) => { await invitePost({ op: "send", id }); },
   setActive: async (id, active) => { await invitePost({ op: "setActive", id, active }); },
+  // Groups ride the same list call; suggestions have their own read (Bring a neighbour → approve here).
+  listGroups: async () =>
+    ((
+      await jsonOrThrow(
+        await fetch("/api/admin/villagers/invite-codes", { cache: "no-store" }),
+        "Failed to load invite groups",
+      )
+    ).groups ?? []) as InviteCodeGroup[],
+  createGroup: async (name) => (await invitePost({ op: "group.create", name })).group as InviteCodeGroup,
+  listSuggestions: async () =>
+    ((
+      await jsonOrThrow(
+        await fetch("/api/admin/villagers/invite-codes/suggestions", { cache: "no-store" }),
+        "Failed to load suggestions",
+      )
+    ).suggestions ?? []) as InviteSuggestion[],
+  approveSuggestion: (id) => invitePost({ op: "suggestion.approve", id }),
+  declineSuggestion: async (id) => { await invitePost({ op: "suggestion.decline", id }); },
 };

@@ -32,6 +32,7 @@ const CockpitModal = dynamic(() => import("../../components/cockpit/CockpitModal
 const FoldingControlModal = dynamic(() => import("../../components/hardening/folding/FoldingControlModal"), { ssr: false });
 const FoldingQuickBar = dynamic(() => import("../../components/hardening/folding/FoldingQuickBar"), { ssr: false });
 const FashionMotionControlModal = dynamic(() => import("../../components/hardening/fashion-motion/FashionMotionControlModal"), { ssr: false });
+const PlaygroundControlModal = dynamic(() => import("../../components/hardening/playground/PlaygroundControlModal"), { ssr: false });
 const PrivacyControlModal = dynamic(() => import("../../components/hardening/privacy/PrivacyControlModal"), { ssr: false });
 const DemoModeControlModal = dynamic(() => import("../../components/dev-tooling/demo-mode/DemoModeControlModal"), { ssr: false });
 const MediaReducerModal = dynamic(() => import("../../components/media-reducer/MediaReducerModal"), { ssr: false });
@@ -1633,6 +1634,22 @@ function UtilsAdlSurface({
                         </HardeningTileSub>
                       </HardeningTile>
                     );
+                    if (tile.type === "playground") return (
+                      <HardeningTile key={i} type="button" onClick={() => onOpenHardening("playground")}>
+                        <HardeningTileTop>
+                          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-2px", marginRight: 8 }}>
+                            <path d="M3 21h18" />
+                            <path d="M5 21V9l7-5 7 5v12" />
+                            <path d="M9 21v-6h6v6" />
+                          </svg>
+                          Playground limits
+                        </HardeningTileTop>
+                        <HardeningTileSub>
+                          Beta members build for free before they publish. Their storage, email and call limits,
+                          when an untouched Playground sleeps, and who is playing — wake or sleep one by hand.
+                        </HardeningTileSub>
+                      </HardeningTile>
+                    );
                     if (tile.type === "fashion-motion") return (
                       <HardeningTile key={i} type="button" onClick={() => onOpenHardening("fashion-motion")}>
                         <HardeningTileTop>
@@ -1885,7 +1902,7 @@ type DefaultsOverlay = Record<string, Record<string, FieldValue>>;
 
 // Runtime list, not just a union: the ?view= deep-link reader has to validate a
 // string off the URL, and a second hand-kept list would drift.
-const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "fashion-motion", "media-folder", "failover", "site-health", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
+const HARDENING_KINDS = ["cockpit", "telephony", "tenant-apps", "member-auth", "office-staff", "mesh-vpn", "firewall", "build-guard", "deploy-watcher", "tsserver", "keycloak", "demo-mode", "domain-dns", "box-usage", "workshop-db", "rcs-gov", "folding", "migration-snapshots", "rcs-maintenance", "pipeline", "pm2", "meet-captions", "call-features", "commerce-readiness", "privacy", "fashion-motion", "playground", "media-folder", "failover", "site-health", "code-health", "parity", "leak-gate"] as const;  // | "postgres" | "ssh" | "nginx" — future
 type HardeningKind = (typeof HARDENING_KINDS)[number];
 const COCKPIT_FOLDED = ["pm2", "box-usage", "workshop-db", "rcs-gov", "migration-snapshots", "pipeline", "rcs-maintenance", "code-health", "parity", "leak-gate"] as const;
 type CockpitFolded = (typeof COCKPIT_FOLDED)[number];
@@ -1946,6 +1963,7 @@ type TileSpec =
   | { type: "pipeline" }
   | { type: "privacy" }
   | { type: "fashion-motion" }
+  | { type: "playground" }
   | { type: "failover" }
   | { type: "site-health" }
   | { type: "keycloak" }
@@ -2000,7 +2018,7 @@ const SECTIONS: Section[] = [
     kind: "actions", actionIds: ["gitrepo", "gitdelrepo"] },
   { id: "hardening", title: "Hardening", accent: "cyan",
     subtitle: "defensive mechanisms installed on RCS — controls + status + audit log",
-    kind: "tiles", tiles: [{ type: "firewall" }, { type: "media-folder" }, { type: "telephony" }, { type: "tenant-apps" }, { type: "commerce-readiness" }, { type: "member-auth" }, { type: "keycloak" }, { type: "office-staff" }, { type: "mesh-vpn" }, { type: "build-guard" }, { type: "deploy-watcher" }, { type: "privacy" }, { type: "fashion-motion" }, { type: "tsserver" }, { type: "domain-dns" }, { type: "failover" }, { type: "site-health" }] },
+    kind: "tiles", tiles: [{ type: "firewall" }, { type: "media-folder" }, { type: "telephony" }, { type: "tenant-apps" }, { type: "commerce-readiness" }, { type: "member-auth" }, { type: "keycloak" }, { type: "office-staff" }, { type: "mesh-vpn" }, { type: "build-guard" }, { type: "deploy-watcher" }, { type: "privacy" }, { type: "fashion-motion" }, { type: "playground" }, { type: "tsserver" }, { type: "domain-dns" }, { type: "failover" }, { type: "site-health" }] },
   { id: "linktools", title: "Link Tools", accent: "cyan",
     subtitle: "shorten URLs and generate scannable QR codes — pair them for printable mini-flyers",
     kind: "tiles", tiles: [{ type: "tinyurl" }, { type: "qrcode" }] },
@@ -2321,6 +2339,9 @@ export default function UtilsPage() {
       )}
       {openHardening === "folding" && (
         <FoldingControlModal onClose={() => setOpenHardening(null)} />
+      )}
+      {openHardening === "playground" && (
+        <PlaygroundControlModal onClose={() => setOpenHardening(null)} />
       )}
       {openHardening === "fashion-motion" && (
         <FashionMotionControlModal onClose={() => setOpenHardening(null)} />
