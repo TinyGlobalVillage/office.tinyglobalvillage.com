@@ -67,7 +67,7 @@ export default function MemoryRecordSection() {
         <>
           <Rowline>
             <Pill $tone={data.recording ? "ok" : "warn"}>{data.recording ? "Recording, one line a minute" : s.lines ? "No new line for 3 minutes" : "Nothing recorded yet"}</Pill>
-            <Muted>{s.lines ? `${s.lines.toLocaleString()} lines · from ${when(s.firstAt)} · last ${when(s.lastAt)}` : "The record starts when the governor is next installed."}{fresh ? "" : " · loading…"}</Muted>
+            <Muted>{s.lines ? `${s.lines.toLocaleString()} ${s.lines === 1 ? "line" : "lines"} · from ${when(s.firstAt)} · last ${when(s.lastAt)}` : "The record starts when the governor is next installed."}{fresh ? "" : " · loading…"}</Muted>
           </Rowline>
           {s.lines > 0 && (
             <>
