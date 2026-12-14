@@ -41,15 +41,26 @@ export type RcsGovConfig = {
   pressureWatch: boolean;
   pressurePct: number;
   pressureSec: number;
+  /** Lanes watch (2026-12-14). The alert is always on; this switch is the STOPPING: idle lanes' browser
+   *  helpers first, then the longest-idle lane. Off until it has been tested. */
+  lanesWatch: boolean;
+  /** Lane sessions' own memory at this % of their limit → one alert (TIM, Mac, governor log). */
+  lanesAlertPct: number;
+  /** Lane sessions standing still this % of the time … */
+  lanesStallPct: number;
+  /** … for this many seconds → the watch acts (or, switched off, only tells). */
+  lanesStallSec: number;
+  /** A lane that worked more recently than this many minutes is never touched. */
+  lanesIdleMin: number;
 };
-export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap" | "pressureWatch">;
+export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap" | "pressureWatch" | "lanesWatch">;
 
 /** Gio 2026-12-08: "do not raise budget". Lanes + workshop together never pass these (GB: slow-down line / hard). */
 export const BUDGET_HIGH_GB = 28;
 export const BUDGET_MAX_GB = 30;
 
 export type RcsGovLaneSession = { unit: string; lane: string; user: string | null; layout: "old" | "new"; mb: number };
-export type RcsGovStop = { t: number; kind: "limit-stop" | "pressure-stop"; what: string; lane: string | null; mb: number | null; reason: string };
+export type RcsGovStop = { t: number; kind: "limit-stop" | "pressure-stop" | "lanes-stop"; what: string; lane: string | null; mb: number | null; reason: string };
 
 export type RcsGovBrowser = {
   pid: number;
@@ -124,6 +135,8 @@ export type RcsGovStatus = {
     lastStops: RcsGovStop[];
   } | null;
   pressure?: { error?: string; enabled?: boolean; pct?: number; sec?: number; full10?: number | null; some10?: number | null; since?: number | null; lastStopAt?: number | null } | null;
+  lanesWatch?: { error?: string; enabled?: boolean; alertPct?: number; stallPct?: number; stallSec?: number; idleMin?: number; ownMb?: number | null; ownPct?: number | null; highSince?: number | null; full10?: number | null; since?: number | null; lastActAt?: number | null } | null;
+  record?: { everySec: number; lastAt: number | null } | null;
   teglov?: { running: boolean; busy?: boolean; threads?: number | null; capThreads?: number; build?: boolean; memMb?: number; memHighGB?: number } | null;
 };
 export type RcsGovLogLine = {
@@ -168,6 +181,11 @@ export const DEFAULTS: RcsGovConfig = {
   pressureWatch: true,
   pressurePct: 20,
   pressureSec: 30,
+  lanesWatch: false,
+  lanesAlertPct: 80,
+  lanesStallPct: 10,
+  lanesStallSec: 30,
+  lanesIdleMin: 10,
 };
 
 // CLAMPS — mirror rcs-gov.py's CLAMPS (box: 62 GB, prod floor 24 GB). Keep the two in step.
@@ -194,8 +212,12 @@ export const CLAMPS: Record<NumericKey, [number, number]> = {
   devMaxGB: [4, 16],
   pressurePct: [5, 90],
   pressureSec: [15, 300],
+  lanesAlertPct: [50, 95],
+  lanesStallPct: [5, 90],
+  lanesStallSec: [15, 300],
+  lanesIdleMin: [5, 240],
 };
-export const TUNABLE = ["enabled", "metric", "browserCap", "pressureWatch", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
+export const TUNABLE = ["enabled", "metric", "browserCap", "pressureWatch", "lanesWatch", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
 
 /** Coerce anything into a valid config; bad fields fall back to `base`. Same rules as the daemon. */
 export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfig {
@@ -204,6 +226,7 @@ export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfi
   if (typeof o.enabled === "boolean") out.enabled = o.enabled;
   if (typeof o.browserCap === "boolean") out.browserCap = o.browserCap;
   if (typeof o.pressureWatch === "boolean") out.pressureWatch = o.pressureWatch;
+  if (typeof o.lanesWatch === "boolean") out.lanesWatch = o.lanesWatch;
   if (o.metric === "workingSet" || o.metric === "current") out.metric = o.metric;
   for (const k of Object.keys(CLAMPS) as NumericKey[]) {
     const v = o[k];

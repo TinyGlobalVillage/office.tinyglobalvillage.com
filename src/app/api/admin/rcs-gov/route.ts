@@ -48,6 +48,8 @@ export async function PATCH(req: NextRequest) {
             ? `rcs-gov.browser-cap.${next.browserCap ? "on" : "off"}`
             : "pressureWatch" in patch && before.pressureWatch !== next.pressureWatch
               ? `rcs-gov.pressure-watch.${next.pressureWatch ? "on" : "off"}`
+              : "lanesWatch" in patch && before.lanesWatch !== next.lanesWatch
+                ? `rcs-gov.lanes-watch.${next.lanesWatch ? "on" : "off"}`
             : "rcs-gov.config.update",
       target: null,
       user: gate.username,

@@ -6,6 +6,8 @@
 //   what a lane runs         → that lane's work scope, with its own hard limit
 //   a dev server             → its own hard limit, all memory counted
 //   pressure watch           → stops the largest heavy job when the workshop stands still
+//   lanes watch (2026-12-14) → alerts when lane sessions near their limit; switched on, it stops idle
+//                              lanes' browser helpers, then the longest-idle lane, when they stand still
 // This shows each number with its bounds, which lanes are on the new layout, and every stop with its reason.
 import { useState } from "react";
 import Tooltip from "@/app/components/ui/Tooltip";
@@ -14,7 +16,7 @@ import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch
 import { BUDGET_MAX_GB, CLAMPS, type NumericKey, type RcsGovConfig, type RcsGovStatus } from "@/lib/rcs-gov/config";
 import { Body, Field, Grid, Label, Muted, Num, Pill, Rowline, Table, Warn } from "./parts";
 
-type Key = "lanesMaxGB" | "sessionMaxMB" | "laneWorkMaxGB" | "devMaxGB" | "pressurePct" | "pressureSec";
+type Key = "lanesMaxGB" | "sessionMaxMB" | "laneWorkMaxGB" | "devMaxGB" | "pressurePct" | "pressureSec" | "lanesAlertPct" | "lanesStallPct" | "lanesStallSec" | "lanesIdleMin";
 const FIELDS: { key: Key; label: string; unit: string; hint: string }[] = [
   { key: "lanesMaxGB", label: "Lane sessions, together", unit: "GB", hint: `Every lane's Claude and its small helpers share this. It comes out of the ${BUDGET_MAX_GB} GB budget first: the workshop gets what is left.` },
   { key: "sessionMaxMB", label: "One lane session", unit: "MB", hint: "The most one lane's Claude session may hold. Applies to sessions started after a change." },
@@ -22,6 +24,10 @@ const FIELDS: { key: Key; label: string; unit: string; hint: string }[] = [
   { key: "devMaxGB", label: "Dev server limit", unit: "GB", hint: "One dev server, all its memory counted. It is restarted cleanly at 85% of this, and stopped at it. New servers only." },
   { key: "pressurePct", label: "Watch acts at", unit: "%", hint: "The share of the time the workshop's programs stand still waiting for memory." },
   { key: "pressureSec", label: "Held for", unit: "s", hint: "How long it must stay that high before the largest heavy job is stopped." },
+  { key: "lanesAlertPct", label: "Lanes alert at", unit: "%", hint: "When the lane sessions' own memory reaches this share of their limit, one alert goes out: TIM, the Mac and the governor log. Always on." },
+  { key: "lanesStallPct", label: "Lanes watch acts at", unit: "%", hint: "The share of the time the lane sessions stand still waiting for memory." },
+  { key: "lanesStallSec", label: "Lanes held for", unit: "s", hint: "How long it must stay that high before the lanes watch acts, or, switched off, tells you." },
+  { key: "lanesIdleMin", label: "Lane counts as idle after", unit: "min", hint: "A lane that worked more recently than this is never touched by the lanes watch." },
 ];
 const gb = (mb?: number | null) => (typeof mb === "number" ? (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`) : "—");
 const when = (t?: number | null) => (t ? new Date(t * 1000).toLocaleString() : "never");
@@ -50,6 +56,7 @@ export default function LimitsSection({
   const lanes = status?.lanes ?? null;
   const limits = status?.limits ?? null;
   const press = status?.pressure ?? null;
+  const lw = status?.lanesWatch ?? null;
   const sessions = lanes?.sessions ?? [];
   const old = sessions.filter((s) => s.layout === "old");
   const stops = limits?.lastStops ?? [];
@@ -68,6 +75,19 @@ export default function LimitsSection({
         </Muted>
       </Rowline>
       {press?.error && <Warn>The pressure watch failed: {press.error}</Warn>}
+      <Rowline>
+        <Tooltip label={config.lanesWatch ? "Lanes watch on" : "Lanes watch off"}>
+          <Lightswitch on={config.lanesWatch} disabled={busy} ariaLabel="When lane sessions stand still, stop idle lanes' browser helpers, then the longest-idle lane" onChange={(on) => onSave({ lanesWatch: on })} />
+        </Tooltip>
+        <Pill $tone={config.lanesWatch ? "ok" : "warn"}>{config.lanesWatch ? `Lanes watch on: ${config.lanesStallPct}% for ${config.lanesStallSec}s` : "Lanes watch: alerts only"}</Pill>
+        <Muted>
+          Lane sessions&apos; own memory: {gb(lw?.ownMb)}{typeof lw?.ownPct === "number" ? ` (${lw.ownPct}% of their limit, alert at ${config.lanesAlertPct}%)` : ""} · standing still now: {typeof lw?.full10 === "number" ? `${lw.full10.toFixed(0)}%` : "—"}
+          {lw?.since ? ` (high since ${when(lw.since)})` : ""} · last act {when(lw?.lastActAt)}
+        </Muted>
+      </Rowline>
+      <Muted>Switched on, the lanes watch frees memory gentlest first: the browser helpers of lanes idle {config.lanesIdleMin} minutes or longer (the lane keeps running), and only when none is left, the longest-idle lane itself (its conversation is kept). It never stops the dispatcher or a lane in use. Every alert and stop goes to TIM, the Mac and the governor log.</Muted>
+      {lw?.error && <Warn>The lanes watch failed: {lw.error}</Warn>}
+      {lw?.highSince && <Warn>Lane sessions have been over {config.lanesAlertPct}% of their limit since {when(lw.highSince)}. Close lanes that are done, or raise the limit below.</Warn>}
       {lanes && !lanes.installed && <Warn>The lanes&apos; home is not installed on this box, so lane sessions still start inside the workshop. Run <code>rcs-gov.py install</code>.</Warn>}
 
       <Muted>
@@ -109,7 +129,7 @@ export default function LimitsSection({
             <tr key={`${s.t}-${i}`}>
               <td>{when(s.t)}</td>
               <td>{s.lane ?? "—"}</td>
-              <td>{s.kind === "pressure-stop" ? "Pressure watch" : "Its own limit"}</td>
+              <td>{s.kind === "pressure-stop" ? "Pressure watch" : s.kind === "lanes-stop" ? "Lanes watch" : "Its own limit"}</td>
               <td>{s.reason}</td>
             </tr>
           ))}
