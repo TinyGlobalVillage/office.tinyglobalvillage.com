@@ -12,6 +12,9 @@ const TGV_PACKAGES = Object.keys(
 ).filter((name) => name.startsWith("@tgv/") && !SERVER_EXTERNAL_TGV.has(name));
 
 const nextConfig: NextConfig = {
+  // Next 16.5 writes an AGENTS.md into the app on every `next dev` and adds upgrade reminders to it.
+  // Off: our agent rules live in CLAUDE.md, and the file would sit uncommitted in every lane (2026-12-14).
+  agentRules: false,
   compiler: {
     styledComponents: true,
   },
@@ -26,6 +29,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   experimental: {
+    agentUpgrade: false,
     optimizePackageImports: TGV_PACKAGES,
     proxyClientMaxBodySize: "500mb",
     serverActions: {
