@@ -7,7 +7,7 @@ import { HISTORY_RANGES, summarize, type HistoryGroup, type HistoryRange, type H
 
 export * from "./history";
 
-function linesSince(file: string, since: number): HistoryRawLine[] {
+export function linesSince(file: string, since: number): HistoryRawLine[] {
   let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
@@ -25,6 +25,15 @@ function linesSince(file: string, since: number): HistoryRawLine[] {
     }
   }
   return out;
+}
+
+/** The lines of the record for a range, newest file first, reaching into the rotated file when needed. */
+export function recordLines(sec: number): HistoryRawLine[] {
+  const now = Math.floor(Date.now() / 1000);
+  const file = path.join(STATE_DIR, "history.jsonl");
+  let lines = linesSince(file, now - sec);
+  if (!lines.length || lines[0].t > now - sec + 600) lines = [...linesSince(`${file}.1`, now - sec), ...lines];
+  return lines;
 }
 
 export function readHistory(group: HistoryGroup, range: HistoryRange): HistoryReply {

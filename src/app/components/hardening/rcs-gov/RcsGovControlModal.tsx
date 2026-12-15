@@ -13,6 +13,7 @@ import LaneListSection from "./LaneListSection";
 import TestBrowserSection from "./TestBrowserSection";
 import LimitsSection from "./LimitsSection";
 import MemoryRecordSection from "./MemoryRecordSection";
+import CallRecordSection from "./CallRecordSection";
 import TuningSection from "./TuningSection";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
@@ -227,6 +228,12 @@ export default function RcsGovControlModal({ onClose }: { onClose: () => void })
       title: "Memory record",
       qmbm: "Once a minute the governor writes down how much memory the lane sessions and the workshop hold, how long their programs stood still waiting for memory, how often they had to re-read files from disk, and whether anything was stopped. This keeps up to a month of it. Highest use plus 25% is the room a limit needs to stay clear of its wall. Nothing here changes a limit.",
       body: <MemoryRecordSection />,
+    },
+    {
+      id: "calls",
+      title: "Call record",
+      qmbm: "Once a minute the governor writes down how many calls and people are on the call server, how much processor and memory the call programs used, and how much the box sent and received over the network. From that it works out what one person on a call costs. Pages that only show who is present are not counted as calls. Nothing here changes a limit.",
+      body: <CallRecordSection />,
     },
     {
       id: "browsers",
