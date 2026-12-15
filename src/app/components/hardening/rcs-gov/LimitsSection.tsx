@@ -16,7 +16,7 @@ import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch
 import { BUDGET_MAX_GB, CLAMPS, type NumericKey, type RcsGovConfig, type RcsGovStatus } from "@/lib/rcs-gov/config";
 import { Body, Field, Grid, Label, Muted, Num, Pill, Rowline, Table, Warn } from "./parts";
 
-type Key = "lanesMaxGB" | "sessionMaxMB" | "laneWorkMaxGB" | "devMaxGB" | "pressurePct" | "pressureSec" | "lanesAlertPct" | "lanesStallPct" | "lanesStallSec" | "lanesIdleMin";
+type Key = "lanesMaxGB" | "sessionMaxMB" | "laneWorkMaxGB" | "devMaxGB" | "pressurePct" | "pressureSec" | "lanesAlertPct" | "lanesStallPct" | "lanesStallSec" | "lanesIdleMin" | "lanesRereads";
 const FIELDS: { key: Key; label: string; unit: string; hint: string }[] = [
   { key: "lanesMaxGB", label: "Lane sessions, together", unit: "GB", hint: `Every lane's Claude and its small helpers share this. It comes out of the ${BUDGET_MAX_GB} GB budget first: the workshop gets what is left.` },
   { key: "sessionMaxMB", label: "One lane session", unit: "MB", hint: "The most one lane's Claude session may hold. Applies to sessions started after a change." },
@@ -26,6 +26,7 @@ const FIELDS: { key: Key; label: string; unit: string; hint: string }[] = [
   { key: "pressureSec", label: "Held for", unit: "s", hint: "How long it must stay that high before the largest heavy job is stopped." },
   { key: "lanesAlertPct", label: "Lanes alert at", unit: "%", hint: "When the lane sessions' own memory reaches this share of their limit, one alert goes out: TIM, the Mac and the governor log. Always on." },
   { key: "lanesStallPct", label: "Lanes watch acts at", unit: "%", hint: "The share of the time the lane sessions stand still waiting for memory." },
+  { key: "lanesRereads", label: "Or re-reads from disk at", unit: "/s", hint: "The lane sessions can be short of memory without standing still: they keep re-reading their own files from disk. Normal is under 3 a second. 0 switches this off." },
   { key: "lanesStallSec", label: "Lanes held for", unit: "s", hint: "How long it must stay that high before the lanes watch acts, or, switched off, tells you." },
   { key: "lanesIdleMin", label: "Lane counts as idle after", unit: "min", hint: "A lane that worked more recently than this is never touched by the lanes watch." },
 ];
