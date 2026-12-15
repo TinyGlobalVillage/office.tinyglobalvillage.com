@@ -64,7 +64,7 @@
     "livekit-client": "^2.26.3",
     "livekit-server-sdk": "^2.20.2",
     "luxon": "^3.5.0",
-    "next": "^16.4.6",
+    "next": "^16.5.1",
     "next-auth": "5.0.0-beta.32",
     "nodemailer": "^10.6.7",
     "pdfjs-dist": "^6.5.438",
@@ -73,8 +73,8 @@
     "playwright-core": "1.59.1",
     "prettier": "^3.8.2",
     "qrcode": "^1.5.4",
-    "react": "19.2.5",
-    "react-dom": "19.2.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "sharp": "^0.34.5",
     "sip.js": "^0.21.2",
     "styled-components": "^6.7.0",
@@ -91,7 +91,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.4",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^6.0.2"
   }
 }
