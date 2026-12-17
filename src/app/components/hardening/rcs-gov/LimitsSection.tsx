@@ -93,7 +93,7 @@ export default function LimitsSection({
       {lanes && !lanes.installed && <Warn>The lanes&apos; home is not installed on this box, so lane sessions still start inside the workshop. Run <code>rcs-gov.py install</code>.</Warn>}
 
       <Muted>
-        The budget is {BUDGET_MAX_GB} GB for everything the workshop side runs and it is not raised. Lane sessions take {config.lanesMaxGB} GB of it, so the workshop&apos;s hard wall is {wall} GB and builds may use up to {wall - 1} GB. The newest from-scratch build against that ceiling is shown under Build memory, in the 5am routine.
+        The budget is {BUDGET_MAX_GB} GB for everything the workshop side runs (raised from 30 on 2026-12-17 so a tgv.com build fits). Lane sessions take {config.lanesMaxGB} GB of it, so the workshop&apos;s hard wall is {wall} GB and builds may use up to {wall - 1} GB. The newest from-scratch build against that ceiling is shown under Build memory, in the 5am routine.
         {limits?.transition ? ` Right now the workshop is at ${limits.appliedHighGB}/${limits.appliedMaxGB} GB: ${old.length} lane session${old.length === 1 ? "" : "s"} started before the change still live inside it, so it keeps the part of the lanes' share that is not used yet. It drops to ${config.sliceHighGB}/${config.sliceMaxGB} GB when the last of them is restarted.` : ""}
       </Muted>
 

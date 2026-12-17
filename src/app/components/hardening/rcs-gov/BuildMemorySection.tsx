@@ -112,8 +112,8 @@ export default function BuildMemorySection() {
                   <td>{h.name}</td>
                   <td>{gb(h.peakMb)}</td>
                   <td>{h.capGb} GB</td>
-                  <td style={{ color: h.killed ? colors.red : h.clean ? colors.gold : colors.green }}>
-                    {h.killed ? "stopped at its limit" : h.clean ? "passed (clean build)" : "passed"}
+                  <td style={{ color: h.killed || h.stopped ? colors.red : h.clean ? colors.gold : colors.green }}>
+                    {h.stopped ? "stopped by the memory governor" : h.killed ? "stopped at its limit" : h.clean ? "passed (clean build)" : "passed"}
                   </td>
                 </tr>
               ))}

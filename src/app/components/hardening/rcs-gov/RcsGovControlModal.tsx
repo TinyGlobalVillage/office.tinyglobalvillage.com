@@ -38,7 +38,7 @@ const FIELDS: { key: NumericKey; label: string; unit: string; hint: string }[] =
   { key: "devSharePct", label: "Dev server share", unit: "%", hint: "Each dev server may use this share of the slice soft cap before it restarts. A build that needs the room pauses dev servers. New servers only." },
   { key: "floorMB", label: "Floor", unit: "MB", hint: "Guaranteed memory per dev server (its MemoryLow). New servers only." },
   { key: "sliceHighGB", label: "Slice soft cap", unit: "GB", hint: "Where the workshop starts being slowed down. Never above the hard cap minus 2." },
-  { key: "sliceMaxGB", label: "Slice hard cap", unit: "GB", hint: "The workshop's wall. Never above 30 GB minus the lane sessions' share (Limits section)." },
+  { key: "sliceMaxGB", label: "Slice hard cap", unit: "GB", hint: "The workshop's wall. Never above the 36 GB budget minus the lane sessions' share (Limits section)." },
   { key: "cpuCapThreads", label: "CPU cap", unit: "threads", hint: "Most CPU threads the workshop may use at once (0 = no cap). Production keeps the rest." },
   { key: "cpuAlertPct", label: "CPU alert at", unit: "%", hint: "Raise an alert when the whole box stays at or above this." },
   { key: "cpuAlertMin", label: "CPU alert after", unit: "min", hint: "How long it must stay that high before the alert." },

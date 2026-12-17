@@ -44,7 +44,8 @@ export type BuildMemNightlyRun = {
   cmux?: { ran: boolean; postponed?: boolean; ok?: boolean; note?: string; beforeMb?: number; afterMb?: number; runningBefore?: number; runningAfter?: number; downSec?: number };
   builds?: { client: string; ok: boolean; peakMb: number; capGb: number; pctOfCeiling: number }[];
 };
-export type BuildMemRun = { t: string; peakMb: number; capGb: number; clean: boolean; killed: boolean; mono: string };
+/** stopped = the memory governor stopped it (not its own limit). wallMb = the workshop's slow-down line at that build. */
+export type BuildMemRun = { t: string; peakMb: number; capGb: number; clean: boolean; killed: boolean; stopped?: boolean; wallMb?: number; mono: string };
 export type BuildMemApp = {
   capGb?: number;
   lastPeakMb?: number;
@@ -55,6 +56,10 @@ export type BuildMemApp = {
   cleanAt?: string;
   kills?: number;
   lastKillAt?: string;
+  /** Builds the memory governor stopped, and the workshop's slow-down line (MB) the percentages are measured against. */
+  govStops?: number;
+  lastGovStopAt?: string;
+  wallMb?: number;
   history?: BuildMemRun[];
   /** One reading per from-scratch build (the growth line). */
   cleanTrend?: { t: string; peakMb: number }[];

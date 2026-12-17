@@ -29,7 +29,7 @@ export type RcsGovConfig = {
   browserCap: boolean;
   browserCapMin: number;
   /** Limits that stop one job (Gio 2026-12-09; mono utils/scripts/build-pipeline/workshop-limits.README.md). */
-  /** All the lanes' Claude sessions together (tgv-lanes.slice), hard. Comes out of the 30 GB budget. */
+  /** All the lanes' Claude sessions together (tgv-lanes.slice), hard. Comes out of the 36 GB budget. */
   lanesMaxGB: number;
   /** One lane's Claude session home, hard. Applies to sessions started after a change. */
   sessionMaxMB: number;
@@ -59,9 +59,10 @@ export type RcsGovConfig = {
 };
 export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap" | "pressureWatch" | "lanesWatch">;
 
-/** Gio 2026-12-08: "do not raise budget". Lanes + workshop together never pass these (GB: slow-down line / hard). */
-export const BUDGET_HIGH_GB = 28;
-export const BUDGET_MAX_GB = 30;
+/** Lanes + workshop together never pass these (GB: slow-down line / hard). Mirrors rcs-gov.py.
+ *  Gio 2026-12-08: "do not raise budget" (28/30). Gio 2026-12-17 raised it to 34/36 so a tgv.com build fits (22/24 GB beside the lanes' 10). */
+export const BUDGET_HIGH_GB = 34;
+export const BUDGET_MAX_GB = 36;
 
 export type RcsGovLaneSession = { unit: string; lane: string; user: string | null; layout: "old" | "new"; mb: number };
 export type RcsGovStop = { t: number; kind: "limit-stop" | "pressure-stop" | "lanes-stop"; what: string; lane: string | null; mb: number | null; reason: string };
@@ -247,7 +248,7 @@ export function coerce(raw: unknown, base: RcsGovConfig = DEFAULTS): RcsGovConfi
   }
   if (out.teglovMemMaxGB < out.teglovMemHighGB + 2) out.teglovMemMaxGB = Math.min(CLAMPS.teglovMemMaxGB[1], out.teglovMemHighGB + 2);
   if (out.teglovBuildThreads > out.teglovIdleThreads) out.teglovBuildThreads = out.teglovIdleThreads;
-  // The budget: the workshop's wall is what is left of 30 GB after the lanes' share; its slow-down line sits 2 GB under.
+  // The budget: the workshop's wall is what is left of the budget after the lanes' share; its slow-down line sits 2 GB under.
   const wall = BUDGET_MAX_GB - out.lanesMaxGB;
   out.sliceHighGB = Math.min(out.sliceHighGB, wall - 2);
   out.sliceMaxGB = Math.min(Math.max(out.sliceMaxGB, out.sliceHighGB + 2), wall);
