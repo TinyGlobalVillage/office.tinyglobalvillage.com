@@ -54,6 +54,8 @@ export type RcsGovConfig = {
   lanesIdleMin: number;
   /** Lanes watch also acts when the lane sessions re-read their own files from disk this many times a second (0 = not used). */
   lanesRereads: number;
+  /** The cmux server holding this many GB → one alert (TIM, Mac, governor log). 0 = no alert. */
+  cmuxAlertGB: number;
 };
 export type NumericKey = Exclude<keyof RcsGovConfig, "enabled" | "metric" | "browserCap" | "pressureWatch" | "lanesWatch">;
 
@@ -137,6 +139,8 @@ export type RcsGovStatus = {
     lastStops: RcsGovStop[];
   } | null;
   pressure?: { error?: string; enabled?: boolean; pct?: number; sec?: number; full10?: number | null; some10?: number | null; since?: number | null; lastStopAt?: number | null } | null;
+  /** The cmux server's memory (rcs-gov reads it every tick). */
+  cmux?: { error?: string; pid?: number | null; mb?: number | null; alertGb?: number; alerted?: boolean } | null;
   lanesWatch?: { error?: string; enabled?: boolean; alertPct?: number; stallPct?: number; stallSec?: number; idleMin?: number; rereadsAt?: number; rereads?: number | null; ownMb?: number | null; ownPct?: number | null; highSince?: number | null; full10?: number | null; since?: number | null; lastActAt?: number | null } | null;
   record?: { everySec: number; lastAt: number | null } | null;
   teglov?: { running: boolean; busy?: boolean; threads?: number | null; capThreads?: number; build?: boolean; memMb?: number; memHighGB?: number } | null;
@@ -189,6 +193,7 @@ export const DEFAULTS: RcsGovConfig = {
   lanesStallSec: 30,
   lanesIdleMin: 10,
   lanesRereads: 1000,
+  cmuxAlertGB: 4,
 };
 
 // CLAMPS — mirror rcs-gov.py's CLAMPS (box: 62 GB, prod floor 24 GB). Keep the two in step.
@@ -220,6 +225,7 @@ export const CLAMPS: Record<NumericKey, [number, number]> = {
   lanesStallSec: [15, 300],
   lanesIdleMin: [5, 240],
   lanesRereads: [0, 50000],
+  cmuxAlertGB: [0, 32],
 };
 export const TUNABLE = ["enabled", "metric", "browserCap", "pressureWatch", "lanesWatch", ...(Object.keys(CLAMPS) as NumericKey[])] as const;
 

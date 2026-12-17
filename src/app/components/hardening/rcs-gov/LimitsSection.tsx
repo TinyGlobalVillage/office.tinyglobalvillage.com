@@ -16,7 +16,7 @@ import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch
 import { BUDGET_MAX_GB, CLAMPS, type NumericKey, type RcsGovConfig, type RcsGovStatus } from "@/lib/rcs-gov/config";
 import { Body, Field, Grid, Label, Muted, Num, Pill, Rowline, Table, Warn } from "./parts";
 
-type Key = "lanesMaxGB" | "sessionMaxMB" | "laneWorkMaxGB" | "devMaxGB" | "pressurePct" | "pressureSec" | "lanesAlertPct" | "lanesStallPct" | "lanesStallSec" | "lanesIdleMin" | "lanesRereads";
+type Key = "lanesMaxGB" | "sessionMaxMB" | "laneWorkMaxGB" | "devMaxGB" | "pressurePct" | "pressureSec" | "lanesAlertPct" | "lanesStallPct" | "lanesStallSec" | "lanesIdleMin" | "lanesRereads" | "cmuxAlertGB";
 const FIELDS: { key: Key; label: string; unit: string; hint: string }[] = [
   { key: "lanesMaxGB", label: "Lane sessions, together", unit: "GB", hint: `Every lane's Claude and its small helpers share this. It comes out of the ${BUDGET_MAX_GB} GB budget first: the workshop gets what is left.` },
   { key: "sessionMaxMB", label: "One lane session", unit: "MB", hint: "The most one lane's Claude session may hold. Applies to sessions started after a change." },
@@ -29,6 +29,7 @@ const FIELDS: { key: Key; label: string; unit: string; hint: string }[] = [
   { key: "lanesRereads", label: "Or re-reads from disk at", unit: "/s", hint: "The lane sessions can be short of memory without standing still: they keep re-reading their own files from disk. Normal is under 3 a second. 0 switches this off." },
   { key: "lanesStallSec", label: "Lanes held for", unit: "s", hint: "How long it must stay that high before the lanes watch acts, or, switched off, tells you." },
   { key: "lanesIdleMin", label: "Lane counts as idle after", unit: "min", hint: "A lane that worked more recently than this is never touched by the lanes watch." },
+  { key: "cmuxAlertGB", label: "cmux alert at", unit: "GB", hint: "When the cmux server holds this much, one alert goes out: TIM, the Mac and the governor log. Rested it holds about 0.3 GB. 0 switches the alert off." },
 ];
 const gb = (mb?: number | null) => (typeof mb === "number" ? (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`) : "—");
 const when = (t?: number | null) => (t ? new Date(t * 1000).toLocaleString() : "never");
