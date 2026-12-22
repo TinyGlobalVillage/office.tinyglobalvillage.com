@@ -34,6 +34,7 @@ type Flag = {
 // Friendly labels for the seeded launch features; unknown keys fall back to the key.
 const FEATURE_LABELS: Record<string, string> = {
   storefront: "Store Front",
+  "social-media": "Social Media",
   members: "Members",
   yellowpages: "Yellow Pages",
   analytics: "Analytics",
@@ -274,6 +275,7 @@ export default function DashboardConfigModal({ onClose }: { onClose: () => void 
                     <FName>{labelFor(f.feature_key)}</FName>
                     <FMeta>
                       {f.feature_key}
+                      {f.feature_key === "social-media" ? " · Pilot sites only (refusionist or marmar)" : ""}
                       {f.updated_by ? ` · last set by ${f.updated_by}` : ""}
                     </FMeta>
                   </RowLeft>
