@@ -18,6 +18,7 @@
 import type { ReactNode } from "react";
 import { colors, type GlowColor } from "@/app/theme";
 import { pushTileUrl } from "@/app/lib/tileUrl";
+import { IconTarotJudgement } from "@tgv/module-component-library/components/icons/TarotIcons";
 import ClaudeIcon from "./claude/ClaudeIcon";
 import SandboxIcon from "./sandbox/SandboxIcon";
 import LibraryIcon from "./LibraryIcon";
@@ -298,6 +299,7 @@ export const OFFICE_TILES: OfficeTileDef[] = [
   { key: "Deploy", group: "Infrastructure", title: "Deploy", subtitle: "Projects", glow: "pink", icon: (s) => <DeployIcon size={s} style={{ color: colors.pink }} />, action: { page: "deploy" } },
   { key: "Database", group: "Infrastructure", title: "Database", subtitle: "PostgreSQL", glow: "gold", icon: (s) => <DatabaseIcon size={s} style={{ color: colors.gold }} />, action: { page: "database" } },
   { key: "Editor", group: "Build & Design", title: "Editor", subtitle: "Code", glow: "gold", icon: (s) => <EditorIcon size={s} style={{ color: colors.gold }} />, action: { page: "editor" } },
+  { key: "Governance", group: "Build & Design", title: "Governance", subtitle: "Rules, Log and lanes", glow: "gold", icon: (s) => <IconTarotJudgement width={s} height={s} style={{ color: colors.gold }} />, action: { page: "governance" }, staffOnly: true },
   { key: "CodeMap", group: "Build & Design", title: "Code Map", subtitle: "Where everything lives", glow: "cyan", icon: (s) => <CodeMapIcon size={s} style={{ color: colors.cyan }} />, action: { page: "code-map" }, staffOnly: true },
   { key: "ExperienceLab", group: "Build & Design", title: "Experience Lab", subtitle: "Creative direction", glow: "violet", icon: (s) => <ExperienceLabIcon size={s} style={{ color: colors.violet }} />, action: { page: "experience-lab" }, staffOnly: true },
   { key: "Utils", group: "Infrastructure", title: "Utils", subtitle: "Tooling", glow: "cyan", icon: (s) => <UtilsIcon size={s} style={{ color: colors.cyan }} />, action: { page: "utils" } },

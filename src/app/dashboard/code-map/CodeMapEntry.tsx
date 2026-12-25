@@ -5,7 +5,7 @@ import IconButton from "@tgv/module-component-library/components/ui/IconButton";
 import { GlowButton, SubtleButton, TextArea } from "@/app/styled";
 import { showNotice } from "@/app/components/dialogService";
 import { ArrowRightIcon, CheckIcon, CopyIcon, EditIcon } from "@/app/components/icons";
-import { Item, Top, Name, Chip, Desc, Drift, Human, By, Where, Tools, Row } from "./codeMapCard.styles";
+import { Item, Top, Name, Chip, Desc, Drift, Human, By, Where, Tools, Row } from "@/app/components/PanelCard.styles";
 import { kindGlow, type Entry } from "./codeMapShared";
 
 export default function CodeMapEntry({ entry, onSaved }: { entry: Entry; onSaved: (e: Entry) => void }) {

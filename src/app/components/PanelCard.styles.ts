@@ -1,4 +1,4 @@
-// Code Map — the card every list on the page is made of (an entry of the map, a line of the reuse log).
+// PanelCard — the card a PanelPage list is made of (an entry of the Code Map, a line of the governance Log).
 import styled from "styled-components";
 import { colors, rgb, t, type GlowColor } from "@/app/theme";
 
