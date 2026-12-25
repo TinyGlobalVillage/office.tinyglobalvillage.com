@@ -6,13 +6,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import PillBar from "@tgv/module-component-library/components/ui/PillBar";
 import PanelPage, { PanelNote } from "@/app/components/PanelPage";
-import { usePublishPageView } from "@/app/lib/pageView";
+import { usePublishPageView, viewString } from "@/app/lib/pageView";
 import { rgb } from "@/app/theme";
 import GovDoc from "./GovDoc";
 import GovFiles, { GovContents } from "./GovFiles";
 import GovLanes from "./GovLanes";
 import GovLog from "./GovLog";
-import { getGov, isBusy, parseView, viewString, type Doc, type Lane, type Log, type Tab, type View } from "./governanceShared";
+import { getGov, isBusy, openView, START, type Doc, type Lane, type Log, type Tab, type View } from "./governanceShared";
 
 const Tabs = styled.div`
   flex: 1; min-width: 0; max-width: 560px; --pillbar-rail-radius: 999px; --pillbar-pill-radius: 999px;
@@ -21,7 +21,7 @@ const Tabs = styled.div`
 const SLOW = 20_000, FAST = 3_000;
 
 export default function GovernanceClient({ start }: { start: string | null }) {
-  const [view, setView] = useState<View>(() => parseView(start));
+  const [view, setView] = useState<View>(() => openView(start));
   const [doc, setDoc] = useState<Doc | null>(null);
   const [log, setLog] = useState<Log | null>(null);
   const [lanes, setLanes] = useState<Lane[] | null>(null);
@@ -44,7 +44,7 @@ export default function GovernanceClient({ start }: { start: string | null }) {
   const changed = useCallback(async () => { await Promise.all([loadDoc(), loadLog(), loadLanes()]); }, [loadDoc, loadLog, loadLanes]);
 
   useEffect(() => { void changed(); }, [changed]);
-  useEffect(() => { publish(viewString(view)); }, [view, publish]);
+  useEffect(() => { publish(viewString(view, START)); }, [view, publish]);
 
   // Lanes move on their own: look again quickly while one is being acted on, slowly otherwise, never in a hidden tab.
   const busy = !!lanes?.some(isBusy);

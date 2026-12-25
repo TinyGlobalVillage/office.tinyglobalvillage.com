@@ -1,4 +1,5 @@
 // Governance — the shapes the engine sends (utils/scripts/governance/README.md), the page's view, and its two calls.
+import { parseView } from "@/app/lib/pageView";
 import type { GlowColor } from "@/app/theme";
 
 export type Section = { level: number; title: string; anchor: string; line: number; about: string };
@@ -61,18 +62,10 @@ export type Tab = "contents" | "doc" | "files" | "log";
 /** at = the doc's section · file = the open rule file · group/type/lane/days/id = the Log's filters. */
 export type View = { tab: Tab; at: string; file: string; group: string; type: string; lane: string; days: string; id: string };
 const TABS: Tab[] = ["contents", "doc", "files", "log"];
-const START: View = { tab: "contents", at: "", file: "", group: "decide", type: "", lane: "", days: "", id: "" };
-export function parseView(raw: string | null): View {
-  const p = new URLSearchParams(raw ?? "");
-  const v = { ...START };
-  (Object.keys(START) as (keyof View)[]).forEach((k) => { const x = p.get(k); if (x !== null) (v as Record<string, string>)[k] = x; });
-  if (!TABS.includes(v.tab)) v.tab = "contents";
-  return v;
-}
-export function viewString(v: View): string | null {
-  const p = new URLSearchParams();
-  (Object.keys(START) as (keyof View)[]).forEach((k) => { if (v[k] !== START[k]) p.set(k, v[k]); });
-  return p.toString() || null;
+export const START: View = { tab: "contents", at: "", file: "", group: "decide", type: "", lane: "", days: "", id: "" };
+export function openView(raw: string | null): View {
+  const v = parseView(raw, START);
+  return TABS.includes(v.tab) ? v : { ...v, tab: START.tab };
 }
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {

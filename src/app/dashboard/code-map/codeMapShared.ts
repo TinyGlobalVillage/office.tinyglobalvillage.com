@@ -41,12 +41,3 @@ KIND_GROUPS.forEach((g) => g.kinds.forEach((k) => { LABEL[k.kind] = k.label; }))
 export const kindLabel = (kind: string): string => LABEL[kind] ?? kind;
 
 export const EMPTY: View = { q: "", kind: "", app: "", lane: "" };
-export function parseView(raw: string | null): View {
-  const p = new URLSearchParams(raw ?? "");
-  return { q: p.get("q") ?? "", kind: p.get("kind") ?? "", app: p.get("app") ?? "", lane: p.get("lane") ?? "" };
-}
-export function viewString(v: View): string | null {
-  const p = new URLSearchParams();
-  (Object.keys(v) as (keyof View)[]).forEach((k) => { if (v[k]) p.set(k, v[k]); });
-  return p.toString() || null;
-}

@@ -9,12 +9,12 @@ import styled from "styled-components";
 import { Input, SubtleButton } from "@/app/styled";
 import { SearchIcon } from "@/app/components/icons";
 import PanelPage, { PanelBar as Bar, PanelFilter as Filter, PanelList as List, PanelMeta as Meta, PanelNote as Note } from "@/app/components/PanelPage";
-import { initialPageView, usePublishPageView } from "@/app/lib/pageView";
+import { initialPageView, usePublishPageView, parseView, viewString } from "@/app/lib/pageView";
 import { t } from "@/app/theme";
 import CodeMapEntry from "./CodeMapEntry";
 import CodeMapOverview from "./CodeMapOverview";
 import CodeMapSidebar from "./CodeMapSidebar";
-import { EMPTY, kindLabel, parseView, viewString, type Entry, type Facets, type View } from "./codeMapShared";
+import { EMPTY, kindLabel, type Entry, type Facets, type View } from "./codeMapShared";
 
 const PAGE_SIZE = 40;
 const SearchWrap = styled.div`
@@ -25,7 +25,7 @@ const SearchWrap = styled.div`
 const AppHead = styled.h2`margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: ${t("textFaint")};`;
 
 export default function CodeMapClient() {
-  const [view, setView] = useState<View>(() => parseView(initialPageView()));
+  const [view, setView] = useState<View>(() => parseView(initialPageView(), EMPTY));
   const [facets, setFacets] = useState<Facets | null>(null);
   const [rows, setRows] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
@@ -73,7 +73,7 @@ export default function CodeMapClient() {
 
   const hasView = !!(view.q || view.kind || view.app || view.lane);
   useEffect(() => {
-    publish(viewString(view));
+    publish(viewString(view, EMPTY));
     if (!hasView) { setRows([]); setTotal(0); return; }
     setLoading(true); // from the first keystroke, so the pane never says "nothing matches" before it has looked
     const id = setTimeout(() => void load(view, 0), 180);

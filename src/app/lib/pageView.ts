@@ -15,6 +15,18 @@ export function initialPageView(): string | null {
   return new URLSearchParams(window.location.search).get("view");
 }
 
+/** A ?view= string as a page's own settings; whatever it leaves out keeps its starting value. */
+export function parseView<V extends Record<string, string>>(raw: string | null, start: V): V {
+  const p = new URLSearchParams(raw ?? "");
+  return Object.fromEntries(Object.entries(start).map(([k, v]) => [k, p.get(k) ?? v])) as V;
+}
+/** The reverse: only what differs from the start, or null when nothing does. */
+export function viewString<V extends Record<string, string>>(view: V, start: V): string | null {
+  const p = new URLSearchParams();
+  Object.keys(start).forEach((k) => { if (view[k] !== start[k]) p.set(k, view[k]); });
+  return p.toString() || null;
+}
+
 /** Publish the page's current pane: replaceState the own URL + tell an embedding dashboard. */
 export function usePublishPageView(): (view: string | null) => void {
   return useCallback((view: string | null) => {
