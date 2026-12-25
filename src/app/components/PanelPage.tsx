@@ -5,6 +5,7 @@
 import type { ReactNode, Ref } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import styled from "styled-components";
+import { PanelNote } from "@tgv/module-component-library/components/fields/Fields.styles";
 import { PillButton } from "@/app/styled";
 import NeonX from "@/app/components/NeonX";
 import TopNav from "@/app/components/TopNav";
@@ -21,7 +22,7 @@ const Stage = styled.div<{ $bare: boolean }>`
   @media (max-width: 860px) { height: auto; min-height: 100vh; }
 `;
 const Frame = styled.section<Look>`
-  height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: ${t("surface")}; color: ${t("text")}; --ddm-ink: ${t("text")};
+  height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: ${t("surface")}; color: ${t("text")}; --ddm-ink: ${t("text")}; --field-note-size: 13px; --field-note-color: ${t("textMuted")};
   ${(p) => (p.$bare ? "" : `max-width: 1400px; border: 1px solid ${glowRgba(p.$c, 0.3)}; border-radius: 14px; box-shadow: ${glowShadow(p.$c, 40, 0.1)};`)}
 `;
 const Head = styled.header<{ $c: GlowColor }>`
@@ -41,7 +42,7 @@ const SideSlot = styled.div<{ $open: boolean }>`
 const Main = styled.div`flex: 1; min-width: 0; overflow-y: auto; padding: 16px 18px 76px; display: grid; gap: 12px; align-content: start; grid-auto-rows: max-content; scrollbar-width: thin;`;
 
 export const PanelBar = styled.div`display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 26px;`;
-export const PanelNote = styled.p`margin: 0; font-size: 13px; opacity: 0.65;`;
+export { PanelNote };
 export const PanelMeta = styled.p`margin: 0 0 0 auto; font-size: 12px; opacity: 0.6;`;
 export const PanelList = styled.div`display: grid; gap: 8px;`;
 export const PanelFilter = styled.button`
