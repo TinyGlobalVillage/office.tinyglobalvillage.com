@@ -16,7 +16,8 @@ import { colors, glowRgba, glowShadow, t } from "@/app/theme";
 import CodeMapEntry from "./CodeMapEntry";
 import CodeMapOverview from "./CodeMapOverview";
 import CodeMapSidebar from "./CodeMapSidebar";
-import { kindLabel, parseView, viewString, type Entry, type Facets, type View } from "./codeMapShared";
+import CodeMapReuseLog from "./CodeMapReuseLog";
+import { EMPTY, kindLabel, parseView, viewString, type Entry, type Facets, type ReuseLog, type View } from "./codeMapShared";
 
 const PAGE_SIZE = 40;
 const NAV_H = 80; // Office's fixed top bar; 36px each side is the drawer-tab gutter (dashboard/layout.tsx)
@@ -64,8 +65,6 @@ const Note = styled.p`margin: 0; font-size: 13px; opacity: 0.65;`;
 const AppHead = styled.h2`margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: ${t("textFaint")};`;
 const List = styled.div`display: grid; gap: 8px;`;
 
-const EMPTY: View = { q: "", kind: "", app: "", lane: "" };
-
 export default function CodeMapClient() {
   const params = useSearchParams();
   const router = useRouter();
@@ -76,6 +75,8 @@ export default function CodeMapClient() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [log, setLog] = useState<ReuseLog | null>(null);
+  const [logError, setLogError] = useState<string | null>(null); // its own: a missing log must not blank the map
   const [menuOpen, setMenuOpen] = useState(false);
   const publish = usePublishPageView();
   const seq = useRef(0);
@@ -88,6 +89,18 @@ export default function CodeMapClient() {
       .then((j) => (j.ok ? setFacets(j) : setError(j.error ?? "Code map unavailable")))
       .catch(() => setError("Code map unavailable"));
   }, []);
+
+  const loadLog = useCallback(async () => {
+    try {
+      const j = await (await fetch("/api/code-map/reuse", { cache: "no-store" })).json();
+      if (!j.ok) throw new Error(j.error ?? "Reuse log unavailable");
+      setLog(j);
+      setLogError(null);
+    } catch (e) {
+      setLogError(String((e as Error).message));
+    }
+  }, []);
+  useEffect(() => { void loadLog(); }, [loadLog]);
 
   const load = useCallback(async (v: View, offset: number) => {
     const mine = ++seq.current;
@@ -131,7 +144,7 @@ export default function CodeMapClient() {
   }, []);
 
   const set = (patch: Partial<View> | null) => {
-    setView((v) => (patch ? { ...v, ...patch } : EMPTY));
+    setView((v) => (patch ? { ...v, log: "", ...patch } : EMPTY)); // any other pick leaves the reuse log
     setMenuOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
   };
@@ -149,7 +162,7 @@ export default function CodeMapClient() {
               <Input
                 ref={inputRef} autoFocus $accent="cyan" value={view.q} aria-label="Search the code map"
                 placeholder="Find a screen, component, table, word, script…  ( / )"
-                onChange={(e) => setView((v) => ({ ...v, q: e.target.value }))}
+                onChange={(e) => setView((v) => ({ ...v, log: "", q: e.target.value }))}
               />
             </SearchWrap>
             <MenuBtn type="button" $color="cyan" $active={menuOpen} onClick={() => setMenuOpen((v) => !v)}>Browse</MenuBtn>
@@ -158,10 +171,12 @@ export default function CodeMapClient() {
           </Head>
           <Body>
             <SideSlot $open={menuOpen}>
-              <CodeMapSidebar facets={facets} view={view} onPick={set} />
+              <CodeMapSidebar facets={facets} view={view} toReview={log?.counts.pending ?? 0} onPick={set} />
             </SideSlot>
             <Main ref={mainRef} role="main">
-              {error ? (
+              {view.log ? (
+                logError ? <Note role="alert">{logError}</Note> : log ? <CodeMapReuseLog log={log} status={view.log} onPick={(status) => set({ log: status })} onChanged={loadLog} /> : <Note>Loading the reuse log…</Note>
+              ) : error ? (
                 <Note role="alert">{error}</Note>
               ) : !hasView ? (
                 facets ? <CodeMapOverview facets={facets} onPick={set} /> : <Note>Loading the map…</Note>

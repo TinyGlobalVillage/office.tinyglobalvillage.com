@@ -3,7 +3,7 @@
 import { useState } from "react";
 import styled from "styled-components";
 import { PanelSidebar, PanelSidebarItem, PanelSidebarLabel } from "@/app/styled";
-import { KIND_GROUPS, type Facets, type View } from "./codeMapShared";
+import { EMPTY, KIND_GROUPS, type Facets, type View } from "./codeMapShared";
 
 const Side = styled(PanelSidebar)`
   width: 232px; flex-shrink: 0; gap: 2px; padding: 12px 10px 24px;
@@ -22,17 +22,20 @@ const More = styled.button`
 
 const APPS_SHOWN = 7;
 
-export default function CodeMapSidebar({ facets, view, onPick }: { facets: Facets | null; view: View; onPick: (patch: Partial<View> | null) => void }) {
+export default function CodeMapSidebar({ facets, view, toReview, onPick }: { facets: Facets | null; view: View; toReview: number; onPick: (patch: Partial<View> | null) => void }) {
   const [allApps, setAllApps] = useState(false);
   const counts = new Map((facets?.kinds ?? []).map((k) => [k.kind, k.count]));
   const apps = facets?.apps ?? [];
   const shownApps = allApps ? apps : apps.filter((a, i) => i < APPS_SHOWN || a.app === view.app);
   const lanes = (facets?.lanes ?? []).filter((l) => l.entries > 0 || view.lane === l.lane);
-  const atStart = !(view.q || view.kind || view.app || view.lane);
+  const atStart = !(view.q || view.kind || view.app || view.lane || view.log);
 
   return (
     <Side as="nav" aria-label="Code map menu">
       <Item type="button" $accent="cyan" $active={atStart} onClick={() => onPick(null)}><span>Start</span></Item>
+      <Item type="button" $accent="gold" $active={!!view.log} onClick={() => onPick({ ...EMPTY, log: "pending" })}>
+        <span>Reuse log</span><Count>{toReview.toLocaleString()}</Count>
+      </Item>
 
       {KIND_GROUPS.map((g) => {
         const kinds = g.kinds.filter((k) => counts.has(k.kind) || view.kind === k.kind);

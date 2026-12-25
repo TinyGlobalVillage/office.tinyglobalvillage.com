@@ -14,7 +14,24 @@ export type Facets = {
   meta: Record<string, string>;
   described: number;
 };
-export type View = { q: string; kind: string; app: string; lane: string };
+/** `log` = the reuse log is open, on that status ("all" = every status). */
+export type View = { q: string; kind: string; app: string; lane: string; log: string };
+
+/** One line of the reuse log: code a lane kept although it matches code that exists (code-map/reuse.py). */
+export type ReuseStatus = "pending" | "approved" | "rejected" | "cleaned";
+export type ReuseEntry = {
+  id: string; kind: "copy" | "name"; new_path: string; new_line: number; new_name: string | null;
+  old_path: string; old_line: number; lines: number; others: string[]; lane: string | null;
+  reason: string | null; reason_by: string | null; note: string | null; status: ReuseStatus;
+  created_at: string; decided_by: string | null; decided_at: string | null;
+};
+export type ReuseLog = { entries: ReuseEntry[]; counts: Partial<Record<ReuseStatus, number>>; canDecide: boolean };
+export const REUSE_STATUSES: { status: ReuseStatus; label: string; glow: GlowColor }[] = [
+  { status: "pending", label: "To review", glow: "gold" },
+  { status: "rejected", label: "To clean up", glow: "red" },
+  { status: "approved", label: "Approved", glow: "green" },
+  { status: "cleaned", label: "Cleaned up", glow: "cyan" },
+];
 
 export type KindGroup = { title: string; blurb: string; glow: GlowColor; kinds: { kind: string; label: string }[] };
 
@@ -40,9 +57,10 @@ const LABEL: Record<string, string> = {};
 KIND_GROUPS.forEach((g) => g.kinds.forEach((k) => { LABEL[k.kind] = k.label; }));
 export const kindLabel = (kind: string): string => LABEL[kind] ?? kind;
 
+export const EMPTY: View = { q: "", kind: "", app: "", lane: "", log: "" };
 export function parseView(raw: string | null): View {
   const p = new URLSearchParams(raw ?? "");
-  return { q: p.get("q") ?? "", kind: p.get("kind") ?? "", app: p.get("app") ?? "", lane: p.get("lane") ?? "" };
+  return { q: p.get("q") ?? "", kind: p.get("kind") ?? "", app: p.get("app") ?? "", lane: p.get("lane") ?? "", log: p.get("log") ?? "" };
 }
 export function viewString(v: View): string | null {
   const p = new URLSearchParams();
