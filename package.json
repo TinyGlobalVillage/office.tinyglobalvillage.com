@@ -66,7 +66,7 @@
     "luxon": "^3.5.0",
     "next": "^16.5.3",
     "next-auth": "5.0.0-beta.32",
-    "nodemailer": "^10.6.7",
+    "nodemailer": "^11.3.0",
     "pdfjs-dist": "^6.5.438",
     "otpauth": "^9.5.0",
     "pg": "^8.23.1",

@@ -24,7 +24,7 @@ export interface OfficeMailInput {
 }
 
 function addr(email: string, name?: string): string {
-  return name ? `"${name.replace(/"/g, "")}" <${email}>` : email;
+  return name ? `"${name.replace(/["\\\r\n]/g, "")}" <${email}>` : email;
 }
 
 export async function sendMail(msg: OfficeMailInput): Promise<void> {
