@@ -2,7 +2,7 @@
 
 import { useState, useEffect, FormEvent, Suspense } from "react";
 import { signIn } from "next-auth/react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Main, TopGlow, Inner, BrandBlock, CompanyLabel, BrandTitle, SubLabel, FormCard, InternalNote, Footer, TabBar, Tab, FormCol, FormInner, FieldWrap, Label, Input, ErrText, GlowPinkBtn, PasskeyBtn, HintText, LinkBtn } from "./LoginClient.styles";
 
 type Method = "passkey" | "recovery";
@@ -53,19 +53,34 @@ function SubmitBtn({ loading, label }: { loading: boolean; label: string }) {
 const REMEMBER_USER_KEY = "tgv-office-remember-user";
 const REMEMBER_FLAG_KEY = "tgv-office-remember-enabled";
 
-function LoginForm() {
+/** What the server page already knows about this visit. */
+export type LoginProps = {
+  /** Where a successful sign-in lands: a checked local path. */
+  callbackUrl: string;
+  /** The passkey ceremony runs at the identity provider (AUTH_IDP=keycloak). */
+  keycloak: boolean;
+  /** Email of a member who IS signed in to TGV but is not Office staff. */
+  notStaff?: string;
+  /** The ?error a failed sign-in came back with. */
+  error?: string;
+};
+
+function errorText(code: string | undefined): string {
+  if (!code) return "";
+  if (code === "not_staff" || code === "not_a_member") return "That account can't open Office. Sign in with a staff account.";
+  return "Sign-in didn't finish. Try again.";
+}
+
+function LoginForm({ callbackUrl, keycloak, notStaff, error: cameBackWith }: LoginProps) {
   const [method, setMethod] = useState<Method>("passkey");
   const [username, setUsername] = useState("");
   const [recoveryUsername, setRecoveryUsername] = useState("");
   const [recoveryCode, setRecoveryCode] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(errorText(cameBackWith));
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const [remember, setRemember] = useState(true);
-  const searchParams = useSearchParams();
   const router = useRouter();
-
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
 
   // Hydrate pre-fill + remember preference from localStorage on mount.
   useEffect(() => {
@@ -152,7 +167,32 @@ function LoginForm() {
         </Tab>
       </TabBar>
 
-      {method === "passkey" && (
+      {method === "passkey" && notStaff && (
+        <FormCol>
+          <ErrText role="alert">
+            You&rsquo;re signed in as {notStaff}. That account isn&rsquo;t Office staff.
+          </ErrText>
+          {keycloak && (
+            // A POST, so no link can end someone's sign-in for them. The route
+            // ends the identity provider's session first: while it still
+            // belongs to this account, its page offers nobody else.
+            <FormInner method="POST" action="/api/auth/oidc/switch">
+              <input type="hidden" name="returnTo" value={callbackUrl} />
+              <PasskeyBtn type="submit">Sign in with another account</PasskeyBtn>
+            </FormInner>
+          )}
+          <HintText>
+            <LinkBtn
+              type="button"
+              onClick={() => { setMethod("recovery"); setError(""); setInfo(""); }}
+            >
+              Use a recovery code
+            </LinkBtn>
+          </HintText>
+        </FormCol>
+      )}
+
+      {method === "passkey" && !notStaff && (
         <FormCol>
           <HintText>
             Tap below and confirm with Face ID, Touch ID, your device PIN, or
@@ -218,7 +258,7 @@ function LoginForm() {
 
 /* ── Page ──────────────────────────────────────────────────── */
 
-export default function LoginPage() {
+export default function LoginPage(props: LoginProps) {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_DEV_AUTO_LOGIN) {
       signIn("dev", { callbackUrl: "/dashboard" });
@@ -242,7 +282,7 @@ export default function LoginPage() {
               <HintText>Loading&hellip;</HintText>
             }
           >
-            <LoginForm />
+            <LoginForm {...props} />
           </Suspense>
         </FormCard>
 

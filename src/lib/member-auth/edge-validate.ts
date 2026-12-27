@@ -42,6 +42,46 @@ function staffEmails(): Set<string> | null {
   }
 }
 
+/** What the staff gate makes of a session token. `not_staff` is a LIVE session
+ *  whose member isn't on the roster: signed in to TGV, but not to Office. */
+export type MemberGate =
+  | { state: "none" }
+  | { state: "not_staff"; email: string }
+  | { state: "staff"; twoFactorVerified: boolean };
+
+/**
+ * THE staff rule, told once. The proxy (via validateMemberSession), the /login
+ * page and the OIDC callback all ask here, so "would the proxy let this person
+ * in?" has one answer everywhere. Two copies of it is how /login came to send a
+ * signed-in non-staff member back to a page the proxy refused, forever
+ * (2026-12-27).
+ */
+export async function memberGate(sessionToken: string | undefined): Promise<MemberGate> {
+  if (!sessionToken) return { state: "none" };
+  try {
+    const { rows } = await pgPool.query<{ two_factor_verified: boolean; email: string }>(
+      `SELECT ms.two_factor_verified, lower(mu.email) AS email
+         FROM member_sessions ms
+         JOIN members mu ON mu.id = ms.user_id
+        WHERE ms.session_token = $1 AND ms.expires >= now()
+        LIMIT 1`,
+      [sessionToken],
+    );
+    if (rows.length === 0) return { state: "none" };
+    const staff = staffEmails();
+    // Reject only when the roster LOADED and this member isn't on it (a shared
+    // session for a non-staff TGV.com client). On a roster read error (staff ===
+    // null) fail open — route handlers still enforce staff-membership.
+    if (staff && !staff.has(rows[0].email)) return { state: "not_staff", email: rows[0].email };
+    return { state: "staff", twoFactorVerified: rows[0].two_factor_verified === true };
+  } catch {
+    // DB hiccup → treat as no member session; the proxy redirects to /login
+    // (fail closed). Never throw out of the proxy. A total DB outage takes the
+    // whole app down anyway; the same cookie validates once Postgres recovers.
+    return { state: "none" };
+  }
+}
+
 /**
  * Validate an opaque member-session token against member_sessions AND confirm
  * the member is Office staff. Returns null when the token is absent, unknown,
@@ -52,27 +92,6 @@ function staffEmails(): Set<string> | null {
 export async function validateMemberSession(
   sessionToken: string | undefined,
 ): Promise<{ valid: boolean; twoFactorVerified: boolean } | null> {
-  if (!sessionToken) return null;
-  try {
-    const { rows } = await pgPool.query<{ two_factor_verified: boolean; email: string }>(
-      `SELECT ms.two_factor_verified, lower(mu.email) AS email
-         FROM member_sessions ms
-         JOIN members mu ON mu.id = ms.user_id
-        WHERE ms.session_token = $1 AND ms.expires >= now()
-        LIMIT 1`,
-      [sessionToken],
-    );
-    if (rows.length === 0) return null;
-    const staff = staffEmails();
-    // Reject only when the roster LOADED and this member isn't on it (a shared
-    // session for a non-staff TGV.com client). On a roster read error (staff ===
-    // null) fail open — route handlers still enforce staff-membership.
-    if (staff && !staff.has(rows[0].email)) return null;
-    return { valid: true, twoFactorVerified: rows[0].two_factor_verified === true };
-  } catch {
-    // DB hiccup → treat as no member session; the proxy redirects to /login
-    // (fail closed). Never throw out of the proxy. A total DB outage takes the
-    // whole app down anyway; the same cookie validates once Postgres recovers.
-    return null;
-  }
+  const gate = await memberGate(sessionToken);
+  return gate.state === "staff" ? { valid: true, twoFactorVerified: gate.twoFactorVerified } : null;
 }

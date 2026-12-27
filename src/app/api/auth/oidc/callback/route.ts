@@ -11,7 +11,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { AUTH_IDP, memberOidc } from "@/lib/member-auth/oidc";
 import { officeMemberAuth } from "@/lib/member-auth/config";
 import { usernameForMemberId } from "@/lib/member-auth/bridge";
+import { memberGate } from "@/lib/member-auth/edge-validate";
 import { set2faCookie, TWO_FA_SESSION_TTL_MS } from "@/lib/twofa-cookie";
+import { cookies } from "next/headers";
 
 const { getActiveSession, revokeCurrentSession } = officeMemberAuth;
 
@@ -29,7 +31,8 @@ export async function GET(req: NextRequest) {
   if (!result.ok) {
     // `login_required` = a prompt=none probe with no live SSO session.
     if (result.error.includes("login_required")) return dest(result.returnTo ?? "/");
-    return dest(`/login?error=oidc_${encodeURIComponent(result.error.slice(0, 64))}`);
+    const back = result.returnTo ? `&callbackUrl=${encodeURIComponent(result.returnTo)}` : "";
+    return dest(`/login?error=oidc_${encodeURIComponent(result.error.slice(0, 64))}${back}`);
   }
 
   // Tenant-scoping check (D15): the session chokepoint decides, not the IdP.
@@ -37,6 +40,15 @@ export async function GET(req: NextRequest) {
   if (!session) {
     await revokeCurrentSession();
     return dest("/login?error=not_a_member");
+  }
+
+  // A member who is not staff: the proxy will refuse them, so say so on /login
+  // rather than send them to a page that bounces straight back. Asked of the
+  // same function the proxy asks. Their session is left alone: it is the one
+  // they share with tinyglobalvillage.com, and it opens nothing here.
+  const gate = await memberGate((await cookies()).get(officeMemberAuth.cookieName)?.value);
+  if (gate.state === "not_staff") {
+    return dest(`/login?error=not_staff&callbackUrl=${encodeURIComponent(result.returnTo)}`);
   }
 
   // Office-specific: legacy per-request gates (personal inbox) read the
