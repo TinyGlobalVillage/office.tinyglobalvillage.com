@@ -1,3 +1,4 @@
+import { staffNoticeRecipients } from "../email/staffNotice";
 /**
  * Box Usage Monitor — the Office-side tunables.
  *
@@ -79,8 +80,8 @@ export const CONFIG_DEFAULTS: HostMetricsConfig = {
   diskWearWarnPct: 80,
   diskTempWarnC: 70,
   emailCritical: true,
-  // An org mailbox, same default as the Pipeline alerts; edit it in the modal.
-  emailRecipients: [process.env.HOST_ALERT_EMAIL || "admin@tinyglobalvillage.com"],
+  // The shared staff-notice address (lib/email/staffNotice); edit it in the modal.
+  emailRecipients: staffNoticeRecipients(),
   lastUpdated: null,
 };
 

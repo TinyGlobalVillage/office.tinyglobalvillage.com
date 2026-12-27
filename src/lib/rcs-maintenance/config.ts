@@ -1,3 +1,4 @@
+import { staffNoticeRecipients } from "../email/staffNotice";
 /**
  * RCS Maintenance — the tunables the Hardening modal owns.
  * `data/rcs-maintenance/rcs-maintenance-config.json`; reads never throw, a
@@ -47,7 +48,7 @@ export const MAINT_DEFAULTS: MaintenanceConfig = {
   reminderDays: 3,
   frontDesk: true,
   email: true,
-  recipients: ["admin@tinyglobalvillage.com"],
+  recipients: staffNoticeRecipients(),
   aptCheckEveryMin: 60,
   lastUpdated: null,
   updatedBy: null,

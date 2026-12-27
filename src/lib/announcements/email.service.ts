@@ -3,7 +3,7 @@
 // route verbatim (t359, split-rules R7).
 import "server-only";
 import nodemailer from "nodemailer";
-import { getAllUserEmails } from "@/lib/users-config";
+import { staffNoticeRecipients } from "../email/staffNotice";
 import {
   takeUnseenStackUpdates,
   type ProjectUpdates,
@@ -40,8 +40,8 @@ export function freshStackUpdates(raw: StackUpdateItem[]): StackUpdateItem[] {
 
 /** Email a new announcement to the joint inbox (no recipients → nothing sent). Send errors are logged. */
 export async function emailAnnouncement(body: AnnouncementEmail): Promise<void> {
-  // Email recipients — joint inbox only
-  const to = getAllUserEmails();
+  // The joint inbox only, never each staff member's own address.
+  const to = staffNoticeRecipients();
 
   if (to.length > 0) {
     const officeUrl = process.env.AUTH_URL ?? "https://office.tinyglobalvillage.com";

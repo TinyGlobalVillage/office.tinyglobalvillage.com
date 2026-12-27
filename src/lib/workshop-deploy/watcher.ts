@@ -1,3 +1,4 @@
+import { staffNoticeRecipients } from "../email/staffNotice";
 // The deploy watcher's config (deploy-watch.json, sanitized: values reach a shell) and its health.
 import * as fs from "node:fs";
 import { DEPLOY_DIR, ROOT, SITE_RE, readStatusFile } from "./shared";
@@ -62,7 +63,7 @@ export const WATCHER_DEFAULTS: WatcherConfig = {
   onRequestOnly: [],
   directRoute: { hardCapMin: 120, closeWhenIdle: true, closeOnIpChange: true, idleGraceSec: 60, unusedMin: 15, silentMin: 15 },
   alerts: {
-    enabled: true, frontDesk: true, email: true, recipients: ["admin@tinyglobalvillage.com"],
+    enabled: true, frontDesk: true, email: true, recipients: staffNoticeRecipients(),
     blockedMin: 10, reminderMin: 60, offlineMin: 10, linkAlerts: true,
   },
 };

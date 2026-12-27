@@ -1,3 +1,4 @@
+import { staffNoticeEmail } from "@/lib/email/staffNotice";
 import { type NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { requireAuth } from "@/lib/api-auth";
@@ -162,7 +163,7 @@ export async function POST(req: NextRequest) {
 </html>`;
 
     try {
-      const adminEmail = process.env.ADMIN_EMAIL || "admin@tinyglobalvillage.com";
+      const adminEmail = staffNoticeEmail();
       await sendEmail(adminAcc.token, {
         from: { name: "TGV SuggestionBox", email: adminAcc.email },
         to: [{ email: adminEmail }],

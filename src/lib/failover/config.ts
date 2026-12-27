@@ -1,3 +1,4 @@
+import { staffNoticeEmail } from "../email/staffNotice";
 // Failover (RCS1 warm standby) — shared shapes + CLAMPS (no node imports, so client components can use it).
 // The server side (fs) is ./state.ts. Keys and value rules mirror mono
 // utils/scripts/system/failover/failover.env, which parses settings.env (never sources it).
@@ -21,7 +22,7 @@ export const DEFAULTS: FailoverSettings = {
   downMinutes: 5,
   warnMinute: 2,
   maxLagMinutes: 60,
-  alertTo: "admin@tinyglobalvillage.com",
+  alertTo: staffNoticeEmail(),
   drillMonths: [2, 5, 8, 11],
 };
 
