@@ -6,6 +6,7 @@
 // up there too. API: /api/code-map/*. The whole view rides in ?view= so it can be shared by link.
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
+import Link from "next/link";
 import { Input, SubtleButton } from "@/app/styled";
 import { SearchIcon } from "@/app/components/icons";
 import PanelPage, { PanelBar as Bar, PanelFilter as Filter, PanelList as List, PanelMeta as Meta, PanelNote as Note } from "@/app/components/PanelPage";
@@ -14,7 +15,6 @@ import { t } from "@/app/theme";
 import CodeMapEntry from "./CodeMapEntry";
 import CodeMapOverview from "./CodeMapOverview";
 import CodeMapSidebar from "./CodeMapSidebar";
-import SystemAtlas from "./SystemAtlas";
 import { EMPTY, kindLabel, type Entry, type Facets, type View } from "./codeMapShared";
 
 const PAGE_SIZE = 40;
@@ -26,7 +26,6 @@ const SearchWrap = styled.div`
 const AppHead = styled.h2`margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: ${t("textFaint")};`;
 
 export default function CodeMapClient() {
-  const [atlasOpen, setAtlasOpen] = useState(false);
   const [view, setView] = useState<View>(() => parseView(initialPageView(), EMPTY));
   const [facets, setFacets] = useState<Facets | null>(null);
   const [rows, setRows] = useState<Entry[]>([]);
@@ -102,8 +101,6 @@ export default function CodeMapClient() {
   };
   const groupByApp = hasView && !view.q && !view.app && view.kind !== "artifact"; // no words: the list comes back in app order, so it reads better under app headings
 
-  if (atlasOpen) return <SystemAtlas onBack={() => setAtlasOpen(false)} />;
-
   return (
     <PanelPage
       title="Code Map" accent="cyan" sideLabel="Browse" sideOpen={menuOpen} onSideOpen={setMenuOpen} mainRef={mainRef}
@@ -116,7 +113,7 @@ export default function CodeMapClient() {
             onChange={(e) => setView((v) => ({ ...v, q: e.target.value }))}
           />
         </SearchWrap>
-        <SubtleButton type="button" onClick={() => setAtlasOpen(true)}>System Atlas ↗</SubtleButton>
+        <SystemAtlasLink href="/dashboard/system-atlas">System Atlas ↗</SystemAtlasLink>
       </>)}
       side={<CodeMapSidebar facets={facets} view={view} toDecide={toDecide} onPick={set} />}
     >
@@ -150,3 +147,10 @@ export default function CodeMapClient() {
     </PanelPage>
   );
 }
+
+const SystemAtlasLink = styled(Link)`
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  border: 1px solid ${t("borderStrong")}; border-radius: 8px; background: ${t("inputBg")};
+  color: ${t("text")}; padding: 7px 10px; font-size: 12px; text-decoration: none;
+  &:hover { border-color: ${t("borderStrong")}; background: ${t("surfaceAlt")}; }
+`;

@@ -671,7 +671,7 @@ export default function Home() {
           </SectionHeader>
           {activityExpanded && (
             <button
-              onClick={() => window.dispatchEvent(new CustomEvent("open-activity"))}
+              onClick={() => dispatchTileAction({ event: "open-activity" })}
               style={{ textAlign: "left", width: "100%", padding: "0 0.375rem 0.375rem", background: "none", border: "none", cursor: "pointer" }}
             >
               <ActivitySub>Click to expand · PM2 + git</ActivitySub>

@@ -3,9 +3,11 @@
 // three-pane layout from the approved interface concept. Existing source indexes remain intact.
 import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import styled from "styled-components";
+import Link from "next/link";
 import type { SandboxEntry } from "@/app/components/sandbox/registry";
 import { SubtleButton } from "@/app/styled";
 import { colors, glowRgba, t, type GlowColor } from "@/app/theme";
+import { dispatchTileAction } from "@/app/components/dashboardTiles";
 import CodeMapEntry from "./CodeMapEntry";
 import { kindGlow, type Entry, type Facets } from "./codeMapShared";
 
@@ -52,7 +54,7 @@ const stackLenses: { key: StackLens; label: string; icon: string }[] = [
   { key: "dashboard", label: "Dashboard", icon: "▦" }, { key: "editors", label: "Editors", icon: "✎" }, { key: "features", label: "Features", icon: "◇" },
 ];
 
-export default function SystemAtlas({ onBack }: { onBack: () => void }) {
+export default function SystemAtlas() {
   const [section, setSection] = useState<AtlasSection>("parts");
   const [mode, setMode] = useState<AtlasMode>("parts");
   const [lens, setLens] = useState<StackLens>("all");
@@ -174,7 +176,7 @@ export default function SystemAtlas({ onBack }: { onBack: () => void }) {
   const chooseUse = (item: UseType) => { setSelectedUse(item); setSelected(null); setSelectedStyle(null); setActiveTab("usage"); };
   const chooseEntry = (entry: Entry) => { setSelected(entry); setSelectedUse(null); setSelectedStyle(null); setPreviewMode("canvas"); setActiveTab(section === "retirements" ? "evidence" : "definition"); };
   const chooseStyle = (row: StyleRow) => { setSelectedStyle(row); setSelected(null); setSelectedUse(null); setActiveTab("evidence"); };
-  const openSandbox = () => window.dispatchEvent(new CustomEvent("open-sandbox", { detail: sandboxEntry ? `c:${sandboxEntry.key}` : "components" }));
+  const openSandbox = () => dispatchTileAction({ event: "open-sandbox" }, sandboxEntry ? `c:${sandboxEntry.key}` : "components");
   const exportEvidence = () => {
     const payload = selectedUse ? { id: selectedUse.type, pages: usagePages } : selectedStyle ?? selected;
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -199,7 +201,7 @@ export default function SystemAtlas({ onBack }: { onBack: () => void }) {
     <AtlasTop>
       <Brand><BrandMark>A</BrandMark><BrandText><b>SYSTEM ATLAS</b><small>TGV · REUSE &amp; PROVENANCE</small></BrandText></Brand>
       <GlobalSearch><SearchGlyph>⌕</SearchGlyph><GlobalInput aria-label="Search atoms, components, styles, consumers" placeholder="Search atoms, components, styles, consumers…" value={q} onChange={(event) => handleGlobalSearch(event.target.value)} /><Shortcut>⌘ K</Shortcut></GlobalSearch>
-      <TopActions><LiveBadge>LIVE ATLAS</LiveBadge><SiteScope>All TGV sites⌄</SiteScope><TopButton type="button" onClick={exportEvidence}>Export evidence</TopButton><Avatar>G</Avatar><BackButton type="button" onClick={onBack}>Code Map</BackButton></TopActions>
+      <TopActions><LiveBadge>LIVE ATLAS</LiveBadge><SiteScope>All TGV sites⌄</SiteScope><TopButton type="button" onClick={exportEvidence}>Export evidence</TopButton><Avatar>G</Avatar><BackButton href="/dashboard/code-map">Code Map</BackButton></TopActions>
     </AtlasTop>
     <AtlasShell>
       <LeftPane aria-label="System Atlas navigation">
@@ -270,7 +272,7 @@ const LiveBadge = styled.span`color:${colors.gold};border:1px solid ${glowRgba("
 const SiteScope = styled.span`border:1px solid ${t("borderStrong")};background:${t("inputBg")};padding:7px 10px;border-radius:9px;font-size:12px;white-space:nowrap;`;
 const TopButton = styled(SubtleButton)`font-size:12px;white-space:nowrap;`;
 const Avatar = styled.div`width:29px;height:29px;flex:none;border-radius:50%;display:grid;place-items:center;background:${glowRgba("cyan",.16)};color:${colors.cyan};font-weight:700;`;
-const BackButton = styled(SubtleButton)`font-size:11px;white-space:nowrap;`;
+const BackButton = styled(Link)`display:inline-flex;align-items:center;justify-content:center;border:1px solid ${t("borderStrong")};background:${t("inputBg")};border-radius:8px;padding:6px 9px;color:${t("textMuted")};font-size:11px;white-space:nowrap;text-decoration:none;`;
 const AtlasShell = styled.div`flex:1;min-height:0;display:grid;grid-template-columns:224px minmax(430px,1fr) 322px;grid-template-rows:minmax(0,1fr) auto;gap:1px;background:${t("borderStrong")};@media(max-width:1100px){grid-template-columns:190px minmax(360px,1fr) 280px;}@media(max-width:860px){grid-template-columns:1fr;grid-template-rows:auto minmax(60vh,1fr) minmax(380px,auto) auto;}`;
 const LeftPane = styled.aside`min-width:0;overflow:auto;padding:16px 10px 20px 14px;background:${t("surface")};@media(max-width:860px){display:flex;align-items:center;overflow:auto;padding:6px 10px;gap:3px;border-bottom:1px solid ${t("borderStrong")};.atlas-pane-label,.atlas-pane-divider,.atlas-source-card,.atlas-map-state{display:none;}&>button{width:auto;white-space:nowrap;flex:none;}}`;
 const PaneLabel = styled.div`color:${t("textFaint")};font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;padding:7px 9px;`;
