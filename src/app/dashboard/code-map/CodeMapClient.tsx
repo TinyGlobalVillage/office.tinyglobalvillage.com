@@ -14,6 +14,7 @@ import { t } from "@/app/theme";
 import CodeMapEntry from "./CodeMapEntry";
 import CodeMapOverview from "./CodeMapOverview";
 import CodeMapSidebar from "./CodeMapSidebar";
+import SystemAtlas from "./SystemAtlas";
 import { EMPTY, kindLabel, type Entry, type Facets, type View } from "./codeMapShared";
 
 const PAGE_SIZE = 40;
@@ -25,6 +26,7 @@ const SearchWrap = styled.div`
 const AppHead = styled.h2`margin: 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: ${t("textFaint")};`;
 
 export default function CodeMapClient() {
+  const [atlasOpen, setAtlasOpen] = useState(false);
   const [view, setView] = useState<View>(() => parseView(initialPageView(), EMPTY));
   const [facets, setFacets] = useState<Facets | null>(null);
   const [rows, setRows] = useState<Entry[]>([]);
@@ -100,10 +102,12 @@ export default function CodeMapClient() {
   };
   const groupByApp = hasView && !view.q && !view.app && view.kind !== "artifact"; // no words: the list comes back in app order, so it reads better under app headings
 
+  if (atlasOpen) return <SystemAtlas onBack={() => setAtlasOpen(false)} />;
+
   return (
     <PanelPage
       title="Code Map" accent="cyan" sideLabel="Browse" sideOpen={menuOpen} onSideOpen={setMenuOpen} mainRef={mainRef}
-      head={(
+      head={(<>
         <SearchWrap>
           <SearchIcon size={16} />
           <Input
@@ -112,7 +116,8 @@ export default function CodeMapClient() {
             onChange={(e) => setView((v) => ({ ...v, q: e.target.value }))}
           />
         </SearchWrap>
-      )}
+        <SubtleButton type="button" onClick={() => setAtlasOpen(true)}>System Atlas ↗</SubtleButton>
+      </>)}
       side={<CodeMapSidebar facets={facets} view={view} toDecide={toDecide} onPick={set} />}
     >
       {error ? (
