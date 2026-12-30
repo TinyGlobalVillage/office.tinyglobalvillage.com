@@ -1,8 +1,8 @@
 // GET  /api/parity — staff. The Parity panel's data: the orchestrator's ledger (tasks, scores, alerts, matrix),
 //                    its recent runs, and HQ's launch holds (migration 0349, over the internal-secret seam).
 //                    (The screen map itself: GET /api/parity/map; a cell's picture: GET /api/parity/shot.)
-// POST /api/parity — admin. { op: fix|snooze|resolve|reopen, ids: string[], dur?: 1h|1d|1w } → a request file the
-//                    daemon applies; { op: approve|unapprove, ids: ["column:row"] } / { op: shoot, ids: [row] } →
+// POST /api/parity — admin. { op: fix|snooze|resolve|reopen, ids: string[], dur?: 1h|1d|1w, reason? } → a request file
+//                    the daemon applies (resolve under 95% or with a red map cell is refused without a reason); { op: approve|unapprove, ids: ["column:row"] } / { op: shoot, ids: [row] } →
 //                    the screen map's own requests; { op: hold|ready|unready|release, key, platform?, note? } → HQ's launch holds.
 import { type NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/api-staff";
@@ -49,7 +49,8 @@ export async function POST(req: NextRequest) {
   const op = String(b?.op ?? "");
   if (TASK_OPS.has(op as ParityAction)) {
     const ids = Array.isArray(b?.ids) ? (b!.ids as unknown[]).map(String) : [];
-    const ok = await requestAction(op as ParityAction, ids, typeof b?.dur === "string" ? b.dur : undefined, gate.username);
+    const ok = await requestAction(op as ParityAction, ids, typeof b?.dur === "string" ? b.dur : undefined, gate.username,
+      typeof b?.reason === "string" ? b.reason : undefined);
     return NextResponse.json({ ok }, { status: ok ? 200 : 400 });
   }
   if (MAP_OPS.has(op as MapAction)) {

@@ -114,12 +114,12 @@ export async function readRuns(n = 30): Promise<Array<Record<string, unknown>>> 
 }
 
 const ID = /^(web|mobile|desktop):[a-z0-9_-]{1,80}$|^all$/;
-export async function requestAction(action: ParityAction, ids: string[], dur: string | undefined, by: string): Promise<boolean> {
+export async function requestAction(action: ParityAction, ids: string[], dur: string | undefined, by: string, reason?: string): Promise<boolean> {
   const clean = ids.filter((x) => ID.test(x)).slice(0, 200);
   if (!clean.length) return false;
   const dir = path.join(PARITY_DIR, "requests");
   await fs.mkdir(dir, { recursive: true });
   const f = path.join(dir, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`);
-  await fs.writeFile(f, JSON.stringify({ action, ids: clean, dur: ["1h", "1d", "1w"].includes(dur ?? "") ? dur : undefined, by }));
+  await fs.writeFile(f, JSON.stringify({ action, ids: clean, dur: ["1h", "1d", "1w"].includes(dur ?? "") ? dur : undefined, by, reason: reason?.trim().slice(0, 500) || undefined }));
   return true;
 }

@@ -191,6 +191,16 @@ export default function ParityPanel() {
 
 function TaskItem({ t, busy, post }: { t: ParityTask; busy: boolean; post: (b: Record<string, unknown>, label: string) => Promise<void> }) {
   const last = t.commits[t.commits.length - 1];
+  // Under 95%, or red on the screen map, "Done" needs a reason (the daemon refuses it without one).
+  const needsReason = (t.score != null && t.score < DRIFT) || !!t.map?.cols?.length;
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const done = () => {
+    if (needsReason && !reason.trim()) return setAsking(true);
+    setAsking(false);
+    setReason("");
+    void post({ op: "resolve", ids: [t.id], reason: reason.trim() || undefined }, `Done ${t.label}`);
+  };
   return (
     <P.TaskRow $urgent={t.urgent && t.state !== "resolved"} $muted={t.state === "resolved" || t.state === "snoozed"}>
       <P.TaskMain>
@@ -215,8 +225,12 @@ function TaskItem({ t, busy, post }: { t: ParityTask; busy: boolean; post: (b: R
                 <PillButton $color="cyan" disabled={busy} onClick={() => void post({ op: "snooze", ids: [t.id], dur: d }, `Snooze ${t.label} ${d}`)}>{d}</PillButton>
               </Tooltip>
             ))}
-            <Tooltip label="Mark it matched">
-              <PillButton $color="green" disabled={busy} onClick={() => void post({ op: "resolve", ids: [t.id] }, `Done ${t.label}`)}>Done</PillButton>
+            {asking && (
+              <P.Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => e.key === "Enter" && done()}
+                placeholder="What still differs, and why?" aria-label={`Reason for closing ${t.label}`} />
+            )}
+            <Tooltip label={needsReason ? "Needs a reason" : "Mark it matched"}>
+              <PillButton $color="green" disabled={busy || (asking && !reason.trim())} onClick={done}>Done</PillButton>
             </Tooltip>
           </>
         ) : (
