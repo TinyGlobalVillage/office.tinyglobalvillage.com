@@ -2,6 +2,7 @@ export { default as ChatIcon } from "./ChatIcon";
 export { default as MembersIcon } from "./MembersIcon";
 export { default as TrashIcon } from "./TrashIcon";
 export { default as FileIcon } from "./FileIcon";
+export { default as FaxIcon } from "./FaxIcon";
 export { default as PhotosIcon } from "./PhotosIcon";
 export { default as ContactIcon } from "./ContactIcon";
 export { default as PollIcon } from "./PollIcon";

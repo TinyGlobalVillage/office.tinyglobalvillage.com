@@ -7,7 +7,7 @@ import { validateMemberSession } from "@/lib/member-auth/edge-validate";
 
 // Paths that skip ALL checks
 // NOTE: /api/announcements handles its own auth (bearer token for POST, session for GET/PATCH)
-// NOTE: /api/frontdesk/{calls,sms}/webhook verify Telnyx Ed25519 signatures; the
+// NOTE: /api/frontdesk/{calls,sms,fax}/webhook verify Telnyx Ed25519 signatures; the
 //       intake endpoint verifies a shared-secret header (FRONTDESK_INTAKE_TOKEN).
 // NOTE: /api/relay/webhook/* verify their own signatures (Telegram secret-token
 //       header, WhatsApp X-Hub-Signature-256). They MUST be public so Meta and
@@ -20,6 +20,7 @@ const PUBLIC = [
   "/api/announcements",
   "/api/frontdesk/calls/webhook",
   "/api/frontdesk/sms/webhook",
+  "/api/frontdesk/fax/webhook",
   "/api/frontdesk/sms/tfv-status",
   "/api/frontdesk/alerts/intake",
   "/api/relay/webhook/telegram",

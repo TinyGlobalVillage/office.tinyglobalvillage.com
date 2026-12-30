@@ -15,6 +15,7 @@ import {
   DrawerInboxIcon,
   WaveformIcon,
   RecordIcon,
+  FaxIcon,
 } from "./icons";
 import NeonX from "./NeonX";
 import Tooltip from "./ui/Tooltip";
@@ -34,17 +35,18 @@ const AlertsTab = dynamic(() => import("./frontdesk/AlertsTab"), { ssr: false })
 const TicketsTab = dynamic(() => import("./frontdesk/TicketsTab"), { ssr: false });
 const VoicemailsTab = dynamic(() => import("./frontdesk/VoicemailsTab"), { ssr: false });
 const RecordingsTab = dynamic(() => import("./frontdesk/RecordingsTab"), { ssr: false });
+const FaxTab = dynamic(() => import("./frontdesk/FaxTab"), { ssr: false });
 
 const MIN_W = 420;
 const MAX_W = 1400;
 const DEFAULT_W = 640;
 const DRAWER_ID = "frontdesk";
 
-type FrontDeskTab = "phone" | "sms" | "contacts" | "voicemails" | "alerts" | "tickets" | "recordings";
+type FrontDeskTab = "phone" | "sms" | "fax" | "contacts" | "voicemails" | "alerts" | "tickets" | "recordings";
 // Two tab rows (operator layout 2026-07-03): comms tools on top, the
 // ON-SHIFT bar between them, inbox-shaped surfaces below (alphabetical).
 const TAB_ROWS: FrontDeskTab[][] = [
-  ["phone", "sms", "contacts"],
+  ["phone", "sms", "fax", "contacts"],
   ["alerts", "recordings", "tickets", "voicemails"],
 ];
 
@@ -57,6 +59,7 @@ function getDefaultTabY() {
 const TAB_META: Record<FrontDeskTab, { label: string; Icon: React.ComponentType<{ size?: number }> }> = {
   phone:      { label: "Phone",      Icon: PhoneIcon },
   sms:        { label: "SMS",        Icon: ChatIcon },
+  fax:        { label: "Fax",        Icon: FaxIcon },
   contacts:   { label: "Contacts",   Icon: ContactIcon },
   voicemails: { label: "Voicemails", Icon: WaveformIcon },
   alerts:     { label: "Alerts",     Icon: DrawerAlertsIcon },
@@ -394,6 +397,7 @@ export default function FrontDeskDrawer() {
           {everOpened && <>
           {activeTab === "phone" && <PhoneTab />}
           {activeTab === "sms" && <SmsTab />}
+          {activeTab === "fax" && <FaxTab />}
           {activeTab === "contacts" && <ContactsTab />}
           {activeTab === "voicemails" && <VoicemailsTab />}
           {activeTab === "recordings" && <RecordingsTab />}

@@ -41,13 +41,16 @@ try {
   console.warn("[office storage] R2 adapter init failed — falling back to disk:", e);
 }
 
+/** The store itself, for server features that keep their own private objects (fax copies). */
+export const storageAdapter = (): StorageAdapterExt => adapter;
+
 // The pinned house scope: HQ site + its founding owner, resolved from the DB (never hardcoded ids —
 // build-for-sharing) and cached briefly. tenantSlug mirrors tenant.ts's domainSlug so Office writes
 // the same object-key prefix tgv.com does.
 let houseCache: { at: number; scope: Omit<StorageScope, "role"> & { role: StorageScope["role"] } } | null = null;
 const HOUSE_TTL_MS = 5 * 60_000;
 
-async function houseScope(): Promise<StorageScope | null> {
+export async function houseScope(): Promise<StorageScope | null> {
   if (houseCache && Date.now() - houseCache.at < HOUSE_TTL_MS) return houseCache.scope;
   const r = await pgPool.query(
     `SELECT vs.id AS site_id, v.member_id, m.role

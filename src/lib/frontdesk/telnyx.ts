@@ -53,7 +53,8 @@ export function isTelnyxConfigured(): boolean {
   return readTelnyxEnv() !== null;
 }
 
-async function callTelnyx<T>(method: string, pathname: string, body?: unknown): Promise<T> {
+/** Every Telnyx REST call goes through here. Exported for sibling Telnyx features (fax). */
+export async function callTelnyx<T>(method: string, pathname: string, body?: unknown): Promise<T> {
   const env = readTelnyxEnv();
   if (!env) throw new TelnyxNotConfigured();
   const res = await fetch(`${env.baseUrl}${pathname}`, {
@@ -64,6 +65,8 @@ async function callTelnyx<T>(method: string, pathname: string, body?: unknown): 
       "Accept": "application/json",
     },
     body: body == null ? undefined : JSON.stringify(body),
+    // A hung carrier call must not hold a request (or a fax's outcome) open forever.
+    signal: AbortSignal.timeout(30_000),
   });
   const text = await res.text();
   let parsed: unknown = null;

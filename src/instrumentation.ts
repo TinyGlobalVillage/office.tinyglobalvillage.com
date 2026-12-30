@@ -24,5 +24,14 @@ export async function register() {
     } catch (e) {
       console.error("[inbox] snooze waker did not start:", e);
     }
+
+    // Faxes: ask the carrier about ones it went quiet on, and delete finished faxes' private copies
+    // (lib/frontdesk/fax/service.ts). Production-only: a preview never sends, so it has nothing to sweep.
+    try {
+      const { startFaxSweep } = await import("./lib/frontdesk/fax/service");
+      startFaxSweep();
+    } catch (e) {
+      console.error("[fax] sweep did not start:", e);
+    }
   }
 }
