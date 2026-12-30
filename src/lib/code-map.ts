@@ -2,6 +2,8 @@
 // One query implementation lives in codemap.py; Office shells out to it (`--json`) so the CLI
 // (`where`), the MCP tool and this page can never disagree. The SQLite file is
 // /srv/refusion-core/data/code-map/code-map.db (TGV_CODE_MAP_DB overrides).
+import { promises as fs } from "fs";
+import path from "path";
 import { workshopPython } from "@/lib/workshop-python";
 
 export type CodeMapEntry = {
@@ -42,3 +44,16 @@ export type CodeHealth = {
   knip: { state: KnipState; detail: string; at: string } | null;
   knipLast: { at: string; secs?: number; pauses?: number; restarts?: number; failed?: boolean } | null;
 };
+
+/** The nightly knip ask is answered here (its email links to the Code health view). Office writes
+ *  knip.answer.json beside the code map; knip_consent.py reads it within 15 seconds and removes it. */
+export const KNIP_ANSWERS = ["go", "snooze", "skip"] as const;
+export type KnipAnswer = (typeof KNIP_ANSWERS)[number];
+const CODE_MAP_DATA = path.dirname(process.env.TGV_CODE_MAP_DB || "/srv/refusion-core/data/code-map/code-map.db");
+
+export async function answerKnip(answer: KnipAnswer, by: string): Promise<void> {
+  const file = path.join(CODE_MAP_DATA, "knip.answer.json");
+  const tmp = `${file}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify({ answer, by, at: new Date().toISOString() }), { mode: 0o664 });
+  await fs.rename(tmp, file);
+}

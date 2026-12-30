@@ -9,7 +9,7 @@
  *   - Front Desk: a `user_alerts` team row through `sendTeamAlert`, the same
  *     board the capacity and health alerts land on.
  *   - Email: Office's house SMTP sender, to the configured recipients
- *     (admin@tinyglobalvillage.com by default). Subjects are fixed so a mail
+ *     (the shared staff-notice address, the server inbox, by default). Subjects are fixed so a mail
  *     rule can catch them: "RCS UPDATES AND REBOOT NEEDED" / "RCS UPDATES NEEDED".
  *
  * Reboot history is written by the Mac-side reboot runner

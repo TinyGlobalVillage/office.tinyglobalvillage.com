@@ -107,7 +107,7 @@ export default function BackupGuide() {
           <li>SFTP over the dedicated SSH key uploads only NEW chunks — deduplicated against prior snapshots, so a quiet night might upload &lt;1 MB</li>
           <li><code>restic forget --tag tier1 --prune</code> drops snapshots outside the retention window (live-tunable via the dial in this UI)</li>
           <li>Manifest entry written to <code>data/backups/manifest.json</code> — what the &quot;Recent Activity&quot; table here reads</li>
-          <li>If anything fails, cron MAILTO emails <code>admin@tinyglobalvillage.com</code></li>
+          <li>If anything fails, cron MAILTO emails <code>server@tinyglobalvillage.com</code></li>
         </Steps>
       </Group>
 

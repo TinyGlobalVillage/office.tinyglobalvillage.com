@@ -3,11 +3,16 @@
 // folder that we can actively watch in a cockpit kind of way"). One report entry per code-map inventory run
 // (nightly 03:40 rebuild + the 7 PM knip run) saying what changed, gauges for where we stand, trends over the
 // runs, and knip's live state. A bad night (new layer break, copied code up > 200 lines, a file crossing 1,500
-// lines) also rings the bell. Data: GET /api/code-map/health → codemap.py health (utils/scripts/code-map/health.py).
-import type { KnipState } from "@/lib/code-map";
+// lines) also emails the server inbox. The nightly knip ask (an email too) is answered here: Go Ahead · Snooze ·
+// Skip show while it is asking. Data: GET /api/code-map/health → codemap.py health (utils/scripts/code-map/health.py).
+import { useState } from "react";
+import Tooltip from "@/app/components/ui/Tooltip";
+import { PillButton } from "@/app/styled";
+import type { KnipAnswer, KnipState } from "@/lib/code-map";
 import BalancedRows from "@tgv/module-component-library/components/ui/BalancedRows";
 import { Annunciator, Gauge, StripChart, type Level } from "./instruments";
 import * as S from "./CodeHealthPanel.styles";
+import { Actions } from "./ParityPanel.styles";
 import { useCodeHealth } from "./useCodeHealth";
 
 const ROOT = "/srv/workshop/";
@@ -19,12 +24,23 @@ const fmtAt = (iso: string) => {
 const KNIP_LEVEL: Record<KnipState, Level> = {
   asking: "warn", waiting: "warn", paused: "warn", running: "ok", done: "ok", skipped: "off", failed: "critical",
 };
+const KNIP_ASK: { id: KnipAnswer; label: string; tip: string; color: "pink" | "cyan" | "gold" }[] = [
+  { id: "go", label: "Go Ahead", tip: "Run the scan now", color: "pink" },
+  { id: "snooze", label: "Snooze", tip: "Ask again in 15 min", color: "cyan" },
+  { id: "skip", label: "Skip", tip: "No scan tonight", color: "gold" },
+];
 const KNIP_LABEL: Record<KnipState, string> = {
-  asking: "Asking you", waiting: "Waiting", paused: "Paused", running: "Running", done: "Done", skipped: "Skipped", failed: "Failed",
+  asking: "Asking", waiting: "Waiting", paused: "Paused", running: "Running", done: "Done", skipped: "Skipped", failed: "Failed",
 };
 
 export default function CodeHealthPanel() {
-  const { data, error } = useCodeHealth();
+  const { data, error, answer } = useCodeHealth();
+  const [sent, setSent] = useState<string | null>(null);
+  const send = async (a: KnipAnswer, label: string) => {
+    setSent("Sending…");
+    const err = await answer(a);
+    setSent(err ? `Not sent: ${err}` : `${label} sent. The scan reads it within 15 seconds.`);
+  };
 
   if (!data) return <S.Faint>{error ? `Could not read the code map: ${error}` : "Reading the code map…"}</S.Faint>;
   const m = data.latest;
@@ -59,6 +75,16 @@ export default function CodeHealthPanel() {
             />
           )}
         </BalancedRows>
+        {knip?.state === "asking" && (
+          <Actions style={{ justifyContent: "center", marginTop: "0.8rem" }}>
+            {KNIP_ASK.map((a) => (
+              <Tooltip key={a.id} label={a.tip}>
+                <PillButton $color={a.color} disabled={sent === "Sending…"} onClick={() => void send(a.id, a.label)}>{a.label}</PillButton>
+              </Tooltip>
+            ))}
+            {sent && <S.Faint>{sent}</S.Faint>}
+          </Actions>
+        )}
         {error && <S.Faint>Last refresh failed: {error}</S.Faint>}
       </S.Card>
 

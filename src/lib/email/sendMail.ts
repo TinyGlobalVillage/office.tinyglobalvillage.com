@@ -10,6 +10,7 @@
 // silently believing it sent something.
 import "server-only";
 import nodemailer from "nodemailer";
+import { staffNoticeEmail, staffNoticeFrom } from "./staffNotice";
 
 export interface OfficeMailInput {
   to: string | string[];
@@ -42,8 +43,12 @@ export async function sendMail(msg: OfficeMailInput): Promise<void> {
   const to = Array.isArray(msg.to)
     ? msg.to.join(", ")
     : addr(msg.to, msg.toName);
+  // Mail that goes only to the server inbox is a staff notice: it leaves as no-reply@ (Gio 2026-12-27),
+  // whichever sender built it. Everything else is the house sender.
+  const list = (Array.isArray(msg.to) ? msg.to : [msg.to]).map((a) => a.trim().toLowerCase());
+  const notice = list.length > 0 && list.every((a) => a === staffNoticeEmail());
   await transporter.sendMail({
-    from: `"Tiny Global Village" <${from}>`,
+    from: notice ? `"TGV Server" <${staffNoticeFrom()}>` : `"Tiny Global Village" <${from}>`,
     to,
     subject: msg.subject,
     text: msg.text,

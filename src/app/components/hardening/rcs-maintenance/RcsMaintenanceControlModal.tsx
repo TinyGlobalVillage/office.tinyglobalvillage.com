@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useEscapeToClose } from "@tgv/module-component-library/components/hooks/useEscapeToClose";
+import { STAFF_NOTICE_DEFAULT } from "@/lib/email/staffNotice";
 import HardeningControlModal, { type HCMSection } from "../HardeningControlModal";
 import AuditLogTimeline from "../_shared/AuditLogTimeline";
 import Fail2banGlobalView from "../_shared/Fail2banGlobalView";
@@ -246,7 +247,7 @@ export default function RcsMaintenanceControlModal({ onClose }: { onClose: () =>
                 const list = recipientsDraft.split(/[,\s;]+/).map((s) => s.trim()).filter(Boolean);
                 if (list.join(",") !== cfg.recipients.join(",")) void save({ recipients: list });
               }}
-              placeholder="admin@tinyglobalvillage.com"
+              placeholder={STAFF_NOTICE_DEFAULT}
               aria-label="Email recipients"
               style={{ flex: "1 1 18rem" }}
             />
