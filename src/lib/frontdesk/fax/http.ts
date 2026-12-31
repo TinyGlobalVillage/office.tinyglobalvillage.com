@@ -8,7 +8,7 @@ import { storageAdapter } from "@/lib/storage/deps";
 import { FaxNotConfigured, FaxRefused } from "./provider";
 import { FAX_MAX_BYTES, FaxInputError, faxFromNumbers, archiveFax, faxReadiness, reconcileQuietFaxes, resendFax, sendFax } from "./service";
 import { faxTablesMissing, getFaxSettings, listFaxes, pagesUsedToday, type FaxRow } from "./store";
-import { faxReasonWords } from "./words";
+import { faxProgress, faxReasonWords } from "./words";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_TABLES = "The fax tables are not in the database yet.";
@@ -16,7 +16,8 @@ const NO_TABLES = "The fax tables are not in the database yet.";
 /** A fax as a screen may see it: the private copy's key and the carrier's id stay on the server. */
 function shown(fax: FaxRow) {
   const { storageKey: _k, providerFaxId: _p, ...f } = fax;
-  return { ...f, reasonWords: f.status === "failed" ? faxReasonWords(f.failureReason) : null, canResend: f.status === "failed" && !!_k };
+  return { ...f, reasonWords: f.status === "failed" ? faxReasonWords(f.failureReason) : null, canResend: f.status === "failed" && !!_k,
+    progress: f.status === "sending" ? faxProgress(f.pages, f.createdAt) : null };
 }
 
 /** GET: whether a fax can go out, today's pages, and the latest faxes. */

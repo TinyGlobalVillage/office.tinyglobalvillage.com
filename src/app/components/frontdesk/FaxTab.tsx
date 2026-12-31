@@ -14,12 +14,12 @@ import NeonLineDDM from "./NeonLineDDM";
 import { AttachIcon, CancelIcon, StorageIcon, SendIcon } from "../icons";
 import { formatPhoneDisplay, formatPhoneInput, nextRawFromDisplayEdit, stripPhoneFormatting } from "../../../lib/frontdesk/phoneFormat";
 import type { Contact } from "../../../lib/frontdesk/types";
-import { faxProgress, faxReasonWords } from "../../../lib/frontdesk/fax/words";
+import { faxReasonWords } from "../../../lib/frontdesk/fax/words";
 import { Wrap, SectionHead, Card, Line, Label, Input, Note, Validity, Btn, Picked, List, ListRow, Faint, Muted, Callout, Pill, Row, PeerLine, SubLine, Empty, Hidden, Progress, type FaxTone } from "./FaxTab.styles";
 
 type Fax = {
   id: string; sentBy: string; fromE164: string; toE164: string; toName: string | null; filename: string; pages: number; hasCover: boolean;
-  status: "queued" | "sending" | "delivered" | "failed"; failureReason: string | null; pagesSent: number | null; createdAt: string; canResend?: boolean;
+  status: "queued" | "sending" | "delivered" | "failed"; failureReason: string | null; pagesSent: number | null; createdAt: string; canResend?: boolean; progress?: { fraction: number; minutes: number } | null;
 };
 type State = {
   ready: boolean; why: string | null; usedToday: number; pagePriceUsd: number | null; faxes: Fax[];
@@ -272,7 +272,7 @@ export default function FaxTab() {
           <div>
             <PeerLine>{f.toName ? `${f.toName} · ` : ""}{formatPhoneDisplay(f.toE164)}</PeerLine>
             <SubLine>{f.filename} · {f.pages} page{f.pages === 1 ? "" : "s"}{f.hasCover ? " with cover" : ""} · {when(f.createdAt)} · {f.sentBy}</SubLine>
-            {f.status === "sending" && (() => { const p = faxProgress(f.pages, f.createdAt); return (
+            {f.status === "sending" && f.progress && (() => { const p = f.progress; return (
               <>
                 <Progress role="progressbar" aria-label="Estimated progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.fraction * 100)}><span style={{ width: `${Math.round(p.fraction * 100)}%` }} /></Progress>
                 <SubLine>On the line now. {f.pages} page{f.pages === 1 ? "" : "s"} usually take about {p.minutes} min (estimate).</SubLine>
