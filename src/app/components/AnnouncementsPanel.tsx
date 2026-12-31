@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { rgb } from "../theme";
 import Tooltip from "./ui/Tooltip";
-import { UpdRows, UpdRow, ClassTag, UpdText, UpdHead, UpdWhy, Card, Header, HeaderLeft, Emoji, Title, CountLabel, SkeletonBar, ItemList, AnnouncementCard, HeaderRow, InfoCol, AnnTitle, AnnDate, DismissBtn, ProjectName, ProjectGroup, PillWrap, Pill, Arrow, MajorTag } from "./AnnouncementsPanel.styles";
+import ADDM from "@tgv/module-component-library/components/ui/ADDM";
+import { UpdRows, UpdRow, ClassTag, UpdText, UpdHead, UpdWhy, SkeletonBar, ItemList, AnnouncementCard, HeaderRow, InfoCol, AnnTitle, AnnDate, DismissBtn, ProjectName, ProjectGroup, PillWrap, Pill, Arrow, MajorTag } from "./AnnouncementsPanel.styles";
 
 /* ── Types ─────────────────────────────────────────────────── */
 
@@ -78,6 +79,7 @@ export default function AnnouncementsPanel({
   const [items, setItems] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [dismissing, setDismissing] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   const pending = items.filter((a) => a.status === "pending");
 
@@ -119,19 +121,14 @@ export default function AnnouncementsPanel({
   if (!loading && pending.length === 0) return null;
 
   return (
-    <Card className={className}>
-      <Header>
-        <HeaderLeft>
-          <Emoji>&#x1f4e6;</Emoji>
-          <Title>Pending Updates</Title>
-        </HeaderLeft>
-        {!loading && (
-          <CountLabel>
-            {pending.length} announcement{pending.length !== 1 ? "s" : ""}
-          </CountLabel>
-        )}
-      </Header>
-
+    <div className={className}>
+    <ADDM
+      label="Pending Updates"
+      count={loading ? undefined : pending.length}
+      accent="gold"
+      open={open}
+      onOpenChange={setOpen}
+    >
       {loading ? (
         <SkeletonBar />
       ) : (
@@ -256,6 +253,7 @@ export default function AnnouncementsPanel({
           ))}
         </ItemList>
       )}
-    </Card>
+    </ADDM>
+    </div>
   );
 }

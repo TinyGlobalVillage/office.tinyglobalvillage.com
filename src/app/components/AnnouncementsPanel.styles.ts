@@ -61,51 +61,6 @@ export const pulse = keyframes`
 
 /* ── Styled ────────────────────────────────────────────────── */
 
-export const Card = styled.div`
-  background: var(--t-surface);
-  border: 1px solid rgba(${rgb.gold}, 0.25);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 0 24px rgba(${rgb.gold}, 0.08),
-              0 0 60px rgba(${rgb.gold}, 0.04);
-
-  [data-theme="light"] & {
-    background: var(--t-surface);
-    border-color: rgba(${rgb.gold}, 0.35);
-    box-shadow: 0 0 16px rgba(${rgb.gold}, 0.06);
-  }
-`;
-
-export const Header = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-`;
-
-export const HeaderLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-export const Emoji = styled.span`
-  font-size: 16px;
-`;
-
-export const Title = styled.h3`
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: ${colors.gold};
-`;
-
-export const CountLabel = styled.span`
-  font-size: 12px;
-  color: var(--t-textGhost);
-`;
-
 export const SkeletonBar = styled.div`
   height: 40px;
   border-radius: 8px;
