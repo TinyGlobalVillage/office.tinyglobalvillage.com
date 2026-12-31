@@ -11,7 +11,7 @@ import { listDids } from "../dids";
 import { readTelnyxEnv } from "../telnyx";
 import { FaxNotConfigured, FaxRefused, faxProvider, type FaxProvider } from "./provider";
 import "./telnyx-fax";
-import { applyFaxEvent, failFax, finishedWithCopy, getFax, reserveFax, setFaxAccepted, setFaxStored, takeQuietFaxes, type FaxRow } from "./store";
+import { applyFaxEvent, archiveFaxes, failFax, finishedWithCopy, getFax, reserveFax, setFaxAccepted, setFaxStored, takeQuietFaxes, type FaxRow } from "./store";
 
 export const FAX_PROVIDER = "telnyx";
 export const FAX_MAX_BYTES = 20 * 1024 * 1024;
@@ -194,6 +194,14 @@ async function dropCopy(fax: Pick<FaxRow, "id" | "storageKey">): Promise<void> {
   } catch (e) {
     console.warn(`[fax] could not delete the copy of ${fax.id}: ${e instanceof Error ? e.message : String(e)}`);
   }
+}
+
+/** Clear one finished fax (or, with null, all of them) from the Sent list. An archived fax cannot be
+ *  sent again, so any copy kept for Resend goes with it. Returns how many were cleared. */
+export async function archiveFax(id: string | null): Promise<number> {
+  const cleared = await archiveFaxes(id);
+  for (const fax of cleared) await dropCopy(fax);
+  return cleared.length;
 }
 
 /** A verified carrier report. */

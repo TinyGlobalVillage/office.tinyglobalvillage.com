@@ -120,8 +120,20 @@ export async function getFax(id: string): Promise<FaxRow | null> {
   return r.rows[0] ? row(r.rows[0]) : null;
 }
 
-export async function listFaxes(limit = 50): Promise<FaxRow[]> {
-  const r = await pgPool.query(`SELECT ${COLS} FROM public.fax_messages WHERE site_id IS NULL ORDER BY created_at DESC LIMIT $1`, [limit]);
+/** The latest faxes. Archived ones are left out unless asked for (the limits screen shows everything). */
+export async function listFaxes(limit = 50, withArchived = false): Promise<FaxRow[]> {
+  const r = await pgPool.query(
+    `SELECT ${COLS} FROM public.fax_messages WHERE site_id IS NULL AND ($2 OR archived_at IS NULL) ORDER BY created_at DESC LIMIT $1`, [limit, withArchived]);
+  return r.rows.map(row);
+}
+
+/** Clear finished faxes from the Sent list: one, or (id null) all of them. The rows stay, for the day's count
+ *  and the record. Returns the ones archived now, so their kept copies can be deleted. */
+export async function archiveFaxes(id: string | null): Promise<FaxRow[]> {
+  const r = await pgPool.query(
+    `UPDATE public.fax_messages SET archived_at = now()
+      WHERE site_id IS NULL AND archived_at IS NULL AND status IN ('delivered', 'failed') AND ($1::uuid IS NULL OR id = $1::uuid)
+      RETURNING ${COLS}`, [id]);
   return r.rows.map(row);
 }
 

@@ -6,7 +6,7 @@ import { getFile, reachSql, type StorageScope } from "@tgv/module-storage/server
 import { pgPool } from "@/lib/pg-pool";
 import { storageAdapter } from "@/lib/storage/deps";
 import { FaxNotConfigured, FaxRefused } from "./provider";
-import { FAX_MAX_BYTES, FaxInputError, faxFromNumbers, faxReadiness, reconcileQuietFaxes, resendFax, sendFax } from "./service";
+import { FAX_MAX_BYTES, FaxInputError, faxFromNumbers, archiveFax, faxReadiness, reconcileQuietFaxes, resendFax, sendFax } from "./service";
 import { faxTablesMissing, getFaxSettings, listFaxes, pagesUsedToday, type FaxRow } from "./store";
 import { faxReasonWords } from "./words";
 
@@ -67,6 +67,12 @@ export async function faxSendResponse(req: Request, sentBy: string, scope: () =>
   const text = (k: string) => { const v = form.get(k); return typeof v === "string" ? v.trim() : ""; };
 
   try {
+    // Archive: clear one finished fax, or all of them, from the Sent list.
+    const archive = text("archive");
+    if (archive) {
+      if (archive !== "all" && !UUID.test(archive)) throw new FaxInputError("That fax was not found.", 404);
+      return NextResponse.json({ ok: true, cleared: await archiveFax(archive === "all" ? null : archive) });
+    }
     // Resend: a failed fax again as it was, from the copy kept for that. Nothing else in the form is read.
     const resendId = text("resendId");
     if (resendId) {

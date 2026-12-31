@@ -20,7 +20,8 @@
 - UI: `src/app/components/frontdesk/FaxTab.tsx`, `src/app/components/hardening/fax/FaxControlModal.tsx`.
 
 ## Rules
-- The PDF and its link are never logged. The copy lives at `fax/<yyyy-mm>/<id>.pdf` in the private R2 bucket, is fetched through a 15-minute signed link, and is deleted when the fax is delivered. A FAILED fax keeps its copy for 24 hours (`RESEND_KEEP_SECS`) so RESEND can send it again as it was (`resendFax`: a new row, counted against the day); then the sweep deletes it.
+- The PDF and its link are never logged. The copy lives at `fax/<yyyy-mm>/<id>.pdf` in the private R2 bucket, is fetched through a 15-minute signed link, and is deleted when the fax is delivered. A FAILED fax keeps its copy for 24 hours (`RESEND_KEEP_SECS`) so RESEND can send it again as it was (`resendFax`: a new row, counted against the day); then the sweep deletes it. With no kept copy, SEND AGAIN only puts the number and name back in the form.
+- CLEAR / CLEAR ALL archive finished faxes (`archived_at`, tgv.com migration `0565`): hidden from the Sent list, kept for the day's count and shown in the limits screen; an archived fax's kept copy is deleted.
 - Sends only from the live Office (`NODE_ENV=production` + an https address): a lane's env is a copy of the live one, so a preview would otherwise send real faxes.
 - The webhook is public (`proxy.ts`) and refuses anything without the carrier's Ed25519 signature.
 - "From TGV storage" lists the sender's OWN stored PDFs (a file is its maker's).

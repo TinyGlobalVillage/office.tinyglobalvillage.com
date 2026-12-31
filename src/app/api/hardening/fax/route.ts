@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   if (auth instanceof NextResponse) return auth;
   const at = new Date().toISOString();
   try {
-    const [settings, usedToday, recent] = await Promise.all([getFaxSettings(), pagesUsedToday(), listFaxes(20)]);
+    const [settings, usedToday, recent] = await Promise.all([getFaxSettings(), pagesUsedToday(), listFaxes(20, true)]);
     if (!settings) return NextResponse.json({ ok: true, migrated: false, at });
     const state = faxReadiness();
     return NextResponse.json({

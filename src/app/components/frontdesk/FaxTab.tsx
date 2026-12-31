@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lightswitch from "@tgv/module-component-library/components/ui/Lightswitch";
 import NeonButton from "@tgv/module-component-library/components/ui/NeonButton";
 import Tooltip from "../ui/Tooltip";
+import NeonLineDDM from "./NeonLineDDM";
 import { AttachIcon, CancelIcon, StorageIcon, SendIcon } from "../icons";
 import { formatPhoneDisplay, formatPhoneInput, nextRawFromDisplayEdit, stripPhoneFormatting } from "../../../lib/frontdesk/phoneFormat";
 import type { Contact } from "../../../lib/frontdesk/types";
@@ -141,6 +142,24 @@ export default function FaxTab() {
     finally { setResending(null); void refresh(); }
   };
 
+  // No kept file (it was delivered, or the day is over): put the number and name back in the form,
+  // so only the PDF has to be chosen again.
+  const again = (f: Fax) => {
+    setTo(f.toE164.startsWith("+1") ? f.toE164.slice(2) : f.toE164); setToName(f.toName ?? ""); setNameFromContact(false);
+    setFlash({ tone: "info", text: "The number and name are filled in. Choose the PDF and send." });
+  };
+  // Clear one finished fax, or all of them, from this list. The record is kept.
+  const archive = async (id: string | "all") => {
+    try {
+      const fd = new FormData();
+      fd.set("archive", id);
+      const r = await fetch("/api/frontdesk/fax", { method: "POST", body: fd });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `HTTP ${r.status}`);
+    } catch (e) { setFlash({ tone: "bad", text: e instanceof Error ? e.message : String(e) }); }
+    finally { void refresh(); }
+  };
+  const finished = (f: Fax) => f.status === "delivered" || f.status === "failed";
+
   const price = state?.pagePriceUsd;
   return (
     <Wrap>
@@ -163,7 +182,7 @@ export default function FaxTab() {
               if (nameFromContact) { setToName(""); setNameFromContact(false); }
             }}
           />
-          <Validity $ok={!!e164}>{to.trim() === "" ? "" : looksLikeName ? "pick a contact" : e164 ?? "not a full number"}</Validity>
+          {to.trim() !== "" && <Validity $ok={!!e164}>{looksLikeName ? "pick a contact" : e164 ?? "not a full number"}</Validity>}
         </Line>
         {looksLikeName && to.trim().length >= 2 && contacts.length > 0 && (
           <List>
@@ -181,11 +200,14 @@ export default function FaxTab() {
         {(state?.numbers.length ?? 0) > 1 && (
           <Line>
             <Label as="span">From</Label>
-            {state!.numbers.map((n, i) => (
-              <Btn key={n.e164} type="button" $on={(from ?? state!.numbers[0].e164) === n.e164} onClick={() => setFrom(i === 0 ? null : n.e164)}>
-                {n.label} · {formatPhoneDisplay(n.e164)}
-              </Btn>
-            ))}
+            <div style={{ flex: 1, minWidth: "9rem" }}>
+              <NeonLineDDM
+                title="Number the fax is sent from"
+                value={from ?? state!.numbers[0].e164}
+                onChange={(id) => setFrom(id === state!.numbers[0].e164 ? null : id)}
+                options={state!.numbers.map((n) => ({ id: n.e164, label: n.label, sublabel: formatPhoneDisplay(n.e164) }))}
+              />
+            </div>
           </Line>
         )}
 
@@ -241,7 +263,10 @@ export default function FaxTab() {
         </Line>
       </Card>
 
-      <SectionHead>Sent</SectionHead>
+      <Line style={{ justifyContent: "space-between" }}>
+        <SectionHead>Sent</SectionHead>
+        {state?.faxes.some(finished) && <Tooltip label="Clear finished faxes"><Btn type="button" onClick={() => void archive("all")}>CLEAR ALL</Btn></Tooltip>}
+      </Line>
       {!state ? <Empty>Loading…</Empty> : state.faxes.length === 0 ? <Empty>No faxes sent yet.</Empty> : state.faxes.map((f) => (
         <Row key={f.id}>
           <div>
@@ -250,7 +275,10 @@ export default function FaxTab() {
             {f.status === "failed" && <SubLine>{faxReasonWords(f.failureReason)}{f.pagesSent ? ` (${f.pagesSent} of ${f.pages} pages went out)` : ""}</SubLine>}
           </div>
           <Line style={{ flexWrap: "nowrap" }}>
-            {f.canResend && <Tooltip label="Send it again"><Btn type="button" disabled={!!resending || !state.ready} onClick={() => void resend(f)}>{resending === f.id ? "SENDING…" : "RESEND"}</Btn></Tooltip>}
+            {f.canResend
+              ? <Tooltip label="Send it again as it was"><Btn type="button" disabled={!!resending || !state.ready} onClick={() => void resend(f)}>{resending === f.id ? "SENDING…" : "RESEND"}</Btn></Tooltip>
+              : finished(f) && <Tooltip label="Fill the form again"><Btn type="button" onClick={() => again(f)}>SEND AGAIN</Btn></Tooltip>}
+            {finished(f) && <Tooltip label="Clear from this list"><Btn type="button" aria-label="Clear from this list" onClick={() => void archive(f.id)}><CancelIcon size={12} /></Btn></Tooltip>}
             <Pill $tone={STATUS[f.status].tone}>{STATUS[f.status].label}</Pill>
           </Line>
         </Row>
