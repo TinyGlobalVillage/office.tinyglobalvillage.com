@@ -16,3 +16,12 @@ export const FAX_REASON_WORDS: Record<string, string> = {
 };
 
 export const faxReasonWords = (reason: string | null | undefined): string => FAX_REASON_WORDS[reason ?? ""] ?? "It did not go through";
+
+/** How far along a fax in transmission probably is, 0 to 0.95. The carrier reports nothing between "sending" and
+ *  the end, so this is an estimate from the page count (a handshake, then about a minute a page) and stops short
+ *  of full: only the carrier's own report says it arrived. Same sum as the phone drawer's (module-phone faxClient). */
+export function faxProgress(pages: number, createdAt: string, now: number = Date.now()): { fraction: number; minutes: number } {
+  const expected = 30 + Math.max(1, pages) * 55;
+  const elapsed = Math.max(0, (now - new Date(createdAt).getTime()) / 1000);
+  return { fraction: Math.min(0.95, elapsed / expected), minutes: Math.max(1, Math.round(expected / 60)) };
+}

@@ -14,8 +14,8 @@ import NeonLineDDM from "./NeonLineDDM";
 import { AttachIcon, CancelIcon, StorageIcon, SendIcon } from "../icons";
 import { formatPhoneDisplay, formatPhoneInput, nextRawFromDisplayEdit, stripPhoneFormatting } from "../../../lib/frontdesk/phoneFormat";
 import type { Contact } from "../../../lib/frontdesk/types";
-import { faxReasonWords } from "../../../lib/frontdesk/fax/words";
-import { Wrap, SectionHead, Card, Line, Label, Input, Note, Validity, Btn, Picked, List, ListRow, Faint, Muted, Callout, Pill, Row, PeerLine, SubLine, Empty, Hidden, type FaxTone } from "./FaxTab.styles";
+import { faxProgress, faxReasonWords } from "../../../lib/frontdesk/fax/words";
+import { Wrap, SectionHead, Card, Line, Label, Input, Note, Validity, Btn, Picked, List, ListRow, Faint, Muted, Callout, Pill, Row, PeerLine, SubLine, Empty, Hidden, Progress, type FaxTone } from "./FaxTab.styles";
 
 type Fax = {
   id: string; sentBy: string; fromE164: string; toE164: string; toName: string | null; filename: string; pages: number; hasCover: boolean;
@@ -272,6 +272,12 @@ export default function FaxTab() {
           <div>
             <PeerLine>{f.toName ? `${f.toName} · ` : ""}{formatPhoneDisplay(f.toE164)}</PeerLine>
             <SubLine>{f.filename} · {f.pages} page{f.pages === 1 ? "" : "s"}{f.hasCover ? " with cover" : ""} · {when(f.createdAt)} · {f.sentBy}</SubLine>
+            {f.status === "sending" && (() => { const p = faxProgress(f.pages, f.createdAt); return (
+              <>
+                <Progress role="progressbar" aria-label="Estimated progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.fraction * 100)}><span style={{ width: `${Math.round(p.fraction * 100)}%` }} /></Progress>
+                <SubLine>On the line now. {f.pages} page{f.pages === 1 ? "" : "s"} usually take about {p.minutes} min (estimate).</SubLine>
+              </>
+            ); })()}
             {f.status === "failed" && <SubLine>{faxReasonWords(f.failureReason)}{f.pagesSent ? ` (${f.pagesSent} of ${f.pages} pages went out)` : ""}</SubLine>}
           </div>
           <Line style={{ flexWrap: "nowrap" }}>

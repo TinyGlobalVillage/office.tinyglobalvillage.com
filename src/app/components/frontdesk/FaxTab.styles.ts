@@ -83,3 +83,9 @@ export const PeerLine = styled.div`
 export const SubLine = styled.div`font-size: 0.6875rem; color: var(--t-textFaint); letter-spacing: 0.02em; overflow-wrap: anywhere;`;
 export const Empty = styled.div`text-align: center; padding: 1.5rem 0; color: var(--t-textGhost); font-size: 0.8125rem;`;
 export const Hidden = styled.input`display: none;`;
+
+/** How far along a fax in transmission probably is: an estimate from its page count, never a measurement. */
+export const Progress = styled.div`
+  height: 4px; margin-top: 0.3rem; border-radius: 2px; background: rgba(${rgb.cyan}, 0.15); overflow: hidden;
+  & > span { display: block; height: 100%; border-radius: 2px; background: ${colors.cyan}; transition: width 5s linear; }
+`;
