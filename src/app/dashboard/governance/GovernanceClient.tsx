@@ -1,6 +1,6 @@
 "use client";
-// Governance — one room for the rules every agent works by: Table of Contents | Doc | Files | Log across the top, the lanes
-// beside them. Ratifying in the Log or saving the doc sends the update to every lane. Engine: utils/scripts/governance.
+// Governance — one room for the rules every agent works by: Table of Contents | Doc | Files | Log | Duplicates across the top,
+// the lanes beside them. Ratifying in the Log or saving the doc sends the update to every lane. Engine: utils/scripts/governance.
 // API: /api/governance. The whole view rides in ?view=, so any section, filter or entry can be shared by link.
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
@@ -9,13 +9,14 @@ import PanelPage, { PanelNote } from "@/app/components/PanelPage";
 import { usePublishPageView, viewString } from "@/app/lib/pageView";
 import { rgb } from "@/app/theme";
 import GovDoc from "./GovDoc";
+import GovDuplicates from "./GovDuplicates";
 import GovFiles, { GovContents } from "./GovFiles";
 import GovLanes from "./GovLanes";
 import GovLog from "./GovLog";
 import { getGov, isBusy, openView, START, type Doc, type Lane, type Log, type Tab, type View } from "./governanceShared";
 
 const Tabs = styled.div`
-  flex: 1; min-width: 0; max-width: 560px; --pillbar-rail-radius: 999px; --pillbar-pill-radius: 999px;
+  flex: 1; min-width: 0; max-width: 680px; --pillbar-rail-radius: 999px; --pillbar-pill-radius: 999px;
   @media (max-width: 860px) { order: 5; flex: 1 0 100%; max-width: none; }
 `;
 const SLOW = 20_000, FAST = 3_000;
@@ -71,7 +72,7 @@ export default function GovernanceClient({ start }: { start: string | null }) {
         <Tabs>
           <PillBar
             ariaLabel="Governance view" accent={rgb.gold} active={view.tab} onChange={(tab) => go({ tab: tab as Tab, at: "" })}
-            segments={[{ key: "contents", label: "Table of Contents" }, { key: "doc", label: "Doc" }, { key: "files", label: "Files" }, { key: "log", label: "Log", count: waiting || undefined }]}
+            segments={[{ key: "contents", label: "Table of Contents" }, { key: "doc", label: "Doc" }, { key: "files", label: "Files" }, { key: "log", label: "Log", count: waiting || undefined }, { key: "duplicates", label: "Duplicates" }]}
           />
         </Tabs>
       )}
@@ -83,6 +84,7 @@ export default function GovernanceClient({ start }: { start: string | null }) {
       {view.tab === "log" && need("log", log, (l) => (
         <GovLog log={l} view={view} lanes={(lanes ?? []).map((x) => x.lane)} sections={doc?.sections ?? []} onView={go} onChanged={changed} />
       ))}
+      {view.tab === "duplicates" && <GovDuplicates view={view} onView={go} onRuled={loadLog} />}
     </PanelPage>
   );
 }

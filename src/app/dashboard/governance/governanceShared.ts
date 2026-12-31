@@ -58,11 +58,18 @@ export const groupOf = (e: Entry): string | undefined =>
 const BUSY_MS = 3 * 60_000;
 export const isBusy = (l: Lane) => !!l.running && Date.now() - new Date(l.running.at).getTime() < BUSY_MS;
 
-export type Tab = "contents" | "doc" | "files" | "log";
-/** at = the doc's section · file = the open rule file · group/type/lane/days/id = the Log's filters. */
-export type View = { tab: Tab; at: string; file: string; group: string; type: string; lane: string; days: string; id: string };
-const TABS: Tab[] = ["contents", "doc", "files", "log"];
-export const START: View = { tab: "contents", at: "", file: "", group: "decide", type: "", lane: "", days: "", id: "" };
+export type Tab = "contents" | "doc" | "files" | "log" | "duplicates";
+/** at = the doc's section · file = the open rule file · group/type/lane/days/id = the Log's filters ·
+ *  family/where/show/look = Duplicates: the atom family, the surface, which rulings, the open look. */
+export type View = {
+  tab: Tab; at: string; file: string; group: string; type: string; lane: string; days: string; id: string;
+  family: string; where: string; show: string; look: string;
+};
+const TABS: Tab[] = ["contents", "doc", "files", "log", "duplicates"];
+export const START: View = {
+  tab: "contents", at: "", file: "", group: "decide", type: "", lane: "", days: "", id: "",
+  family: "buttons", where: "Dashboard", show: "todo", look: "",
+};
 export function openView(raw: string | null): View {
   const v = parseView(raw, START);
   return TABS.includes(v.tab) ? v : { ...v, tab: START.tab };
