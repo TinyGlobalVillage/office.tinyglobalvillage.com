@@ -11,12 +11,14 @@ import { listDids } from "../dids";
 import { readTelnyxEnv } from "../telnyx";
 import { FaxNotConfigured, FaxRefused, faxProvider, type FaxProvider } from "./provider";
 import "./telnyx-fax";
-import { applyFaxEvent, failFax, finishedWithCopy, reserveFax, setFaxAccepted, setFaxStored, takeQuietFaxes, type FaxRow } from "./store";
+import { applyFaxEvent, failFax, finishedWithCopy, getFax, reserveFax, setFaxAccepted, setFaxStored, takeQuietFaxes, type FaxRow } from "./store";
 
 export const FAX_PROVIDER = "telnyx";
 export const FAX_MAX_BYTES = 20 * 1024 * 1024;
 /** How long the carrier has to fetch the file. */
 const LINK_TTL_SECS = 15 * 60;
+/** How long the private copy of a FAILED fax is kept, so it can be sent again without choosing the file again. */
+export const RESEND_KEEP_SECS = 24 * 60 * 60;
 const E164 = /^\+[1-9][0-9]{6,14}$/;
 
 export class FaxInputError extends Error {
@@ -111,8 +113,40 @@ export async function sendFax(input: SendFaxInput): Promise<FaxRow> {
   }
   if (pages < 1) throw new FaxInputError("This PDF has no pages.", 422);
   if (pages > 350) throw new FaxInputError("A fax can have at most 350 pages.", 422);
+  return dispatchFax({ sentBy: input.sentBy, from, to, toName, filename, pdf, pages, hasCover: !!input.cover });
+}
 
-  const held = await reserveFax({ sentBy: input.sentBy, provider: provider.name, fromE164: from, toE164: to, toName, filename, pages, hasCover: !!input.cover });
+/**
+ * Send a failed fax again: same number, same name, same pages (cover included), from the private copy
+ * kept for that. It is a new fax with its own row, counted against today like any other; the old row
+ * gives up its copy once the new one is on its way.
+ */
+export async function resendFax(id: string, sentBy: string): Promise<FaxRow> {
+  const old = await getFax(id);
+  if (!old) throw new FaxInputError("That fax was not found.", 404);
+  if (old.status !== "failed") throw new FaxInputError("Only a fax that failed can be sent again.", 409);
+  const gone = new FaxInputError("The file of that fax is no longer kept. Please send it again from the start.", 410);
+  if (!old.storageKey) throw gone;
+  let pdf: Buffer;
+  try { pdf = await storageAdapter().read(old.storageKey); } catch { throw gone; }
+  const numbers = faxFromNumbers();
+  const from = numbers.find((n) => n.e164 === old.fromE164)?.e164 ?? numbers[0]?.e164;
+  if (!from) throw new FaxNotConfigured();
+  const fax = await dispatchFax({ sentBy, from, to: old.toE164, toName: old.toName, filename: old.filename, pdf, pages: old.pages, hasCover: old.hasCover });
+  await dropCopy(old);
+  return fax;
+}
+
+/** Hold the day's pages, keep the private copy, and hand a checked PDF to the carrier. */
+async function dispatchFax(job: { sentBy: string; from: string; to: string; toName: string | null; filename: string; pdf: Buffer; pages: number; hasCover: boolean }): Promise<FaxRow> {
+  const { ready, why, provider } = faxReadiness();
+  if (!ready || !provider) throw new FaxNotConfigured(why ?? undefined);
+  const base = faxPublicBase()!;
+  const store = storageAdapter();
+  if (!canSign(store)) throw new FaxNotConfigured();
+  const { from, to, pdf, pages } = job;
+
+  const held = await reserveFax({ sentBy: job.sentBy, provider: provider.name, fromE164: from, toE164: to, toName: job.toName, filename: job.filename, pages, hasCover: job.hasCover });
   if (!held.ok) {
     const left = Math.max(0, held.settings.pagesPerDay - held.used);
     throw new FaxInputError(
@@ -135,13 +169,13 @@ export async function sendFax(input: SendFaxInput): Promise<FaxRow> {
     ({ providerFaxId } = await provider.send({ fromE164: from, toE164: to, mediaUrl, webhookUrl: `${base}/api/frontdesk/fax/webhook` }));
   } catch (e) {
     if (e instanceof FaxRefused || e instanceof FaxNotConfigured) {
-      // A definite no: nothing went out, the pages are free again, the copy goes now.
+      // A definite no: nothing went out and the pages are free again. The copy is kept, as for any
+      // failed fax, until its time for Resend is over.
       await failFax(fax.id, "refused_by_service").catch(() => {});
-      await dropCopy({ ...fax, storageKey: key });
       throw e;
     }
-    // No clear answer. The carrier may have taken it, so the pages stay counted and the copy stays
-    // until its link has expired (the sweep removes it).
+    // No clear answer. The carrier may have taken it, so the pages stay counted; the copy stays as
+    // for any failed fax (the sweep removes it).
     await failFax(fax.id, "outcome_unknown").catch(() => {});
     console.error(`[fax] no clear answer for ${fax.id}: ${e instanceof Error ? e.name : "error"}`);
     throw new FaxRefused("The fax service did not answer, so we cannot tell whether this fax went out. Check with the recipient before sending it again.");
@@ -151,7 +185,7 @@ export async function sendFax(input: SendFaxInput): Promise<FaxRow> {
   return { ...fax, storageKey: key, providerFaxId };
 }
 
-/** Delete the private copy of a finished fax. */
+/** Delete the private copy of a fax. */
 async function dropCopy(fax: Pick<FaxRow, "id" | "storageKey">): Promise<void> {
   if (!fax.storageKey) return;
   try {
@@ -165,7 +199,8 @@ async function dropCopy(fax: Pick<FaxRow, "id" | "storageKey">): Promise<void> {
 /** A verified carrier report. */
 export async function recordFaxEvent(provider: FaxProvider, ev: Parameters<typeof applyFaxEvent>[1]): Promise<void> {
   const changed = await applyFaxEvent(provider.name, ev);
-  if (changed && (changed.status === "delivered" || changed.status === "failed")) await dropCopy(changed);
+  // Delivered: the copy goes at once. Failed: it is kept a day for Resend, then the sweep removes it.
+  if (changed?.status === "delivered") await dropCopy(changed);
 }
 
 /** A report should come within minutes; these are the waits before we stop trusting silence. */
@@ -192,8 +227,8 @@ export async function reconcileQuietFaxes(): Promise<void> {
       } catch { /* the next sweep tries again */ }
     }
   }
-  // Link lifetime plus a margin: by then nobody can still be fetching the copy.
-  for (const fax of await finishedWithCopy(LINK_TTL_SECS + 300)) await dropCopy(fax);
+  // Delivered: link lifetime plus a margin, by then nobody can still be fetching the copy. Failed: the day it is kept for Resend.
+  for (const fax of await finishedWithCopy(LINK_TTL_SECS + 300, RESEND_KEEP_SECS)) await dropCopy(fax);
 }
 
 let sweep: ReturnType<typeof setInterval> | null = null;

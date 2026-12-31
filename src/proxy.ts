@@ -21,6 +21,8 @@ const PUBLIC = [
   "/api/frontdesk/calls/webhook",
   "/api/frontdesk/sms/webhook",
   "/api/frontdesk/fax/webhook",
+  // TGV's phone drawer sends faxes through here, server to server: the route checks INTERNAL_API_SECRET itself.
+  "/api/internal/fax",
   "/api/frontdesk/sms/tfv-status",
   "/api/frontdesk/alerts/intake",
   "/api/relay/webhook/telegram",

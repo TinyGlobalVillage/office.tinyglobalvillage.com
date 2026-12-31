@@ -115,6 +115,11 @@ export async function applyFaxEvent(provider: string, ev: FaxEvent): Promise<Fax
   return r.rows[0] ? row(r.rows[0]) : null;
 }
 
+export async function getFax(id: string): Promise<FaxRow | null> {
+  const r = await pgPool.query(`SELECT ${COLS} FROM public.fax_messages WHERE id = $1::uuid AND site_id IS NULL`, [id]);
+  return r.rows[0] ? row(r.rows[0]) : null;
+}
+
 export async function listFaxes(limit = 50): Promise<FaxRow[]> {
   const r = await pgPool.query(`SELECT ${COLS} FROM public.fax_messages WHERE site_id IS NULL ORDER BY created_at DESC LIMIT $1`, [limit]);
   return r.rows.map(row);
@@ -132,11 +137,14 @@ export async function takeQuietFaxes(olderThanSecs: number, limit = 5): Promise<
   return r.rows.map(row);
 }
 
-/** Finished faxes whose private copy is still there (a delete that failed, or one held back on purpose). */
-export async function finishedWithCopy(olderThanSecs: number, limit = 10): Promise<FaxRow[]> {
+/** Finished faxes whose private copy is due to go: a delivered one whose delete failed, and a failed one
+ *  once the time it is kept for Resend is over. */
+export async function finishedWithCopy(deliveredOlderThanSecs: number, failedOlderThanSecs: number, limit = 10): Promise<FaxRow[]> {
   const r = await pgPool.query(
     `SELECT ${COLS} FROM public.fax_messages
-      WHERE status IN ('delivered', 'failed') AND storage_key IS NOT NULL AND finished_at < now() - make_interval(secs => $1)
-      ORDER BY finished_at ASC LIMIT $2`, [olderThanSecs, limit]);
+      WHERE storage_key IS NOT NULL
+        AND ((status = 'delivered' AND finished_at < now() - make_interval(secs => $1))
+          OR (status = 'failed' AND finished_at < now() - make_interval(secs => $3)))
+      ORDER BY finished_at ASC LIMIT $2`, [deliveredOlderThanSecs, limit, failedOlderThanSecs]);
   return r.rows.map(row);
 }

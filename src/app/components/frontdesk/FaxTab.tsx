@@ -13,11 +13,12 @@ import Tooltip from "../ui/Tooltip";
 import { AttachIcon, CancelIcon, StorageIcon, SendIcon } from "../icons";
 import { formatPhoneDisplay, formatPhoneInput, nextRawFromDisplayEdit, stripPhoneFormatting } from "../../../lib/frontdesk/phoneFormat";
 import type { Contact } from "../../../lib/frontdesk/types";
+import { faxReasonWords } from "../../../lib/frontdesk/fax/words";
 import { Wrap, SectionHead, Card, Line, Label, Input, Note, Validity, Btn, Picked, List, ListRow, Faint, Muted, Callout, Pill, Row, PeerLine, SubLine, Empty, Hidden, type FaxTone } from "./FaxTab.styles";
 
 type Fax = {
   id: string; sentBy: string; fromE164: string; toE164: string; toName: string | null; filename: string; pages: number; hasCover: boolean;
-  status: "queued" | "sending" | "delivered" | "failed"; failureReason: string | null; pagesSent: number | null; createdAt: string;
+  status: "queued" | "sending" | "delivered" | "failed"; failureReason: string | null; pagesSent: number | null; createdAt: string; canResend?: boolean;
 };
 type State = {
   ready: boolean; why: string | null; usedToday: number; pagePriceUsd: number | null; faxes: Fax[];
@@ -31,22 +32,6 @@ const STATUS: Record<Fax["status"], { label: string; tone: FaxTone }> = {
   queued: { label: "Queued", tone: "warn" }, sending: { label: "Sending", tone: "info" },
   delivered: { label: "Delivered", tone: "ok" }, failed: { label: "Failed", tone: "bad" },
 };
-// The carrier's reason codes, in plain words. Anything not listed shows as "It did not go through".
-const REASON: Record<string, string> = {
-  user_busy: "The line was busy", receiver_no_answer: "No answer", receiver_no_response: "No fax machine answered",
-  receiver_decline: "The other side declined it", receiver_call_dropped: "The call dropped", receiver_communication_error: "The other machine had an error",
-  receiver_unallocated_number: "That number is not in service", receiver_invalid_number_format: "That number is not valid",
-  receiver_incompatible_destination: "That number is not a fax machine", destination_invalid: "That number is not valid",
-  destination_unreachable: "That number could not be reached", destination_not_in_countries_whitelist: "We do not fax that country yet",
-  destination_not_in_service_plan: "We do not fax that country yet", fax_initial_communication_timeout: "No fax machine answered",
-  fax_signaling_error: "The fax line had an error", file_download_failed: "The fax service could not fetch the file",
-  file_format_invalid: "The fax service could not read the file", file_size_limit_exceeded: "The file is too large",
-  page_count_limit_exceeded: "Too many pages", page_dimension_limit_exceeded: "A page is too large",
-  unverified_origination_number: "Our number is not allowed to send faxes yet", sender_canceled: "Cancelled",
-  outbound_profile_daily_spend_limit_exceeded: "The phone account hit its daily spending limit", account_disabled: "The phone account is disabled",
-  refused_by_service: "The fax service refused it", outcome_unknown: "We could not confirm whether it went out",
-};
-
 const toE164 = (raw: string): string | null => {
   const d = stripPhoneFormatting(raw).replace(/[*#]/g, "");
   if (d.startsWith("+")) return /^\+[1-9]\d{6,14}$/.test(d) ? d : null;
@@ -138,6 +123,22 @@ export default function FaxTab() {
       setDoc(null); setTo(""); setToName(""); setSubject(""); setNote(""); setCover(false);
     } catch (e) { setFlash({ tone: "bad", text: e instanceof Error ? e.message : String(e) }); }
     finally { setBusy(false); void refresh(); }
+  };
+
+  // A failed fax again as it was: same number, name, pages and cover, from the copy kept for a day.
+  const [resending, setResending] = useState<string | null>(null);
+  const resend = async (f: Fax) => {
+    if (resending) return;
+    setResending(f.id); setFlash(null);
+    try {
+      const fd = new FormData();
+      fd.set("resendId", f.id);
+      const r = await fetch("/api/frontdesk/fax", { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
+      setFlash({ tone: "ok", text: `Sending it again to ${formatPhoneDisplay(f.toE164)}. Its progress shows below.` });
+    } catch (e) { setFlash({ tone: "bad", text: e instanceof Error ? e.message : String(e) }); }
+    finally { setResending(null); void refresh(); }
   };
 
   const price = state?.pagePriceUsd;
@@ -246,9 +247,12 @@ export default function FaxTab() {
           <div>
             <PeerLine>{f.toName ? `${f.toName} · ` : ""}{formatPhoneDisplay(f.toE164)}</PeerLine>
             <SubLine>{f.filename} · {f.pages} page{f.pages === 1 ? "" : "s"}{f.hasCover ? " with cover" : ""} · {when(f.createdAt)} · {f.sentBy}</SubLine>
-            {f.status === "failed" && <SubLine>{REASON[f.failureReason ?? ""] ?? "It did not go through"}{f.pagesSent ? ` (${f.pagesSent} of ${f.pages} pages went out)` : ""}</SubLine>}
+            {f.status === "failed" && <SubLine>{faxReasonWords(f.failureReason)}{f.pagesSent ? ` (${f.pagesSent} of ${f.pages} pages went out)` : ""}</SubLine>}
           </div>
-          <Pill $tone={STATUS[f.status].tone}>{STATUS[f.status].label}</Pill>
+          <Line style={{ flexWrap: "nowrap" }}>
+            {f.canResend && <Tooltip label="Send it again"><Btn type="button" disabled={!!resending || !state.ready} onClick={() => void resend(f)}>{resending === f.id ? "SENDING…" : "RESEND"}</Btn></Tooltip>}
+            <Pill $tone={STATUS[f.status].tone}>{STATUS[f.status].label}</Pill>
+          </Line>
         </Row>
       ))}
     </Wrap>
